@@ -515,7 +515,8 @@ function garantirMiniaturas(lista){
 }
 var S={
   tela:'home',prev:'home',humor:'auto',fala:'',pula:false,mais:false,casoId:null,regraMk:'ml',nome:'',papelAdmin:false,
-  f:{home:{q:'',mk:'todos',loja:'todas',grupo:'todos'},aprov:{q:'',mk:'todos',loja:'todas'},acomp:{q:'',mk:'todos',loja:'todas'}},
+  f:{home:{q:'',mk:'todos',loja:'todas',grupo:'todos'},aprov:{q:'',mk:'todos',loja:'todas',ordem:'prazo'},acomp:{q:'',mk:'todos',loja:'todas'}},
+  voltaAprov:null,
   carregando:true,erro:'',casos:[],cfg:{},regras:[],modelos:[],eco:[],uso:[],lotes:[],cx:{id:null},
   lote:{fotos:[],chips:[],texto:'',rastreio:'',pedido:'',enviando:false,enviado:false,msg:''},
   nr:{id:null,t:'',b:'',f:''}
@@ -547,7 +548,7 @@ var RAWCASOS={},WM_CASOS=null;
 var APROX={};
 function aproxAviso(id,grande){var a=APROX[id];if(!a)return '';return '<span class="tag bad" style="white-space:normal;text-align:left;line-height:1.35;'+(grande?'font-size:14px;padding:10px 12px':'')+'">⚠ LIGADO POR APROXIMAÇÃO: o número da etiqueta não bateu exato. Confira se este lote é mesmo deste caso.</span>';}
 function aproxCaso(id){var a=APROX[id];if(!a)return '';return '<section class="card" style="gap:10px;border:2px solid var(--bad,#D64545)"><h2 class="sech">⚠ Confira a ligação deste lote</h2><div class="sub" style="font-size:14px;line-height:1.5">O sistema ligou este lote a este caso por aproximação, porque o número lido na etiqueta ficou parecido com o do caso, mas não igual. '+esc(a.det)+'</div><div class="sub">Compare a foto da etiqueta com o número do pedido e confirme. Se não for este caso, desfaça.</div><div class="row" style="gap:8px"><button type="button" class="btn" data-a="confirmarLig" data-v="'+a.rec+'">Confirmar: está certo</button><button type="button" class="btn ghost" data-a="desfazerLig" data-v="'+a.rec+'">Desfazer ligação</button></div></section>';}
-async function ligacaoAcao(rec,acao){if(S.decidindo)return;S.decidindo=true;try{var r=await SB.rpc(acao==='c'?'devol_confirmar_ligacao':'devol_desfazer_ligacao',{p_rec:rec});if(r.error)throw new Error(r.error.message);toast(acao==='c'?'Ligação confirmada.':'Ligação desfeita. O lote voltou para Lotes sem caso.');await carregar();if(S.tela==='caso'&&S.casoId&&!APROX[S.casoId]&&acao==='d'){S.tela='aprov';}render(true,false);}catch(e){toast('Não consegui: '+((e&&e.message)||'erro'));}finally{S.decidindo=false;}}
+async function ligacaoAcao(rec,acao){if(S.decidindo)return;S.decidindo=true;try{var r=await SB.rpc(acao==='c'?'devol_confirmar_ligacao':'devol_desfazer_ligacao',{p_rec:rec});if(r.error)throw new Error(r.error.message);toast(acao==='c'?'Ligação confirmada.':'Ligação desfeita. O lote voltou para Lotes sem caso.');await carregar();if(S.tela==='caso'&&S.casoId&&!APROX[S.casoId]&&acao==='d'){if(S.prev==='aprov')marcarVoltaAprov();S.tela='aprov';render(false,true);}else render(true,false);}catch(e){toast('Não consegui: '+((e&&e.message)||'erro'));}finally{S.decidindo=false;}}
 async function carregar(){S.supCarregado=false;carregarMotivos();
   var qCasos=SB.from('devol_casos').select('id,loja_id,solicitacao_id,pedido,produto,motivo_original,status,prazo_em,valor_em_risco,valor_revertido,valor_conciliado,protocolo,atualizado_em,tipo_origem,etapa_origem,situacao_mkt,acoes_loja,desfecho,valor_reembolsado,valor_pedido,cobertura_ml,custo_frete,frete_lido,arquivado_em,decidido_em,etapa_fisica,etapa_fisica_em,enviado_mkt_em').order('atualizado_em',{ascending:false}).limit(1000);
   if(WM_CASOS)qCasos=qCasos.or('arquivado_em.is.null,atualizado_em.gt.'+WM_CASOS);
@@ -768,6 +769,31 @@ function aplicar(lista,f){
     return true;
   });
 }
+function listaAprov(){
+  var f=S.f.aprov,l=aplicar(S.casos.filter(function(c){return c.st===3;}),f).slice();
+  return l.sort(function(a,b){
+    if(f.ordem==='recentes')return String(b.atualizado||'').localeCompare(String(a.atualizado||''))||String(a.pedido).localeCompare(String(b.pedido));
+    var sem=a.semPrazo?1:0,semB=b.semPrazo?1:0;
+    if(sem!==semB)return sem-semB;
+    var prazo=f.ordem==='prazo_desc'?b.prazo-a.prazo:a.prazo-b.prazo;
+    return prazo||String(a.pedido).localeCompare(String(b.pedido));
+  });
+}
+function guardarVoltaAprov(id){
+  if(S.tela!=='aprov')return;
+  var l=listaAprov(),i=l.findIndex(function(c){return c.id===id;}),el=document.getElementById('aprov-'+id);
+  S.voltaAprov={id:id,proximo:i>=0&&l[i+1]?l[i+1].id:null,anterior:i>0?l[i-1].id:null,topo:el?el.getBoundingClientRect().top:null,y:window.scrollY,restaurar:false};
+}
+function marcarVoltaAprov(){if(S.voltaAprov)S.voltaAprov.restaurar=true;}
+function restaurarVoltaAprov(){
+  var p=S.voltaAprov;if(S.tela!=='aprov'||!p||!p.restaurar)return false;
+  p.restaurar=false;
+  var ids=[p.id,p.proximo,p.anterior],el=null;
+  for(var i=0;i<ids.length&&!el;i++)if(ids[i])el=document.getElementById('aprov-'+ids[i]);
+  if(el&&p.topo!=null)window.scrollBy(0,el.getBoundingClientRect().top-p.topo);
+  else window.scrollTo(0,p.y||0);
+  return true;
+}
 function finDesfecho(c){
   if(c.desfecho)return c.desfecho;
   if(c.mk==='sp')return /cancelad/i.test(c.mkt||'')?'cancelado':(c.st>=6?'devolvido_com_produto':'em_andamento');
@@ -863,8 +889,9 @@ function toolbar(key,ph){
   var mks=[['todos','Todos'],['ml','Mercado Livre'],['sp','Shopee'],['tt','TikTok Shop']].map(function(g){return '<button type="button" class="chipb" data-a="fmk" data-k="'+key+'" data-v="'+g[0]+'" aria-pressed="'+(f.mk===g[0])+'">'+g[1]+'</button>';}).join('');
   var cur=f.mk==='todos'&&f.loja==='todas'?'todas':(f.loja==='todas'?f.mk:f.mk+'|'+f.loja);
   var opts='<option value="todas"'+(cur==='todas'?' selected':'')+'>Todas as lojas</option>'+['ml','sp','tt'].map(function(m){return '<optgroup label="'+MK[m].nome+'"><option value="'+m+'"'+(cur===m?' selected':'')+'>Todas ('+MK[m].nome+')</option>'+LOJAS[m].map(function(l){var v=m+'|'+l;return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(l)+'</option>';}).join('')+'</optgroup>';}).join('');
+  var ordem=key==='aprov'?'<select class="sel" id="o-aprov" data-in="ordem" data-k="aprov" aria-label="Ordenar aprovações"><option value="prazo"'+(f.ordem==='prazo'?' selected':'')+'>Prazo: vencendo primeiro</option><option value="prazo_desc"'+(f.ordem==='prazo_desc'?' selected':'')+'>Prazo: mais folga primeiro</option><option value="recentes"'+(f.ordem==='recentes'?' selected':'')+'>Atualizados recentemente</option></select>':'';
   return '<div class="bar2"><label class="busca"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="q-'+key+'" type="search" data-in="q" data-k="'+key+'" value="'+esc(f.q)+'" placeholder="'+ph+'" aria-label="'+ph+'" autocomplete="off"></label>'+
-    '<select class="sel" id="l-'+key+'" data-in="loja" data-k="'+key+'" aria-label="Filtrar por loja">'+opts+'</select></div>'+
+    '<select class="sel" id="l-'+key+'" data-in="loja" data-k="'+key+'" aria-label="Filtrar por loja">'+opts+'</select>'+ordem+'</div>'+
     '<div class="row mkc" style="gap:8px">'+mks+'</div>';
 }
 
@@ -1206,8 +1233,8 @@ function regras(){
 
 
 function aprov(){
-  var l=aplicar(S.casos.filter(function(c){return c.st===3;}),S.f.aprov);
-  var linhas=l.map(function(c){var p=prazoInfo(c);return '<section class="cardrow"><div class="cr-top">'+mk(c.mk,true)+'<span class="m"><b>'+esc(c.produto)+'</b><span class="sub">'+esc(c.pedido+' · '+c.loja)+'</span><span class="why">'+esc(c.problema)+'</span>'+aproxAviso(c.id)+'</span></div><div class="cr-mid"><span class="tag '+p.cls+'">'+p.t+'</span></div><div class="cr-act"><button type="button" class="btn ghost" data-a="caso" data-v="'+c.id+'">Ver caso</button>'+(c.pedirInfo?'<button type="button" class="btn" data-a="fotosCaso" data-v="'+c.id+'">Enviar mais fotos</button><button type="button" class="btn ghost" data-a="aceitarDev" data-v="'+c.id+'">'+ICO.enviar+'Aceitar a devolução</button><button type="button" class="btn ghost dl" data-a="forcar" data-v="'+c.id+'">Pedir contestação à Sandy<small>Não envia nada</small></button>':c.decidir?'<button type="button" class="btn dl" data-a="concordar" data-v="'+c.id+'">Encerrar sem contestar<small>Não envia nada</small></button><button type="button" class="btn ghost dl" data-a="forcar" data-v="'+c.id+'">Pedir contestação à Sandy<small>Não envia nada</small></button>':(/^Fechada/.test(c.mkt||'')?'<span class="tag warn">O Mercado Livre já decidiu este caso</span>':APROX[c.id]?'<button type="button" class="btn" data-a="confirmarLig" data-v="'+APROX[c.id].rec+'">Confirmar ligação</button><button type="button" class="btn ghost" data-a="desfazerLig" data-v="'+APROX[c.id].rec+'">Desfazer</button>':'<button type="button" class="btn" data-a="aprovar" data-v="'+c.id+'">'+ICO.enviar+'Aprovar e enviar</button>'))+'</div></section>';}).join('');
+  var l=listaAprov();
+  var linhas=l.map(function(c){var p=prazoInfo(c);return '<section class="cardrow" id="aprov-'+c.id+'"><div class="cr-top">'+mk(c.mk,true)+'<span class="m"><b>'+esc(c.produto)+'</b><span class="sub">'+esc(c.pedido+' · '+c.loja)+'</span><span class="why">'+esc(c.problema)+'</span>'+aproxAviso(c.id)+'</span></div><div class="cr-mid"><span class="tag '+p.cls+'">'+p.t+'</span></div><div class="cr-act"><button type="button" class="btn ghost" data-a="caso" data-v="'+c.id+'">Ver caso</button>'+(c.pedirInfo?'<button type="button" class="btn" data-a="fotosCaso" data-v="'+c.id+'">Enviar mais fotos</button><button type="button" class="btn ghost" data-a="aceitarDev" data-v="'+c.id+'">'+ICO.enviar+'Aceitar a devolução</button><button type="button" class="btn ghost dl" data-a="forcar" data-v="'+c.id+'">Pedir contestação à Sandy<small>Não envia nada</small></button>':c.decidir?'<button type="button" class="btn dl" data-a="concordar" data-v="'+c.id+'">Encerrar sem contestar<small>Não envia nada</small></button><button type="button" class="btn ghost dl" data-a="forcar" data-v="'+c.id+'">Pedir contestação à Sandy<small>Não envia nada</small></button>':(/^Fechada/.test(c.mkt||'')?'<span class="tag warn">O Mercado Livre já decidiu este caso</span>':APROX[c.id]?'<button type="button" class="btn" data-a="confirmarLig" data-v="'+APROX[c.id].rec+'">Confirmar ligação</button><button type="button" class="btn ghost" data-a="desfazerLig" data-v="'+APROX[c.id].rec+'">Desfazer</button>':'<button type="button" class="btn" data-a="aprovar" data-v="'+c.id+'">'+ICO.enviar+'Aprovar e enviar</button>'))+'</div></section>';}).join('');
   var vazio=S.casos.filter(function(c){return c.st===3;}).length===0?'Nada aguardando a sua aprovação agora.':'Nenhum caso com esses filtros.';
   return head()+blocoSuporte()+'<section class="card tight">'+toolbar('aprov','Buscar por produto ou pedido')+'</section>'+(linhas||'<div class="empty">'+vazio+'</div>');
 }
@@ -1387,7 +1414,7 @@ function render(keep,enter){
   if(id&&ae.selectionStart!=null&&ae.type!=='file'){try{ss=ae.selectionStart;se=ae.selectionEnd;}catch(e){}}
   var corpo={home:home,receber:receber,caso:detalhe,resp:responder,aprov:aprov,acomp:acomp,custos:custos,regras:regras}[S.tela]();
   app.innerHTML='<main class="main'+(enter?' enter':'')+'">'+corpo+'</main>';deslizar();if(enter)contar(app);
-  window.scrollTo(0,keep?y:0);Array.prototype.forEach.call(document.querySelectorAll('.rc-chat'),function(e){e.scrollTop=e.scrollHeight;});
+  if(!restaurarVoltaAprov())window.scrollTo(0,keep?y:0);Array.prototype.forEach.call(document.querySelectorAll('.rc-chat'),function(e){e.scrollTop=e.scrollHeight;});
   var g1=document.querySelector('.gtabs');
   if(g1){if(keep&&gl!=null)g1.scrollLeft=gl;var on=g1.querySelector('[aria-pressed="true"]');if(on){var l0=on.offsetLeft,r0=l0+on.offsetWidth;if(l0<g1.scrollLeft+8||r0>g1.scrollLeft+g1.clientWidth-8)g1.scrollLeft=Math.max(0,l0-24);}}
   if(id&&ae.type!=='file'){var el=document.getElementById(id);if(el&&el.tagName!=='BUTTON'){try{el.focus({preventScroll:true});if(ss!=null&&el.setSelectionRange)el.setSelectionRange(ss,se);}catch(e){}}}
@@ -1395,6 +1422,7 @@ function render(keep,enter){
 function rota(){return S.tela==='caso'?'caso-'+S.casoId:ROTAS[S.tela];}
 function ir(t,id){
   if(t==='receber')carregarLotes();
+  if(S.tela==='caso'&&t==='aprov'&&S.prev==='aprov')marcarVoltaAprov();
   if(t==='caso'&&S.tela!=='caso')S.prev=S.tela;
   S.tela=t;if(id)S.casoId=id;
   try{if(location.hash.slice(1)!==rota())location.hash=rota();}catch(e){}
@@ -1405,7 +1433,7 @@ function lerHash(){
   if(h.indexOf('caso-')===0){var id=h.slice(5);if(S.casos.some(function(c){return c.id===id;})){if(S.tela!=='caso'||S.casoId!==id){if(S.tela!=='caso')S.prev=S.tela;S.tela='caso';S.casoId=id;render(false,true);}return;}}
   Object.keys(ROTAS).forEach(function(k){if(ROTAS[k]===h)r=k;});
   if(!r)r='home';
-  if(S.tela!==r){S.tela=r;render(false,true);}
+  if(S.tela!==r){if(S.tela==='caso'&&r==='aprov'&&S.prev==='aprov')marcarVoltaAprov();S.tela=r;render(false,true);}
 }
 var NOME_MK={sp:'Shopee',ml:'Mercado Livre',tt:'TikTok Shop'};
 function modalMk(html,aoClicar){
@@ -1677,7 +1705,7 @@ document.addEventListener('click',function(e){
     return;
   }
   if(a==='go'){ir(v);}
-  else if(a==='caso'){ir('caso',v);}
+  else if(a==='caso'){if(S.tela==='aprov')guardarVoltaAprov(v);ir('caso',v);}
   else if(a==='voltar'){ir(S.prev&&S.prev!=='caso'?S.prev:'home');}
   else if(a==='rita'){var fl=FALAS[humorAtual(metricas())];S.fala=fl[Math.floor(Math.random()*fl.length)];S.pula=true;render(true,false);}
   else if(a==='humor'){S.humor=v;S.fala='';render(true,false);}
@@ -1716,6 +1744,7 @@ document.addEventListener('change',function(e){
   var el=e.target,t=el.closest('[data-a],[data-in]');if(!t)return;
   var a=t.getAttribute('data-a'),v=t.getAttribute('data-v'),din=t.getAttribute('data-in'),k=t.getAttribute('data-k');
   if(din==='loja'){var ff=S.f[k],vv=el.value;if(vv==='todas'){ff.mk='todos';ff.loja='todas';}else if(vv.indexOf('|')===-1){ff.mk=vv;ff.loja='todas';}else{var pp=vv.split('|');ff.mk=pp[0];ff.loja=pp[1];}render(true,false);}
+  else if(din==='ordem'){S.f[k].ordem=el.value;S.voltaAprov=null;render(true,false);}
   else if(din==='arquivos'){
     var fs=el.files?Array.prototype.slice.call(el.files):[];
     fs.forEach(function(f){S.lote.fotos.push({file:f,video:f.type.indexOf('video')===0,name:f.name,url:URL.createObjectURL(f)});});
