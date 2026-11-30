@@ -249,7 +249,8 @@ function textoSeguro(t: string): string | null {
   return null;
 }
 
-async function atender(conversaId: string, simular: boolean, textoTeste?: string): Promise<any> {
+// assumirHumano: conversa que uma pessoa já atendeu, mas o cliente ficou esperando; a Sandy continua de onde parou (a varredura só chama depois de uma espera mínima).
+async function atender(conversaId: string, simular: boolean, textoTeste?: string, assumirHumano = false): Promise<any> {
   const saida: any = { conversa: conversaId, simular };
 
   const { data: cfg } = await supabase.from("configuracoes").select("chave, valor").in("chave", ["sandy_ativa", "sandy_escalar_palavras", "sandy_graves_palavras", "sandy_acolher_palavras", "sandy_usuario_id"]);
@@ -263,12 +264,13 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
   if (!simular) {
     if (c.sandy_ativa !== "true") return { ...saida, resultado: "Sandy desligada" };
     if (!loja?.sandy_ativa) return { ...saida, resultado: "Sandy desligada nesta loja" };
-    if (conv.atendente_id && conv.atendente_id !== c.sandy_usuario_id) return { ...saida, resultado: "uma pessoa está atendendo" };
+    if (conv.atendente_id && conv.atendente_id !== c.sandy_usuario_id && !assumirHumano) return { ...saida, resultado: "uma pessoa está atendendo" };
     if (conv.bloqueada) return { ...saida, resultado: "conversa bloqueada" };
     if (conv.situacao && SEM_ENVIO.includes(conv.situacao)) return { ...saida, resultado: "marketplace não aceita mensagens" };
     if (conv.ultima_mensagem_de !== "cliente") return { ...saida, resultado: "a última mensagem não é do cliente" };
     if (!conv.ultima_mensagem_em) return { ...saida, resultado: "mensagem antiga demais" };
-    if (Date.now() - new Date(conv.ultima_mensagem_em).getTime() > JANELA_MIN * 60_000) {
+    if (assumirHumano && Date.now() - new Date(conv.ultima_mensagem_em).getTime() < 20 * 60_000) return { ...saida, resultado: "dando tempo para a pessoa responder" };
+    if (!assumirHumano && Date.now() - new Date(conv.ultima_mensagem_em).getTime() > JANELA_MIN * 60_000) {
       const { data: ult } = await supabase.from("mensagens").select("criado_em").eq("conversa_id", conversaId).eq("de", "cliente").order("enviada_em", { ascending: false }).limit(1).maybeSingle();
       const gravada = ult?.criado_em ? new Date(ult.criado_em).getTime() : 0;
       const chegouAgora = Date.now() - gravada <= JANELA_MIN * 60_000;
@@ -434,10 +436,14 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
 
     // 3. Confere de novo antes de enviar: alguém pode ter assumido nesse meio tempo.
     const { data: agora } = await supabase.from("conversas").select("atendente_id, ultima_mensagem_de, ultima_mensagem_em").eq("id", conversaId).maybeSingle();
-    if ((agora?.atendente_id && agora.atendente_id !== c.sandy_usuario_id) || agora?.ultima_mensagem_de !== "cliente" || agora?.ultima_mensagem_em !== conv.ultima_mensagem_em) {
+    if ((agora?.atendente_id && agora.atendente_id !== c.sandy_usuario_id && !assumirHumano) || agora?.ultima_mensagem_de !== "cliente" || agora?.ultima_mensagem_em !== conv.ultima_mensagem_em) {
       return { ...saida, resultado: "a conversa mudou durante a análise; não enviei" };
     }
 
+    // Conversa que uma pessoa já atendeu: a Sandy a assume (as funções de envio recusam conversa com outra pessoa como atendente).
+    if (assumirHumano && agora?.atendente_id && agora.atendente_id !== c.sandy_usuario_id) {
+      await supabase.from("conversas").update({ atendente_id: null }).eq("id", conversaId);
+    }
     // 4. Envio pelo mesmo caminho da equipe
     // As funções de envio recusam conversas marcadas como "atendida pela Sandy"; libera só para este envio (depois volta a marcar).
     await supabase.from("conversas").update({ atendida_por_ia: false }).eq("id", conversaId);
@@ -476,10 +482,10 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
   }
 }
 
-async function executar(conversaId: string, simular: boolean, esperar: boolean, textoTeste?: string) {
+async function executar(conversaId: string, simular: boolean, esperar: boolean, textoTeste?: string, assumirHumano = false) {
   try {
     if (esperar) await dormir((ESPERA_MIN_SEG + Math.random() * (ESPERA_MAX_SEG - ESPERA_MIN_SEG)) * 1000);
-    const r = await atender(conversaId, simular, textoTeste);
+    const r = await atender(conversaId, simular, textoTeste, assumirHumano);
     if (textoTeste) r.pergunta = textoTeste;
     if (!simular && r.resultado) await diag("sandy-pulou", `${conversaId}: ${r.resultado}`);
     if (simular || r.decisao === "erro") await diag(simular ? "sandy-simulacao" : "sandy-atender", JSON.stringify(r));
@@ -513,6 +519,6 @@ Deno.serve(async (req) => {
   const conversaId = String(corpo.conversa_id ?? "");
   if (!conversaId) return new Response(JSON.stringify({ ok: false, erro: "conversa_id obrigatório" }), { status: 400 });
   // @ts-ignore EdgeRuntime existe no Supabase
-  EdgeRuntime.waitUntil(executar(conversaId, !!corpo.simular, !corpo.simular && !corpo.sem_espera, corpo.simular && corpo.texto_teste ? String(corpo.texto_teste).slice(0, 800) : undefined));
+  EdgeRuntime.waitUntil(executar(conversaId, !!corpo.simular, !corpo.simular && !corpo.sem_espera, corpo.simular && corpo.texto_teste ? String(corpo.texto_teste).slice(0, 800) : undefined, !!corpo.assumir_humano));
   return new Response(JSON.stringify({ ok: true }), { status: 202, headers: { "Content-Type": "application/json" } });
 });
