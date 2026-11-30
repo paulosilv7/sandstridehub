@@ -3,6 +3,7 @@
 // Só age se a chave geral e a loja estiverem ligadas na tela da Sandy. Cabeçalho x-lucro-token.
 // Modos: {conversa_id}                  atendimento normal
 //        {conversa_id, simular: true}   mostra o que faria, sem enviar nada e sem alterar a conversa
+//        {conversa_id, assumir_humano: true}  continua uma conversa que uma pessoa já atendeu e o cliente ficou esperando
 //        {ping: true}                   testa a chave da OpenAI
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
