@@ -1428,12 +1428,20 @@ function aplicarDados(D){
   var pill=$('#sincPill');
   if(pill){
     var min=ult?Math.round((Date.now()-ult)/60000):null;
-    pill.textContent=min===null?'Aguardando primeira atualização':(erros?erros+' loja'+(erros>1?'s':'')+' com falha na última atualização':(min<1?'Atualizado agora':'Atualizado há '+min+' min')+' · a cada 5 min');
-    pill.className='pill '+((min===null||erros||min>30)?'warn':'good');pill.title='Os dados dos marketplaces e esta tela são atualizados a cada 5 minutos.';
+    pill.textContent=min===null?'Aguardando primeira atualização':(erros?erros+' loja'+(erros>1?'s':'')+' com falha na última atualização':'Atualizado às '+fmtHora.format(new Date(ult)).replace(':','h')+' · a cada 5 min');
+    pill.className='pill '+((min===null||erros||min>30)?'warn':'good');pill.title='Os dados dos marketplaces e esta tela são atualizados a cada 5 minutos, nos mesmos horários para todos (minutos 03, 08, 13…).';
   }
   relogio();
 }
-var ULT_CARGA=0;
+var ULT_CARGA=0,MARCA_MIN=3,MARCA_TIMER=null;
+/* Atualização em horário fixo: todo mundo recarrega nos mesmos minutos do relógio (03, 08, 13, ...),
+   logo depois da rodada dos marketplaces (minutos 00, 05, 10, ...), e vê a mesma informação ao mesmo tempo. */
+function marcaAnterior(){var d=new Date(),m=d.getMinutes(),k=m-((m-MARCA_MIN+60)%5);d.setMinutes(k,0,0);return d.getTime()}
+function proximaMarca(){return marcaAnterior()+300000}
+function agendar(){
+  clearTimeout(MARCA_TIMER);
+  MARCA_TIMER=setTimeout(function(){if(!document.hidden)carregar();agendar()},Math.max(1000,proximaMarca()-Date.now()+500));
+}
 async function carregar(){
   ULT_CARGA=Date.now();
   var r=await SB.rpc('lucro_painel');
@@ -1553,9 +1561,9 @@ function semAcesso(){
     await carregar();
     carregarFotos();
     await carregarResumo();
-    setInterval(function(){if(!document.hidden)carregar()},300000);
+    agendar();
     setInterval(relogio,15000);
-    document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-ULT_CARGA>60000)carregar()});
+    document.addEventListener('visibilitychange',function(){if(!document.hidden&&ULT_CARGA<marcaAnterior())carregar()});
   }catch(e){var pill=$('#sincPill');if(pill){pill.textContent='Erro ao carregar';pill.className='pill bad'}console.error(e)}
 })();
 })();
