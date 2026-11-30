@@ -90,6 +90,8 @@ async function lerLoja(loja: any) {
   }
   let pago7 = 0, pago30 = 0;
   for (const p of passados) {
+    // Só dinheiro de venda do Mercado Livre (order.type = mercadolibre). Pix recebido, transferência entre as próprias lojas e outros pagamentos da conta não são venda.
+    if (p.order?.type !== "mercadolibre") continue;
     if (p.money_release_status !== "released" || !p.money_release_date) continue;
     const t = new Date(p.money_release_date).getTime();
     if (t > agora) continue;
