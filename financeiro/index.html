@@ -659,9 +659,6 @@ function chip(n,t,sm){return '<span class="chip '+t+(sm?' sm':'')+'">'+ic(n,sm?1
 function pill(t,n,txt){return '<span class="pill '+t+'">'+(n?ic(n,13):'')+txt+'</span>'}
 function catI(c){return CATIC[c]||'tag'}
 var MKC={ml:'var(--mk-ml)',sp:'var(--mk-sp)',tt:'var(--mk-tt)'},MKS={ml:'Mercado Livre',sp:'Shopee',tt:'TikTok Shop'};
-function byMk(arr,fn){var o={ml:0,sp:0,tt:0};arr.forEach(function(x){o[x.mk]+=fn?fn(x):x.v});return o}
-function split(o,legend){var t=o.ml+o.sp+o.tt||1;return '<div class="split" role="img" aria-label="Divisão por marketplace">'+['ml','sp','tt'].filter(function(k){return o[k]>0}).map(function(k){return '<span style="flex:'+(o[k]/t*100).toFixed(2)+';background:'+MKC[k]+'" title="'+MKS[k]+'"></span>'}).join('')+'</div>'+
-  (legend===false?'':'<div class="slg">'+['ml','sp','tt'].filter(function(k){return o[k]>0}).map(function(k){return '<span><i style="background:'+MKC[k]+'"></i>'+MKS[k].split(' ')[0]+' <b>'+pct(o[k]/t).replace(',0%','%')+'</b></span>'}).join('')+'</div>')}
 function big(v,cls){var a=Math.abs(v),i=Math.floor(a),c=Math.round((a-i)*100);if(c===100){i++;c=0}return '<div class="hero-n'+(cls||'')+'"><span class="rs">'+(v<0?'−R$':'R$')+'</span><span>'+new Intl.NumberFormat('pt-BR').format(i)+'</span><span class="cts">,'+String(c).padStart(2,'0')+'</span></div>'}
 
 // ===== Financeiro > Recebimentos (dados reais do Mercado Livre) =====
@@ -821,7 +818,6 @@ function mkcod(m){return m==='mercado_livre'?'ml':m==='shopee'?'sp':'tt'}
 function catInfo(n){for(var i=0;i<S.cats.length;i++)if(S.cats[i].nome===n)return S.cats[i];return {nome:n,incluso_preco:false,entra_resultado:true}}
 function kpi(tone,icon,label,value,sub,vcls,go){var t=go?'button':'div';return '<'+t+' class="kpi"'+(go?' type="button" data-go="'+go+'"':'')+'>'+chip(icon,tone)+'<span class="k">'+label+'</span><span class="val'+(vcls?' '+vcls:'')+'">'+value+'</span><span class="sub">'+sub+'</span></'+t+'>'}
 function npend(){return (S.comp||[]).filter(function(x){return x.estado==='novo'}).length}
-function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},2600)}
 
 // ---------- Vendas (Lucro ao Vivo) + cálculo do mês ----------
 function agreg(){

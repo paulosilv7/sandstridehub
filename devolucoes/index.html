@@ -711,7 +711,7 @@ async function apagarRegra(id){
 function semAcessoHtml(){return '<main class="main"><header class="ph"><h1>Devoluções</h1></header><section class="card"><h2 class="sech">Sem acesso</h2><p class="sub">Você ainda não tem acesso às devoluções. Peça a um administrador para liberar.</p><a class="btn" style="align-self:flex-start;text-decoration:none" href="../">Voltar ao hub</a></section></main>';}
 
 /* ---------- utilidades ---------- */
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function brl(n){var p=Math.abs(n).toFixed(2).split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'-':'')+'R$ '+p[0]+','+p[1];}
 function num(s){var n=parseFloat(String(s).replace(/\./g,'').replace(',','.'));return isNaN(n)?0:n;}
 function mkFull(k){var LG={ml:['/chat/img/mercadolivre.png','#FFE600',16],sp:['/chat/img/shopee.png','#EE4D2D',14],tt:['/chat/img/tiktokshop.png','#111111',11]}[k];return '<span class="mk mkimg" style="background:'+LG[1]+'"><img src="'+LG[0]+'" alt="'+esc(MK[k].nome)+'" style="height:'+LG[2]+'px;width:auto;display:block"></span>';}
