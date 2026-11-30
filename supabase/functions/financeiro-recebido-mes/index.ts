@@ -1,5 +1,8 @@
-// Financeiro: calcula quanto cada loja RECEBEU (dinheiro liberado) no mês e guarda em financeiro_hist_coleta (só leitura nos marketplaces).
-// Roda de tempos em tempos para o mês atual e o anterior. Params opcionais: mes "AAAA-MM". Acesso: token do Financeiro (x-fin-token).
+// FONTE ÚNICA do "dinheiro liberado pelo marketplace" (só leitura nos marketplaces).
+// Grava, por loja e por dia, o valor líquido liberado em financeiro_liberado_dia. Todo o resto do sistema (cards de
+// 7/30 dias, Resultado do mês, Histórico) soma dessa tabela; ninguém mais lê "liberado" direto nos marketplaces.
+// Só entra venda: ML = pagamentos de pedido (order.type = mercadolibre), já liberados; Shopee = repasses (escrow);
+// TikTok = pagamentos com status PAID. Params opcionais: dias (janela relida, padrão 45). Acesso: token do Financeiro (x-fin-token).
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const CLIENT_ID = Deno.env.get("ML_CLIENT_ID") ?? "7039466443806040";
@@ -10,12 +13,15 @@ const SP_PARTNER = Deno.env.get("SHOPEE_PARTNER_ID") ?? "2050970";
 const SP_KEY = Deno.env.get("SHOPEE_PARTNER_KEY") ?? "";
 const SP_HOST = "https://partner.shopeemobile.com";
 const TT_API = "https://open-api.tiktokglobalshop.com";
+const TT_AUTH = "https://auth.tiktok-shops.com";
 const TT_PADRAO = "6lo1ttda2b1bf";
 const ttApp = (k: string) => ({ k, s: Deno.env.get(`TIKTOK_SECRET_${k}`) ?? (k === TT_PADRAO ? (Deno.env.get("TIKTOK_APP_SECRET") ?? "") : "") });
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const resp = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const num = (v: any) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const DIA = 86400_000;
+const diaSP = (ms: number) => new Date(ms - 3 * 3600_000).toISOString().slice(0, 10);
 async function hmac(chave: string, msg: string) {
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(chave), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sg = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg));
@@ -26,9 +32,10 @@ async function segredoFin(): Promise<string> {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("telegram:" + (data?.valor ?? "")));
   return Array.from(new Uint8Array(h)).map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 48);
 }
-const msSP = (d: string) => Date.parse(d + "T00:00:00-03:00");
-const proxMes = (mes: string) => { const [a, m] = mes.split("-").map(Number); return m === 12 ? `${a + 1}-01-01` : `${a}-${String(m + 1).padStart(2, "0")}-01`; };
-const iso = (ms: number) => new Date(ms).toISOString();
+type Dias = Record<string, { v: number; n: number }>;
+const somar = (d: Dias, dia: string, v: number) => { const x = d[dia] ?? (d[dia] = { v: 0, n: 0 }); x.v += v; x.n++; };
+
+// ---------- Mercado Livre ----------
 async function mlToken(lojaId: string): Promise<string | null> {
   const ler = () => supabase.from("credenciais_lojas").select("token_acesso, token_renovacao, expira_em").eq("loja_id", lojaId).maybeSingle();
   const { data: cred } = await ler();
@@ -44,7 +51,7 @@ async function mlToken(lojaId: string): Promise<string | null> {
 }
 async function mpBusca(token: string, params: Record<string, string>): Promise<any[]> {
   const todos: any[] = [];
-  for (let off = 0; off < 8000; off += 1000) {
+  for (let off = 0; off < 10000; off += 1000) {
     const qs = new URLSearchParams({ ...params, limit: "1000", offset: String(off) });
     const r = await fetch(`${MP}/v1/payments/search?${qs}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
     const j: any = await r.json().catch(() => ({}));
@@ -55,13 +62,20 @@ async function mpBusca(token: string, params: Record<string, string>): Promise<a
   }
   return todos;
 }
-async function recML(loja: any, mes: string) {
+async function lerML(loja: any, dias: number): Promise<Dias> {
   const t = await mlToken(loja.id); if (!t) throw new Error("conexao");
-  const a = msSP(mes + "-01"), b = msSP(proxMes(mes));
-  const lib = (await mpBusca(t, { sort: "money_release_date", criteria: "asc", range: "money_release_date", begin_date: iso(a), end_date: iso(Math.min(b, Date.now()) - 1), status: "approved" })).filter((p) => p.order?.type === "mercadolibre" && p.money_release_status === "released");
-  let rec = 0; for (const p of lib) rec += num(p.transaction_details?.net_received_amount);
-  return { recebido: r2(rec), recebido_n: lib.length };
+  const agora = Date.now(), out: Dias = {};
+  const lista = await mpBusca(t, { sort: "money_release_date", criteria: "asc", range: "money_release_date", begin_date: new Date(agora - dias * DIA).toISOString(), end_date: new Date(agora).toISOString(), status: "approved" });
+  for (const p of lista) {
+    if (p.order?.type !== "mercadolibre" || p.money_release_status !== "released" || !p.money_release_date) continue;
+    const ms = new Date(p.money_release_date).getTime();
+    if (ms > agora) continue;
+    somar(out, diaSP(ms), num(p.transaction_details?.net_received_amount));
+  }
+  return out;
 }
+
+// ---------- Shopee ----------
 async function spCred(lojaId: string): Promise<{ token: string; shopId: string } | null> {
   const ler = () => supabase.from("credenciais_lojas").select("token_acesso, token_renovacao, expira_em, dados_extras").eq("loja_id", lojaId).maybeSingle();
   const { data: c } = await ler();
@@ -89,26 +103,36 @@ async function spGet(path: string, c: { token: string; shopId: string }, params:
   if (!r.ok || j.error) throw new Error(`Shopee ${path}: ${j.error ?? r.status} ${String(j.message ?? "").slice(0, 120)}`);
   return j.response ?? j;
 }
-async function recSP(loja: any, mes: string) {
+async function lerSP(loja: any, dias: number): Promise<Dias> {
   const k = await spCred(loja.id); if (!k) throw new Error("conexao");
-  const aS = msSP(mes + "-01") / 1000, bS = Math.min(msSP(proxMes(mes)) / 1000, Math.floor(Date.now() / 1000));
-  let rec = 0, n = 0;
-  for (let x = aS; x < bS; x += 14 * 86400) {
-    const y = Math.min(x + 14 * 86400, bS);
-    for (let pg = 1; pg < 60; pg++) {
-      const r = await spGet("/api/v2/payment/get_escrow_list", k, { release_time_from: String(x), release_time_to: String(y - 1), page_size: "100", page_no: String(pg) });
-      for (const e of r.escrow_list ?? []) { rec += num(e.payout_amount); n++; }
+  const fim = Math.floor(Date.now() / 1000), out: Dias = {};
+  for (let d = 0; d < dias; d += 14) {
+    const de = fim - Math.min(d + 14, dias) * 86400, ate = fim - d * 86400;
+    for (let pg = 1; pg <= 60; pg++) {
+      const r = await spGet("/api/v2/payment/get_escrow_list", k, { release_time_from: String(de), release_time_to: String(ate), page_size: "100", page_no: String(pg) });
+      for (const e of r.escrow_list ?? []) somar(out, diaSP(num(e.escrow_release_time) * 1000), num(e.payout_amount));
       if (!r.more) break;
     }
   }
-  return { recebido: r2(rec), recebido_n: n };
+  return out;
 }
+
+// ---------- TikTok Shop ----------
 async function ttCred(lojaId: string) {
-  const { data: c } = await supabase.from("credenciais_lojas").select("token_acesso, token_renovacao, expira_em, dados_extras").eq("loja_id", lojaId).maybeSingle();
+  const ler = () => supabase.from("credenciais_lojas").select("token_acesso, token_renovacao, expira_em, dados_extras").eq("loja_id", lojaId).maybeSingle();
+  const { data: c } = await ler();
   if (!c) return null;
   const app = ttApp((c.dados_extras as any)?.app_key ?? TT_PADRAO), cipher = (c.dados_extras as any)?.shop_cipher;
   if (!cipher) return null;
-  return { token: c.token_acesso, cipher, app };
+  const valido = (x: any) => x?.expira_em && new Date(x.expira_em).getTime() - Date.now() > 60_000;
+  if (valido(c)) return { token: c.token_acesso, cipher, app };
+  if (!c.token_renovacao) return null;
+  const r = await fetch(`${TT_AUTH}/api/v2/token/refresh?` + new URLSearchParams({ app_key: app.k, app_secret: app.s, refresh_token: c.token_renovacao, grant_type: "refresh_token" }));
+  const t: any = await r.json().catch(() => ({}));
+  const d = t.data;
+  if (!d?.access_token) { const { data: o } = await ler(); return valido(o) ? { token: o!.token_acesso, cipher, app } : null; }
+  await supabase.from("credenciais_lojas").update({ token_acesso: d.access_token, token_renovacao: d.refresh_token ?? c.token_renovacao, expira_em: new Date(Number(d.access_token_expire_in) * 1000).toISOString(), atualizado_em: new Date().toISOString() }).eq("loja_id", lojaId);
+  return { token: d.access_token, cipher, app };
 }
 async function ttGet(path: string, c: any, params: Record<string, string>) {
   for (let t = 0; t < 6; t++) {
@@ -122,42 +146,56 @@ async function ttGet(path: string, c: any, params: Record<string, string>) {
   }
   return {};
 }
-async function recTT(loja: any, mes: string) {
-  const k = await ttCred(loja.id); if (!k) throw new Error("conexao");
-  const a = msSP(mes + "-01") / 1000, b = msSP(proxMes(mes)) / 1000;
-  const sts: any[] = []; let tok = "";
-  for (let pg = 0; pg < 20; pg++) {
-    const p: Record<string, string> = { page_size: "100", sort_field: "statement_time", statement_time_ge: String(a - 10 * 86400), statement_time_lt: String(b + 5 * 86400) };
+async function lerTT(loja: any, dias: number): Promise<Dias> {
+  const c = await ttCred(loja.id); if (!c) throw new Error("conexao");
+  const agora = Math.floor(Date.now() / 1000), out: Dias = {};
+  let tok = "";
+  for (let n = 0; n < 60; n++) {
+    const p: Record<string, string> = { page_size: "100", sort_field: "create_time", create_time_ge: String(agora - (dias + 30) * 86400), create_time_lt: String(agora + 3600) };
     if (tok) p.page_token = tok;
-    const r = await ttGet("/finance/202309/statements", k, p);
-    sts.push(...(r.statements ?? []));
-    if (!r.next_page_token) break; tok = r.next_page_token;
+    const d = await ttGet("/finance/202309/payments", c, p);
+    for (const x of d.payments ?? []) {
+      const pt = num(x.paid_time);
+      if (String(x.status) === "PAID" && pt && pt >= agora - dias * 86400) somar(out, diaSP(pt * 1000), num(x.amount?.value));
+    }
+    tok = d.next_page_token ?? "";
+    if (!tok) break;
   }
-  let rec = 0, n = 0;
-  for (const s of sts) { const pt = num(s.payment_time); if (pt >= a && pt < b && s.payment_status === "PAID") { rec += num(s.settlement_amount); n++; } }
-  return { recebido: r2(rec), recebido_n: n };
+  return out;
 }
+
 Deno.serve(async (req) => {
   const ft = req.headers.get("x-fin-token"); if (!ft || ft !== await segredoFin()) return resp({ ok: false, erro: "sem acesso" }, 403);
   try {
     const c: any = await req.json().catch(() => ({}));
-    const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 7);
-    const ant = (() => { const [a, m] = hoje.split("-").map(Number); return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`; })();
-    const meses: string[] = c.mes ? [c.mes] : [hoje, ant];
+    const dias = Math.min(Math.max(Number(c.dias) || 45, 8), 120);
+    const hoje = diaSP(Date.now()), inicio = diaSP(Date.now() - dias * DIA);
     const { data: lojas } = await supabase.from("lojas").select("id, apelido, marketplace").eq("ativa", true).in("marketplace", ["mercado_livre", "shopee", "tiktok_shop"]);
     const out: any[] = [];
+    await Promise.all((lojas ?? []).map(async (l: any) => {
+      try {
+        const d = l.marketplace === "mercado_livre" ? await lerML(l, dias) : l.marketplace === "shopee" ? await lerSP(l, dias) : await lerTT(l, dias);
+        // só troca o período relido, depois de a leitura ter dado certo
+        await supabase.from("financeiro_liberado_dia").delete().eq("loja_id", l.id).gte("dia", inicio);
+        const linhas = Object.entries(d).filter(([dia]) => dia >= inicio && dia <= hoje).map(([dia, x]) => ({ loja_id: l.id, dia, valor: r2(x.v), qtd: x.n, coletado_em: new Date().toISOString() }));
+        if (linhas.length) { const { error } = await supabase.from("financeiro_liberado_dia").insert(linhas); if (error) throw new Error(error.message); }
+        out.push({ loja: l.apelido, dias: linhas.length, total: r2(linhas.reduce((s, x) => s + x.valor, 0)) });
+      } catch (e) { out.push({ loja: l.apelido, erro: (e as Error).message.slice(0, 120) }); }
+    }));
+    // Histórico mensal: o "recebido" dos meses cobertos pela janela é a soma da tabela diária (não lê o marketplace de novo)
+    const meses = [...new Set([hoje.slice(0, 7), diaSP(Date.now() - 31 * DIA).slice(0, 7)])].filter((m) => m + "-01" >= inicio);
     for (const mes of meses) {
+      const ini = mes + "-01", [a, m] = mes.split("-").map(Number), fim = m === 12 ? `${a + 1}-01-01` : `${a}-${String(m + 1).padStart(2, "0")}-01`;
+      const { data: dd } = await supabase.from("financeiro_liberado_dia").select("loja_id, valor, qtd").gte("dia", ini).lt("dia", fim);
       for (const l of lojas ?? []) {
         const mp = l.marketplace === "mercado_livre" ? "ml" : l.marketplace === "shopee" ? "sp" : "tt";
-        try {
-          const r = mp === "ml" ? await recML(l, mes) : mp === "sp" ? await recSP(l, mes) : await recTT(l, mes);
-          // preserva o que já existe na linha (ex.: vendas do histórico) e só troca o recebido
-          const { data: ex } = await supabase.from("financeiro_hist_coleta").select("dados").eq("mes", mes).eq("mp", mp).eq("loja", l.apelido).eq("parte", 0).maybeSingle();
-          await supabase.from("financeiro_hist_coleta").upsert({ mes, mp, loja: l.apelido, parte: 0, dados: { ...(ex?.dados ?? {}), ...r }, coletado_em: new Date().toISOString() });
-          out.push({ mes, loja: l.apelido, ...r });
-        } catch (e) { out.push({ mes, loja: l.apelido, erro: (e as Error).message.slice(0, 120) }); }
+        const mine = (dd ?? []).filter((x: any) => x.loja_id === l.id);
+        if (out.find((o) => o.loja === l.apelido)?.erro) continue;
+        const rec = r2(mine.reduce((s: number, x: any) => s + Number(x.valor), 0)), n = mine.reduce((s: number, x: any) => s + x.qtd, 0);
+        const { data: ex } = await supabase.from("financeiro_hist_coleta").select("dados").eq("mes", mes).eq("mp", mp).eq("loja", l.apelido).eq("parte", 0).maybeSingle();
+        await supabase.from("financeiro_hist_coleta").upsert({ mes, mp, loja: l.apelido, parte: 0, dados: { ...(ex?.dados ?? {}), recebido: rec, recebido_n: n }, coletado_em: new Date().toISOString() });
       }
     }
-    return resp({ ok: true, out });
+    return resp({ ok: true, dias, out });
   } catch (e) { return resp({ ok: false, erro: (e as Error).message }, 500); }
 });

@@ -1,5 +1,6 @@
 // Financeiro > Recebimentos: lê o que os marketplaces informam sobre dinheiro (só leitura, nada é gravado).
-// Mercado Livre: a liberar (valor e data informados pelo ML), liberado nos últimos 7 e 30 dias e pagamentos em mediação.
+// Mercado Livre: a liberar (valor e data informados pelo ML) e pagamentos em mediação.
+// "Liberado/pago nos últimos 7 e 30 dias" NÃO é lido aqui: vem da tabela financeiro_liberado_dia (fonte única, escrita por financeiro-recebido-mes).
 // Shopee: a liberar (total, sem data), liberado (extrato de repasse) e devoluções abertas. TikTok: pago ao banco e valor retido; não informa "a liberar".
 // Regra: só entra valor que o marketplace informa como fato. O resultado fica em cache por 10 minutos (financeiro_cache); "force" ignora o cache.
 // Quem pode chamar: apenas Paulo e Lucas (login). Valores líquidos (net_received_amount), em reais.
@@ -73,37 +74,26 @@ async function lerLoja(loja: any) {
   const token = await tokenDaLoja(loja.id);
   if (!token) return { id: loja.id, nome: loja.nome, erro: "conexão precisa ser refeita" };
   const agora = Date.now();
-  const [futuros, passados, med, chb] = await Promise.all([
+  const [futuros, med, chb] = await Promise.all([
     pagamentos(token, { sort: "money_release_date", criteria: "asc", range: "money_release_date", begin_date: isoSP(agora), end_date: isoSP(agora + 120 * DIA), status: "approved" }),
-    pagamentos(token, { sort: "money_release_date", criteria: "desc", range: "money_release_date", begin_date: isoSP(agora - 30 * DIA), end_date: isoSP(agora), status: "approved" }),
     pagamentos(token, { sort: "date_created", criteria: "desc", status: "in_mediation" }),
     pagamentos(token, { sort: "date_created", criteria: "desc", status: "charged_back" }),
   ]);
   const lib: Record<string, number> = {};
   let arec = 0;
   for (const p of futuros) {
+    // só venda do Mercado Livre (mesmo critério do coletor financeiro-recebido-mes)
+    if (p.order?.type !== "mercadolibre") continue;
     if (!p.money_release_date || new Date(p.money_release_date).getTime() <= agora) continue;
     const v = liquido(p);
     arec += v;
     const d = diaSP(p.money_release_date);
     lib[d] = r2((lib[d] ?? 0) + v);
   }
-  let pago7 = 0, pago30 = 0;
-  for (const p of passados) {
-    // Só dinheiro de venda do Mercado Livre (order.type = mercadolibre). Pix recebido, transferência entre as próprias lojas e outros pagamentos da conta não são venda.
-    if (p.order?.type !== "mercadolibre") continue;
-    if (p.money_release_status !== "released" || !p.money_release_date) continue;
-    const t = new Date(p.money_release_date).getTime();
-    if (t > agora) continue;
-    const v = liquido(p);
-    pago30 += v;
-    if (t >= agora - 7 * DIA) pago7 += v;
-  }
   const disputa = [...med, ...chb];
   return {
     id: loja.id, nome: loja.nome,
     a_receber: r2(arec), liberacoes: lib,
-    pago_7d: r2(pago7), pago_30d: r2(pago30),
     disputa: { qtd: disputa.length, valor: r2(disputa.reduce((s, p) => s + liquido(p), 0)) },
   };
 }
@@ -154,20 +144,8 @@ const SP_ABERTAS = new Set(["REQUESTED", "ACCEPTED", "JUDGING", "PROCESSING", "S
 async function lerShopee(loja: any) {
   const c = await spCred(loja.id);
   if (!c) return { id: loja.id, nome: loja.nome, erro: "conexão precisa ser refeita" };
-  const agora = Math.floor(Date.now() / 1000);
-  const [visao, pagos, devol] = await Promise.all([
+  const [visao, devol] = await Promise.all([
     spGet("/api/v2/payment/get_income_overview", c, {}),
-    (async () => {
-      const lista: Array<{ t: number; v: number }> = [];
-      for (const [de, ate] of janelas(30)) {
-        for (let p = 1; p <= 40; p++) {
-          const r = await spGet("/api/v2/payment/get_escrow_list", c, { release_time_from: String(de), release_time_to: String(ate), page_size: "100", page_no: String(p) });
-          for (const e of r.escrow_list ?? []) lista.push({ t: num(e.escrow_release_time), v: num(e.payout_amount) });
-          if (!r.more) break;
-        }
-      }
-      return lista;
-    })(),
     (async () => {
       const abertas = new Map<string, number>();
       for (const [de, ate] of janelas(60)) {
@@ -181,10 +159,8 @@ async function lerShopee(loja: any) {
       return abertas;
     })(),
   ]);
-  let pago7 = 0, pago30 = 0;
-  for (const e of pagos) { pago30 += e.v; if (e.t >= agora - 7 * 86400) pago7 += e.v; }
   const dv = [...devol.values()];
-  return { id: loja.id, nome: loja.nome, a_receber: r2(num(visao?.total_income?.pending_amount)), pago_7d: r2(pago7), pago_30d: r2(pago30), disputa: { qtd: dv.length, valor: r2(dv.reduce((a, b) => a + b, 0)) } };
+  return { id: loja.id, nome: loja.nome, a_receber: r2(num(visao?.total_income?.pending_amount)), disputa: { qtd: dv.length, valor: r2(dv.reduce((a, b) => a + b, 0)) } };
 }
 
 // ---------- TikTok Shop ----------
@@ -216,20 +192,19 @@ async function lerTikTok(loja: any) {
   const c = await ttCred(loja.id);
   if (!c) return { id: loja.id, nome: loja.nome, erro: "conexão precisa ser refeita" };
   const agora = Math.floor(Date.now() / 1000);
-  let pago7 = 0, pago30 = 0, ret = 0, nret = 0, token = "";
+  let ret = 0, nret = 0, token = "";
   for (let n = 0; n < 40; n++) {
     const p: Record<string, string> = { page_size: "100", sort_field: "create_time", create_time_ge: String(agora - 60 * 86400), create_time_lt: String(agora + 3600) };
     if (token) p.page_token = token;
     const d = await ttGet("/finance/202309/payments", c, p);
     for (const x of d.payments ?? []) {
-      const v = num(x.amount?.value), res = num(x.reserve_amount?.value), pt = num(x.paid_time);
-      if (String(x.status) === "PAID" && pt) { if (pt >= agora - 30 * 86400) pago30 += v; if (pt >= agora - 7 * 86400) pago7 += v; }
+      const res = num(x.reserve_amount?.value);
       if (res > 0) { ret += res; nret++; }
     }
     token = d.next_page_token ?? "";
     if (!token) break;
   }
-  return { id: loja.id, nome: loja.nome, a_receber: null, pago_7d: r2(pago7), pago_30d: r2(pago30), disputa: { qtd: nret, valor: r2(ret) } };
+  return { id: loja.id, nome: loja.nome, a_receber: null, disputa: { qtd: nret, valor: r2(ret) } };
 }
 
 async function segredoFin(): Promise<string> {
@@ -265,7 +240,13 @@ Deno.serve(async (req) => {
       Promise.all(de("shopee").map((l: any) => lerShopee(l).catch((e) => falha(l, e)))),
       Promise.all(de("tiktok_shop").map((l: any) => lerTikTok(l).catch((e) => falha(l, e)))),
     ]);
-    const saida = { ok: true, gerado_em: new Date().toISOString(), mercado_livre: ml, shopee: sp, tiktok: tt };
+    // Liberado nos últimos 7 e 30 dias: soma da tabela única (hoje e os 6 dias anteriores; hoje e os 29 anteriores)
+    const hojeSP = diaSP(new Date().toISOString()), d7 = diaSP(new Date(Date.now() - 6 * DIA).toISOString()), d30 = diaSP(new Date(Date.now() - 29 * DIA).toISOString());
+    const { data: tab } = await supabase.from("financeiro_liberado_dia").select("loja_id, dia, valor, coletado_em").gte("dia", d30).lte("dia", hojeSP);
+    const soma = (id: string, de: string) => r2((tab ?? []).filter((x: any) => x.loja_id === id && x.dia >= de).reduce((s: number, x: any) => s + Number(x.valor), 0));
+    const comPago = (l: any) => l.erro ? l : { ...l, pago_7d: soma(l.id, d7), pago_30d: soma(l.id, d30) };
+    const liberado_em = (tab ?? []).reduce((m: string, x: any) => x.coletado_em > m ? x.coletado_em : m, "");
+    const saida = { ok: true, gerado_em: new Date().toISOString(), liberado_atualizado_em: liberado_em || null, mercado_livre: ml.map(comPago), shopee: sp.map(comPago), tiktok: tt.map(comPago) };
     await supabase.from("financeiro_cache").upsert({ chave: "recebimentos", valor: saida, atualizado_em: new Date().toISOString() }, { onConflict: "chave" });
     return resp(saida);
   } catch (e) {
