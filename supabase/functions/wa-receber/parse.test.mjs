@@ -95,3 +95,12 @@ test('Total sem centavos: 11.088 e 6.342',()=>{
   const r=lerPechincha(`Data: 23/11/2026\n69 Pares de Vulcstar\nTotal: R$${t}`);assert.equal(r.total,c);
  }
 });
+test('W-BOX: data escrita junto da quantidade (30/11 + 512 pares)',()=>{
+ assert.deepEqual(lerWbox('30/11\n512 pares','2026-11-30'),{tipo:'ok',dia:'2026-11-30',itens:[{qtd:512}],total:null});
+ assert.equal(lerWbox('512 pares','2026-11-30').dia,'2026-11-30');
+ assert.equal(lerWbox('Dia 29/11 - 300 pares','2026-11-30').dia,'2026-11-29');
+ assert.equal(lerWbox('30/11/2026\n512 Pares','2026-11-30').itens[0].qtd,512);
+ assert.equal(lerWbox('31/12\n200 pares','2027-01-02').dia,'2026-12-31');
+ assert.equal(lerWbox('31/02\n200 pares','2026-03-01').tipo,'revisao');
+ assert.equal(lerWbox('ok 30/11','2026-11-30').tipo,'ignorar');
+});
