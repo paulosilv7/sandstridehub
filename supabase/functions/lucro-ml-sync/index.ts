@@ -10,6 +10,7 @@
 // Quem pode chamar: admin ou pessoa com acesso ao app 'lucro' (login), ou o agendador do banco (chave interna).
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { gravarItens, pedidoIgual } from "../_shared/lucro.ts";
 
 const CLIENT_ID = Deno.env.get("ML_CLIENT_ID") ?? "7039466443806040";
 const CLIENT_SECRET = Deno.env.get("ML_CLIENT_SECRET") ?? "";
@@ -113,7 +114,7 @@ async function sincronizarLoja(loja: any, dias: number, limite: number) {
 
     // pedidos já gravados nesta página
     const existentes = new Map<string, any>();
-    const { data: ex } = await supabase.from("lucro_pedidos").select("pedido_externo, status, cancelado_em, taxa_marketplace, frete_pendente, aguardando_dados, dia, dados")
+    const { data: ex } = await supabase.from("lucro_pedidos").select("id, pedido_externo, status, pago_em, cancelado_em, taxa_marketplace, frete_vendedor, desconto_vendedor, frete_pendente, aguardando_dados, dia, dados")
       .eq("loja_id", loja.id).in("pedido_externo", lista.map((o) => String(o.id)));
     (ex ?? []).forEach((r: any) => existentes.set(String(r.pedido_externo), r));
 
@@ -206,29 +207,25 @@ async function sincronizarLoja(loja: any, dias: number, limite: number) {
           taxas_item: itens.map((i) => ({ sale_fee: i.sale_fee, qtd: i.quantity, unit: i.unit_price, full: i.full_unit_price, listing: i.listing_type_id })),
         },
       };
-      const { data: ped, error: ep } = await supabase.from("lucro_pedidos")
-        .upsert(linha, { onConflict: "loja_id,pedido_externo" }).select("id, dia").single();
-      if (ep || !ped) { erros.push(`pedido ${o.id}: ${ep?.message}`); continue; }
-      gravados++;
-      diasAfetados.add(ped.dia);
+      let ped: { id: string; dia: string } | null = null;
+      if (ja && pedidoIgual(linha, ja)) {
+        ped = { id: ja.id, dia: ja.dia };
+      } else {
+        const { data, error: ep } = await supabase.from("lucro_pedidos")
+          .upsert(linha, { onConflict: "loja_id,pedido_externo" }).select("id, dia").single();
+        if (ep || !data) { erros.push(`pedido ${o.id}: ${ep?.message}`); continue; }
+        ped = data;
+        gravados++;
+        diasAfetados.add(ped.dia);
+      }
       if (!ultimoPago || pagoEm > ultimoPago) ultimoPago = pagoEm;
 
-      // preserva o vínculo de produto já feito nos itens (mesmo anúncio e SKU)
-      const { data: antigos } = await supabase.from("lucro_itens").select("sku, anuncio_id, produto_id").eq("pedido_id", ped.id);
-      await supabase.from("lucro_itens").delete().eq("pedido_id", ped.id);
-      const novos = itens.map((i) => {
-        const sku = i.item?.seller_sku ?? i.item?.seller_custom_field ?? null, anuncio = i.item?.id ?? null;
-        const velho = (antigos ?? []).find((a: any) => (a.sku ?? null) === sku && (a.anuncio_id ?? null) === anuncio && a.produto_id);
-        return {
-          pedido_id: ped.id, sku, anuncio_id: anuncio, titulo: i.item?.title ?? null,
-          quantidade: Number(i.quantity ?? 1), preco_unitario: Number(i.unit_price ?? 0),
-          ...(velho ? { produto_id: velho.produto_id } : {}),
-        };
-      });
-      if (novos.length) {
-        const { error: ei } = await supabase.from("lucro_itens").insert(novos);
-        if (ei) erros.push(`itens ${o.id}: ${ei.message}`); else itensGravados += novos.length;
-      }
+      const novos = itens.map((i) => ({
+        pedido_id: ped!.id, sku: i.item?.seller_sku ?? i.item?.seller_custom_field ?? null, anuncio_id: i.item?.id ?? null, titulo: i.item?.title ?? null,
+        quantidade: Number(i.quantity ?? 1), preco_unitario: Number(i.unit_price ?? 0),
+      }));
+      const r = await gravarItens(supabase, ped.id, novos, true);
+      if (r.erro) erros.push(`itens ${o.id}: ${r.erro}`); else itensGravados += r.gravados;
     }
     if (lista.length < 50) break;
     await pausa(150);

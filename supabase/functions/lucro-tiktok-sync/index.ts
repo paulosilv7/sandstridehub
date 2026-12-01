@@ -8,6 +8,7 @@
 // Quem pode chamar: admin ou pessoa com acesso ao app 'lucro' (login), ou o agendador do banco (chave interna).
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { gravarItens } from "../_shared/lucro.ts";
 
 const PADRAO = "6lo1ttda2b1bf";
 type App = { k: string; s: string };
@@ -237,14 +238,11 @@ async function sincronizarLoja(loja: any, dias: number) {
       diasAfetados.add(ped.dia);
       if (!ultimoPago || pagoEm > ultimoPago) ultimoPago = pagoEm;
 
-      await supabase.from("lucro_itens").delete().eq("pedido_id", ped.id);
       const novos = [...grupos.values()].map((g) => ({
         pedido_id: ped.id, sku: g.sku, anuncio_id: g.anuncio, titulo: g.titulo, quantidade: g.qtd, preco_unitario: r2(g.base),
       }));
-      if (novos.length) {
-        const { error: ei } = await supabase.from("lucro_itens").insert(novos);
-        if (ei) erros.push(`itens ${o.id}: ${ei.message}`); else itensGravados += novos.length;
-      }
+      const r = await gravarItens(supabase, ped.id, novos);
+      if (r.erro) erros.push(`itens ${o.id}: ${r.erro}`); else itensGravados += r.gravados;
     }
   }
   await supabase.from("lucro_sync").upsert({

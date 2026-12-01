@@ -7,6 +7,7 @@
 // Quem pode chamar: admin ou pessoa com acesso ao app 'lucro' (login), ou o agendador do banco (chave interna).
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { gravarItens, pedidoIgual } from "../_shared/lucro.ts";
 
 const PARTNER_ID = Deno.env.get("SHOPEE_PARTNER_ID") ?? "2050970";
 const KEY = Deno.env.get("SHOPEE_PARTNER_KEY") ?? "";
@@ -98,7 +99,7 @@ async function sincronizarLoja(loja: any, dias: number, fimMs: number) {
   // pedidos que já estão gravados com taxa real e a mesma situação não precisam ser refeitos
   const existentes = new Map<string, any>();
   for (let i = 0; i < sns.length; i += 100) {
-    const { data } = await supabase.from("lucro_pedidos").select("pedido_externo, status, dados").eq("loja_id", loja.id).in("pedido_externo", sns.slice(i, i + 100));
+    const { data } = await supabase.from("lucro_pedidos").select("id, pedido_externo, status, pago_em, cancelado_em, taxa_marketplace, frete_vendedor, desconto_vendedor, aguardando_dados, dados").eq("loja_id", loja.id).in("pedido_externo", sns.slice(i, i + 100));
     (data ?? []).forEach((r: any) => existentes.set(String(r.pedido_externo), r));
   }
 
@@ -169,18 +170,21 @@ async function sincronizarLoja(loja: any, dias: number, fimMs: number) {
         aguardando_dados: aguarda,
         dados: { fonte_taxas: fonte, financeiro: fin, total: o.total_amount, metodo: o.payment_method, itens: [...grupos.values()].map((g) => ({ sku: g.sku, qtd: g.qtd, preco: g.preco })) },
       };
-      const { data: ped, error: ep } = await supabase.from("lucro_pedidos").upsert(linha, { onConflict: "loja_id,pedido_externo" }).select("id, dia").single();
-      if (ep || !ped) { erros.push(`pedido ${o.order_sn}: ${ep?.message}`); continue; }
-      gravados++;
-      diasAfetados.add(ped.dia);
+      let ped: { id: string; dia: string } | null = null;
+      if (ex && pedidoIgual(linha, ex)) {
+        ped = { id: ex.id, dia: "" };
+      } else {
+        const { data, error: ep } = await supabase.from("lucro_pedidos").upsert(linha, { onConflict: "loja_id,pedido_externo" }).select("id, dia").single();
+        if (ep || !data) { erros.push(`pedido ${o.order_sn}: ${ep?.message}`); continue; }
+        ped = data;
+        gravados++;
+        diasAfetados.add(ped.dia);
+      }
       if (!ultimoPago || pagoEm > ultimoPago) ultimoPago = pagoEm;
 
-      await supabase.from("lucro_itens").delete().eq("pedido_id", ped.id);
-      const novos = [...grupos.values()].map((g) => ({ pedido_id: ped.id, sku: g.sku, anuncio_id: g.anuncio, titulo: g.titulo, quantidade: g.qtd, preco_unitario: r2(g.preco) }));
-      if (novos.length) {
-        const { error: ei } = await supabase.from("lucro_itens").insert(novos);
-        if (ei) erros.push(`itens ${o.order_sn}: ${ei.message}`); else itensGravados += novos.length;
-      }
+      const novos = [...grupos.values()].map((g) => ({ pedido_id: ped!.id, sku: g.sku, anuncio_id: g.anuncio, titulo: g.titulo, quantidade: g.qtd, preco_unitario: r2(g.preco) }));
+      const r = await gravarItens(supabase, ped.id, novos);
+      if (r.erro) erros.push(`itens ${o.order_sn}: ${r.erro}`); else itensGravados += r.gravados;
     }
   }
   if (cortou) erros.push("limite de tempo da rodada: o restante entra na próxima");
