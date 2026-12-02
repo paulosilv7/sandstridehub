@@ -156,6 +156,7 @@ Deno.serve(async (req) => {
       else if (c.tipo === "meta") await meta(c);
       else if (c.tipo === "meta_lucro") await metaLucro();
       else if (c.tipo === "resumo") await resumo();
+      else if (c.tipo === "urgente") await enviar((await equipe()).map((u) => u.usuario_id), { titulo: String(c.titulo ?? "Alerta"), corpo: String(c.corpo ?? ""), url: c.url ?? SITE + "/lucro/", tag: c.tag ?? "urgente" }, null);
       else if (c.tipo === "teste") {
         const n = await enviar([String(c.usuario_id)], { titulo: "Avisos funcionando ✅", corpo: "Este aparelho vai receber os avisos do Sandstride.", tag: "teste" }, null);
         if (!n) await diag("teste: nenhum aparelho inscrito para este usuário");

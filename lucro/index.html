@@ -153,6 +153,10 @@ body{overflow-x:clip}
 #pend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin-top:14px}
 .chead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
 .chead h2{margin:0}
+.alerta{border:1.5px solid var(--bad);background:var(--bad-bg);border-radius:22px;padding:16px 18px;margin:0 0 12px;display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap}
+.alerta .tx{flex:1 1 320px;min-width:0}.alerta .tt{font-weight:600;color:var(--bad)}.alerta .sb2{font-size:14px;margin-top:2px}
+.alerta .bt{display:flex;gap:8px;flex-wrap:wrap}.alerta button{height:40px;padding:0 18px;font-size:13.5px;font-weight:500;border:0;border-radius:20px;background:var(--dock);color:#fff}
+.alerta button.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}.alerta button:disabled{opacity:.5}
 .pend{border:1.5px solid var(--line);border-radius:22px;padding:16px 18px}
 .pend .t{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:500}
 .cands{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -511,6 +515,8 @@ html.tv-on,html.tv-on body{overflow:hidden!important;scrollbar-width:none}html.t
       <button type="button" data-f="sp" aria-pressed="false" aria-label="Shopee" title="Shopee"><span class="mkl mkl-sp"><img src="../img/shopee.png" alt=""></span></button>
     </div>
   </header>
+
+  <section id="alertas" hidden aria-live="assertive"></section>
 
   <section class="stage" aria-live="polite">
     <div class="stagetop">
@@ -1433,6 +1439,35 @@ function aplicarDados(D){
   }
   relogio();
 }
+var ALERTAS=[];
+async function carregarAlertas(){
+  try{
+    var r=await SB.from('lucro_alertas').select('*').is('resolvido_em',null).gt('criado_em',new Date(Date.now()-86400000).toISOString()).order('criado_em',{ascending:false});
+    if(r.error)return;
+    ALERTAS=r.data||[];
+  }catch(e){return}
+  var box=$('#alertas');if(!box)return;
+  var nm={};LOJAS.forEach(function(L){nm[L.id]=L.nome});
+  box.hidden=!ALERTAS.length;
+  box.innerHTML=ALERTAS.map(function(a){
+    var luc=+a.lucro_medio,sit=a.status==='pausado'?'Anúncio pausado.':a.status==='erro'?'Não consegui pausar o anúncio: pause na loja do Mercado Livre.':'Anúncio ainda no ar.';
+    var btn=a.status==='pausado'
+      ?'<button type="button" data-ac="reativar" data-id="'+a.id+'">Foi de propósito, reativar</button><button type="button" class="sec" data-ac="manter" data-id="'+a.id+'">Manter pausado</button>'
+      :'<button type="button" data-ac="pausar" data-id="'+a.id+'">Pausar agora</button><button type="button" class="sec" data-ac="intencional" data-id="'+a.id+'">Foi de propósito</button>';
+    return '<div class="alerta"><div class="tx"><div class="tt">Alerta de preço · '+esc(nm[a.loja_id]||'')+' · '+esc(a.produto||'')+'</div><div class="sb2">'+a.pedidos+' vendas na última hora a '+brl(+a.preco_medio)+(a.preco_normal?' (normal '+brl(+a.preco_normal)+')':'')+', '+(luc<0?'prejuízo de '+brl(-luc)+' por pedido':'lucro de '+brl(luc)+' por pedido')+'. '+sit+'</div></div><div class="bt">'+btn+'</div></div>';
+  }).join('');
+}
+document.addEventListener('click',async function(e){
+  var b=e.target.closest&&e.target.closest('#alertas button[data-ac]');if(!b)return;
+  var ac=b.getAttribute('data-ac'),id=b.getAttribute('data-id');
+  b.disabled=true;
+  var corpo=ac==='intencional'?{acao:'intencional',alerta_id:id}:{acao:ac,alerta_id:id,intencional:true};
+  var r=await SB.functions.invoke('lucro-alerta-preco',{body:corpo});
+  var d=r.data||{};
+  if(r.error||d.ok===false){aviso(d.erro||'Não consegui concluir a ação.',4500);b.disabled=false;return}
+  aviso(ac==='pausar'?'Anúncio pausado.':ac==='manter'?'Anúncio mantido pausado.':'Ok, vou ignorar esse preço por 24 horas.',3500);
+  carregarAlertas();
+});
 var ULT_CARGA=0,MARCA_MIN=3,MARCA_TIMER=null;
 /* Atualização em horário fixo: todo mundo recarrega nos mesmos minutos do relógio (03, 08, 13, ...),
    logo depois da rodada dos marketplaces (minutos 00, 05, 10, ...), e vê a mesma informação ao mesmo tempo. */
@@ -1455,6 +1490,7 @@ async function carregar(){
     }
   }catch(e){}
   aplicarDados(r.data);render();
+  carregarAlertas();
 }
 var FECH={},FECH_OK=false;
 async function carregarFech(){
