@@ -107,11 +107,13 @@ async function varrer(simular: boolean) {
     await supabase.from("lucro_alertas").update({ status, erro, pausado_em: status === "pausado" ? new Date().toISOString() : null }).eq("id", al.id);
 
     const loja = nome.get(c.loja_id) ?? "";
-    const preco = `${brl(c.preco_medio)}${c.preco_normal ? ` (normal ${brl(c.preco_normal)})` : ""}`;
-    const luc = c.lucro_medio < 0 ? `prejuízo de ${brl(-c.lucro_medio)} por pedido` : `lucro de ${brl(c.lucro_medio)} por pedido`;
-    const resumo = `${c.pedidos} vendas na última hora a ${preco}, ${luc}. ${situacao}`;
-    await push(`🚨 Preço errado? ${loja}`, `${c.produto ?? c.titulo ?? c.anuncio_id}: ${resumo}`, "alerta-preco-" + c.anuncio_id);
-    await telegram(`🚨 <b>Alerta de preço — ${esc(loja)}</b>\n${esc(c.produto ?? "")} · ${esc(String(c.titulo ?? "").slice(0, 80))}\nAnúncio ${esc(c.anuncio_id)}\n${esc(resumo)}\nSe o preço é de propósito, abra o Lucro ao vivo e toque em "Foi de propósito": ${SITE}/lucro/`);
+    const prod = c.produto ?? String(c.titulo ?? "").slice(0, 50) ?? c.anuncio_id;
+    const normal = c.preco_normal ? ` (normal ${brl(c.preco_normal)})` : "";
+    const resultado = c.lucro_medio < 0 ? `prejuízo de ${brl(-c.lucro_medio)} por pedido` : `lucro de só ${brl(c.lucro_medio)} por pedido`;
+    const estado = status === "pausado" ? "Anúncio pausado." : status === "erro" ? "Não consegui pausar: pause o anúncio no Mercado Livre." : "Anúncio ainda no ar.";
+    await push(`Preço errado? ${loja}`, `${prod}: ${c.pedidos} vendas a ${brl(c.preco_medio)}${normal}, ${resultado}. ${estado}`, "alerta-preco-" + c.anuncio_id);
+    const linhaEstado = status === "pausado" ? "⏸ <b>Anúncio pausado por mim.</b>" : status === "erro" ? `⚠️ <b>Não consegui pausar</b> (${esc(erro ?? "")}). Pause o anúncio no Mercado Livre.` : "▶️ O anúncio continua no ar.";
+    await telegram(`🚨 <b>Preço errado? ${esc(loja)}</b>\n\n<b>${esc(prod)}</b> · anúncio ${esc(c.anuncio_id)}\n• Vendas na última hora: ${c.pedidos}\n• Preço: ${brl(c.preco_medio)}${esc(normal)}\n• Resultado: ${esc(resultado)}\n\n${linhaEstado}\n\nSe o preço é de propósito, abra o <a href="${SITE}/lucro/">Lucro ao vivo</a> e toque em "Foi de propósito".`);
     saida.push({ anuncio: c.anuncio_id, loja, status, erro });
   }
   return saida;
