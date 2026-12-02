@@ -24,7 +24,7 @@ export async function tts(metodo: "GET" | "POST", caminho: string, c: CredTikTok
       method: metodo, headers: { "x-tts-access-token": c.token, "Content-Type": "application/json" }, ...(body ? { body } : {}),
     });
     const j: any = await r.json().catch(() => ({}));
-    if (r.status === 429 && tentativa < ESPERAS_MS.length) {
+    if ((r.status === 429 || String(j.code) === "36009002") && tentativa < ESPERAS_MS.length) {
       const pedido = Number(r.headers.get("retry-after"));
       await dorme(Number.isFinite(pedido) && pedido > 0 ? Math.min(pedido * 1000, 15_000) : ESPERAS_MS[tentativa]);
       continue;
@@ -32,4 +32,29 @@ export async function tts(metodo: "GET" | "POST", caminho: string, c: CredTikTok
     if (!r.ok || (j.code ?? 0) !== 0) throw new Error(`TikTok ${r.status} ${caminho}: ${j.code} ${String(j.message ?? "").slice(0, 160)}`);
     return j.data;
   }
+}
+
+const TT_AUTH = "https://auth.tiktok-shops.com";
+const TT_PADRAO = "6lo1ttda2b1bf";
+export const ttApp = (k: string) => ({ k, s: Deno.env.get(`TIKTOK_SECRET_${k}`) ?? (k === TT_PADRAO ? (Deno.env.get("TIKTOK_APP_SECRET") ?? "") : "") });
+
+// Credencial da loja TikTok { token, cipher, app }: renova quando falta pouco; se outra função renovou na frente, usa o token dela.
+export async function credTikTok(db: any, lojaId: string): Promise<{ token: string; cipher: string; app: { k: string; s: string } } | null> {
+  const ler = () => db.from("credenciais_lojas").select("token_acesso, token_renovacao, expira_em, dados_extras").eq("loja_id", lojaId).maybeSingle();
+  const { data: c } = await ler();
+  if (!c) return null;
+  const app = ttApp((c.dados_extras as any)?.app_key ?? TT_PADRAO), cipher = (c.dados_extras as any)?.shop_cipher;
+  if (!cipher) return null;
+  const valido = (x: any) => !!x?.expira_em && new Date(x.expira_em).getTime() - Date.now() > 60_000;
+  if (valido(c)) return { token: c.token_acesso, cipher, app };
+  if (!c.token_renovacao) return null;
+  const r = await fetch(`${TT_AUTH}/api/v2/token/refresh?` + new URLSearchParams({ app_key: app.k, app_secret: app.s, refresh_token: c.token_renovacao, grant_type: "refresh_token" }));
+  const t: any = await r.json().catch(() => ({}));
+  const d = t.data;
+  if (!d?.access_token) { const { data: o } = await ler(); return valido(o) ? { token: o.token_acesso, cipher, app } : null; }
+  await db.from("credenciais_lojas").update({
+    token_acesso: d.access_token, token_renovacao: d.refresh_token ?? c.token_renovacao,
+    expira_em: new Date(Number(d.access_token_expire_in) * 1000).toISOString(), atualizado_em: new Date().toISOString(),
+  }).eq("loja_id", lojaId);
+  return { token: d.access_token, cipher, app };
 }
