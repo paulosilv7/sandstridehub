@@ -1,10 +1,10 @@
-// Lucro Ao Vivo: alerta urgente de preço errado / venda com prejuízo (Mercado Livre).
+// Lucro Ao Vivo: alerta urgente de preço errado / venda com prejuízo (Mercado Livre). Código-fonte completo em supabase/functions/lucro-alerta-preco/index.ts
 // A cada rodada (minutos 03, 08, 13... logo depois da sincronização de pedidos) procura anúncios com 5+ vendas na última hora dando prejuízo
 // ou 3+ vendas com preço mais de 15% abaixo do normal (mediana dos 7 dias anteriores). Para cada um novo:
 //   1) grava o alerta, 2) PAUSA o anúncio na hora (se configuracoes.lucro_alerta_pausa_auto = 'sim' e o preço não foi marcado como intencional),
 //   3) avisa no aparelho (push urgente) e no grupo do Telegram.
 // Preço intencional: tabela lucro_preco_intencional (RPC lucro_preco_intencional_marcar) faz o detector ignorar o anúncio por um tempo.
-// Ações com login (tela do Lucro ao vivo): {acao:'reativar', alerta_id, intencional?:bool, horas?:number} reativa o anúncio e, se intencional, marca o preço.
+// Ações com login (tela do Lucro ao vivo): reativar, pausar, intencional, manter (sempre com alerta_id).
 // Chamada por: agendador do banco (x-lucro-token) ou pessoa com acesso ao Lucro (login).
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -94,14 +94,13 @@ async function varrer(simular: boolean) {
       preco_medio: c.preco_medio, preco_normal: c.preco_normal, lucro_medio: c.lucro_medio, lucro_total: c.lucro_total, criterio: c.criterio }).select("id").single();
     if (ea || !al) { await diag(`não gravou alerta ${c.anuncio_id}: ${ea?.message}`); continue; }
 
-    let situacao = "Pausa automática desligada: o anúncio continua no ar.", status = "aberto", erro: string | null = null;
+    let status = "aberto", erro: string | null = null;
     if (pausar) {
       const atual = await statusAnuncio(c.loja_id, c.anuncio_id);
-      if (atual === "paused") { situacao = "O anúncio já estava pausado."; status = "pausado"; }
+      if (atual === "paused") status = "pausado";
       else {
         erro = await mudarStatus(c.loja_id, c.anuncio_id, "paused");
-        if (erro) { situacao = `NÃO consegui pausar (${erro}). Pause o anúncio manualmente.`; status = "erro"; }
-        else { situacao = "Anúncio PAUSADO por mim."; status = "pausado"; }
+        status = erro ? "erro" : "pausado";
       }
     }
     await supabase.from("lucro_alertas").update({ status, erro, pausado_em: status === "pausado" ? new Date().toISOString() : null }).eq("id", al.id);
