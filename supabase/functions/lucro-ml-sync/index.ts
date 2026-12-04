@@ -103,6 +103,7 @@ async function sincronizarLoja(loja: any, dias: number, limite: number) {
   let lidos = 0, gravados = 0, itensGravados = 0, ignorados = 0, jaProntos = 0, pendentes = 0, aguardando = 0;
   let ultimoPago: string | null = null;
   const erros: string[] = [];
+  const packQtd = new Map<string, number>();
 
   for (let offset = 0; offset < limite; offset += 50) {
     const busca = await ml(
@@ -156,7 +157,7 @@ async function sincronizarLoja(loja: any, dias: number, limite: number) {
       // Sem detalhe da API, assume o cupom do pagamento inteiro como do vendedor (jeito conservador).
       const descontoVendedor = cupomVendedor !== null ? cupomVendedor : cupom;
 
-      let frete = 0, envio: any = null, envioStatus: string | null = null, envioSub: string | null = null, freteOk = false, provisorio = false;
+      let freteDividido = 0, frete = 0, envio: any = null, envioStatus: string | null = null, envioSub: string | null = null, freteOk = false, provisorio = false;
       const shipId = o.shipping?.id;
       if (shipId && !cancelado) {
         let custoLido = false;
@@ -165,6 +166,19 @@ async function sincronizarLoja(loja: any, dias: number, limite: number) {
           const s = (envio?.senders ?? [])[0];
           frete = Number(s?.cost ?? 0);
           custoLido = true;
+          // Carrinho (pack): vários pedidos saem no MESMO envio e o ML informa o frete do envio inteiro.
+          // Divide entre os pedidos do pack para não contar o frete cheio em cada um.
+          if (o.pack_id && frete > 0) {
+            try {
+              let n = packQtd.get(String(o.pack_id));
+              if (n === undefined) {
+                const pk = await ml(`/packs/${o.pack_id}`, token);
+                n = Array.isArray(pk?.orders) ? pk.orders.length : 1;
+                packQtd.set(String(o.pack_id), n);
+              }
+              if (n > 1) { frete = frete / n; freteDividido = n; }
+            } catch (e) { erros.push(`pack ${o.id}: ${(e as Error).message.slice(0, 100)}`); }
+          }
         } catch (e) { erros.push(`frete ${o.id}: ${(e as Error).message.slice(0, 120)}`); }
         try {
           const sh = await ml(`/shipments/${shipId}`, token);
@@ -196,7 +210,7 @@ async function sincronizarLoja(loja: any, dias: number, limite: number) {
         dados: {
           total: o.total_amount, pago: o.paid_amount, envio_id: shipId ?? null,
           envio_status: envioStatus, envio_substatus: envioSub, frete_ok: freteOk || cancelado,
-          pack_id: o.pack_id ?? null,
+          pack_id: o.pack_id ?? null, frete_dividido: freteDividido || null,
           logistica: o.shipping?.logistic_type ?? null,
           cupom_total: cupom,
           cupom_vendedor: cupomVendedor,
