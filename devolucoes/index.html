@@ -1483,7 +1483,7 @@ async function aprovar(id){
   if(!d.aberto||!lista.length){toast(nome+' não aceita mais contestação neste caso: o prazo da loja terminou ou o caso já mudou de fase.');return;}
   var texto='',catSandy='';try{var rr=await SB.from('devol_relatos').select('relato,categoria').eq('caso_id',id).order('criado_em',{ascending:false}).limit(1);texto=(rr.data&&rr.data[0]&&rr.data[0].relato)||'';catSandy=(rr.data&&rr.data[0]&&rr.data[0].categoria)||'';}catch(e){}
   var nf=ANEXOS[id]||0;
-  var PRE={'produto-diferente':['49','SRF4'],'acessorio-faltante':['48','SRF3'],'dano-fisico':['47','SRF2'],'sujeira-manchas':['56','SRF2'],'embalagem-isolada':['48','SRF5']};
+  var PRE={'produto-diferente':['84','49','SRF4'],'acessorio-faltante':['83','48','SRF3'],'dano-fisico':['82','47','SRF2'],'sujeira-manchas':['89','56','SRF2'],'embalagem-isolada':['83','48','SRF5']};
   var preIds=PRE[catSandy]||[];var preId=(lista.filter(function(m){return preIds.indexOf(String(m.id))>-1;})[0]||{}).id;
   var opts=(preId?'':'<option value="">Escolha o motivo certo…</option>')+lista.map(function(m){return '<option value="'+esc(m.id)+'"'+(String(m.id)===String(preId)?' selected':'')+'>'+esc(m.rotulo)+'</option>';}).join('');
   var pede={};lista.forEach(function(m){pede[m.id]=m.pede||'';});

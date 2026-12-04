@@ -42,7 +42,15 @@ async function credSp(lojaId: string) {
   }
   const { data: o } = await ler(); return valido(o) ? { token: o!.token_acesso, shopId } : null;
 }
-const MOTIVO_SP: Record<string, string> = { "46": "Não recebi a devolução", "47": "Produto voltou danificado ou com problema", "48": "Pacote vazio ou faltando itens", "49": "Produto devolvido é diferente do enviado", "50": "Outro motivo", "56": "Produto voltou com sinais de uso" };
+// IDs definidos pela Shopee; a API fornece os motivos disponíveis para cada devolução.
+const MOTIVO_SP: Record<string, string> = {
+  "46": "Não recebi o produto devolvido", "47": "Produto devolvido com dano físico", "48": "Devolução incompleta: faltam itens ou acessórios",
+  "49": "Produto devolvido diferente do enviado", "50": "Recebi o produto, mas a alegação do comprador está incorreta", "56": "Produto devolvido com sinais de uso",
+  "81": "Não recebi o produto devolvido", "82": "Produto devolvido com dano físico", "83": "Devolução incompleta: faltam itens ou acessórios",
+  "84": "Produto devolvido diferente do enviado", "85": "Produto fora do prazo de desistência", "86": "Recebi o produto, mas a alegação do comprador está incorreta",
+  "87": "Produto excluído do direito legal de desistência", "88": "Comprador não respondeu durante a devolução organizada pela loja",
+  "89": "Produto devolvido com sinais de uso",
+};
 async function opcoesSp(caso: any, c: any) {
   const [d, m] = await Promise.all([
     sp("GET", "/api/v2/returns/get_return_detail", c, { params: { return_sn: caso.solicitacao_id } }),
