@@ -71,6 +71,9 @@ Deno.serve(async request=>{
   if(r.tipo==='ignorar'){
    // Editada para virar conversa comum? Se já guardávamos, deixa de valer.
    if(tipo==='message.edited'){const{data:m}=await client.from('wa_mensagens').update({status:'apagada'}).eq('id',id).eq('grupo',grupo).select('dia').maybeSingle();if(m)await recalcular(m.dia)}
+   // Guarda o texto descartado por 7 dias para diagnóstico; se parece lançamento (tem número), a equipe é avisada.
+   const alertar=/\d/.test(texto)&&(g.formato==='wbox'||/\bpar/i.test(texto));
+   await client.from('wa_descartes_texto').upsert({id,grupo,enviada_em:new Date(ts*1000).toISOString(),texto:texto.slice(0,500),alertar},{onConflict:'id',ignoreDuplicates:true});
    await client.rpc('wa_contar_descarte',{p_grupo:grupo,p_dia:diaEnvio,p_motivo:'formato'});
    return Response.json({ok:true,descartada:'formato'});
   }

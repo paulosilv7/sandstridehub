@@ -43,7 +43,7 @@ const amanhaBR = () => new Date(new Date(hojeBR() + "T12:00:00Z").getTime() + 86
 const quando = (iso: string | null) => !iso ? "" : iso === hojeBR() ? "vence hoje" : iso === amanhaBR() ? "vence amanhã" : `vence dia ${dm(iso)}`;
 
 type Aviso = { titulo: string; corpo: string; url?: string; tag?: string };
-const CAMPO: Record<string, string> = { pendente: "compras", tarefa: "tarefas", meta: "metas", meta_lucro: "metas", resumo: "resumo" };
+const CAMPO: Record<string, string> = { pendente: "compras", desconhecida: "compras", tarefa: "tarefas", meta: "metas", meta_lucro: "metas", resumo: "resumo" };
 
 async function enviar(usuarios: string[], aviso: Aviso, tipo: string | null): Promise<number> {
   if (!usuarios.length) return 0;
@@ -101,6 +101,16 @@ async function pendente(c: any) {
   await enviar((await equipe()).map((u) => u.usuario_id), { ...tx, url: SITE + "/fornecedores/", tag: "pendente-" + id }, "pendente");
 }
 
+async function desconhecida(c: any) {
+  const id = String(c.id ?? "");
+  const { data: d } = await supabase.from("wa_descartes_texto").select("id, grupo, texto").eq("id", id).maybeSingle();
+  if (!d) return;
+  if ((await supabase.from("push_enviados").insert({ chave: "desconhecida:" + id })).error) return; // já avisada
+  const { data: g } = await supabase.from("wa_grupos").select("fornecedor").eq("jid", d.grupo).maybeSingle();
+  const txt = String(d.texto).replace(/\s+/g, " ").trim();
+  await enviar((await equipe()).map((u) => u.usuario_id), { titulo: `⚠️ Mensagem não reconhecida: ${g?.fornecedor ?? "fornecedor"}`, corpo: (txt.length > 140 ? txt.slice(0, 137) + "…" : txt) + " · confira se é pedido", url: SITE + "/fornecedores/", tag: "desc-" + id }, "desconhecida");
+}
+
 async function meta(c: any) {
   const { data: m } = await supabase.from("central_metas").select("id, titulo, unidade, alvo, atual, mes, sentido").eq("id", c.meta_id).maybeSingle();
   if (!m) return;
@@ -153,6 +163,7 @@ Deno.serve(async (req) => {
     try {
       if (c.tipo === "tarefa") await tarefa(c);
       else if (c.tipo === "pendente") await pendente(c);
+      else if (c.tipo === "desconhecida") await desconhecida(c);
       else if (c.tipo === "meta") await meta(c);
       else if (c.tipo === "meta_lucro") await metaLucro();
       else if (c.tipo === "resumo") await resumo();
