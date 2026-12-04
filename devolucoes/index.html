@@ -117,6 +117,19 @@ h1,h2,h3,p{margin:0}
 .busca input{flex:1;min-width:0;height:100%;border:0;background:transparent;outline:none;font-size:14px;color:var(--ink)}
 .sel{height:44px;border-radius:16px;background-color:var(--soft);border:0;padding:0 40px 0 16px;font-size:14px;color:var(--ink);appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5l4 4 4-4' fill='none' stroke='%239A9A9A' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center}
 .sel option,.sel optgroup{background:var(--card);color:var(--ink)}
+.ordem{position:relative;flex:none}
+.ordem>summary{list-style:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:16px;background:var(--soft);font-weight:600;cursor:pointer;white-space:nowrap}
+.ordem>summary::-webkit-details-marker{display:none}
+.ordem>summary:hover,.ordem[open]>summary{background:var(--ativo)}
+.ordem>summary svg{width:18px;height:18px;color:var(--rec)}
+.ordem-menu{position:absolute;z-index:30;right:0;top:calc(100% + 8px);width:min(360px,calc(100vw - 32px));padding:16px;border-radius:20px;background:var(--card);box-shadow:var(--sombra);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.ordem-linha{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ordem-linha>span{font-size:13px;font-weight:600}
+.ordem-opcoes{display:flex;gap:4px;flex:none}
+.ordem-opcoes button{height:36px;min-width:36px;padding:0 8px;border-radius:12px;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--ink2)}
+.ordem-opcoes button:hover{background:var(--ativo)}
+.ordem-opcoes button[aria-pressed="true"]{background:var(--destaque);color:var(--no-destaque)}
+.ordem-menu p{border-top:1px solid var(--line);padding-top:10px;font-size:12px;color:var(--mut)}
 /* filtro de marketplace: botão inteiro na cor da loja, os não escolhidos levemente apagados */
 .mkc .chipb{height:36px;border-radius:18px;padding:0 16px;font-weight:600}
 .mkc .chipb[data-v="ml"]{background:var(--mk-ml);color:#1A1A1A}
@@ -772,7 +785,10 @@ function aplicar(lista,f){
 function listaAprov(){
   var f=S.f.aprov,l=aplicar(S.casos.filter(function(c){return c.st===3;}),f).slice();
   return l.sort(function(a,b){
-    if(f.ordem==='recentes')return String(b.atualizado||'').localeCompare(String(a.atualizado||''))||String(a.pedido).localeCompare(String(b.pedido));
+    if(f.ordem==='recentes'||f.ordem==='antigos'){
+      var atual=String(b.atualizado||'').localeCompare(String(a.atualizado||''));
+      return (f.ordem==='antigos'?-atual:atual)||String(a.pedido).localeCompare(String(b.pedido));
+    }
     var sem=a.semPrazo?1:0,semB=b.semPrazo?1:0;
     if(sem!==semB)return sem-semB;
     var prazo=f.ordem==='prazo_desc'?b.prazo-a.prazo:a.prazo-b.prazo;
@@ -889,7 +905,12 @@ function toolbar(key,ph){
   var mks=[['todos','Todos'],['ml','Mercado Livre'],['sp','Shopee'],['tt','TikTok Shop']].map(function(g){return '<button type="button" class="chipb" data-a="fmk" data-k="'+key+'" data-v="'+g[0]+'" aria-pressed="'+(f.mk===g[0])+'">'+g[1]+'</button>';}).join('');
   var cur=f.mk==='todos'&&f.loja==='todas'?'todas':(f.loja==='todas'?f.mk:f.mk+'|'+f.loja);
   var opts='<option value="todas"'+(cur==='todas'?' selected':'')+'>Todas as lojas</option>'+['ml','sp','tt'].map(function(m){return '<optgroup label="'+MK[m].nome+'"><option value="'+m+'"'+(cur===m?' selected':'')+'>Todas ('+MK[m].nome+')</option>'+LOJAS[m].map(function(l){var v=m+'|'+l;return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(l)+'</option>';}).join('')+'</optgroup>';}).join('');
-  var ordem=key==='aprov'?'<select class="sel" id="o-aprov" data-in="ordem" data-k="aprov" aria-label="Ordenar aprovações por prazo ou atualização"><option value="prazo"'+(f.ordem==='prazo'?' selected':'')+'>Prazo de resposta: mais próximo primeiro</option><option value="prazo_desc"'+(f.ordem==='prazo_desc'?' selected':'')+'>Prazo de resposta: mais distante primeiro</option><option value="recentes"'+(f.ordem==='recentes'?' selected':'')+'>Atualização: mais recente primeiro</option></select>':'';
+  var ordem='';
+  if(key==='aprov'){
+    var ativo=f.ordem||'prazo',resumo={prazo:'Prazo mais próximo primeiro',prazo_desc:'Prazo mais distante primeiro',recentes:'Atualização mais recente primeiro',antigos:'Atualização mais antiga primeiro'}[ativo];
+    var botao=function(valor,rotulo,simbolo){return '<button type="button" data-a="ordenarAprov" data-v="'+valor+'" aria-label="'+rotulo+'" title="'+rotulo+'" aria-pressed="'+(ativo===valor)+'">'+simbolo+'</button>';};
+    ordem='<details class="ordem" id="ordem-aprov"><summary aria-label="Ordenar aprovações. '+resumo+'" title="'+resumo+'">Ordem <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16m0 0-3-3m3 3 3-3M12 7h9M12 12h7M12 17h5"/></svg></summary><div class="ordem-menu"><div class="ordem-linha"><span>Prazo de resposta</span><div class="ordem-opcoes">'+botao('prazo','Prazo mais próximo primeiro','↑')+botao('prazo_desc','Prazo mais distante primeiro','↓')+'</div></div><div class="ordem-linha"><span>Última atualização</span><div class="ordem-opcoes">'+botao('recentes','Atualização mais recente primeiro','↓')+botao('antigos','Atualização mais antiga primeiro','↑')+'</div></div><p>'+resumo+'</p></div></details>';
+  }
   return '<div class="bar2"><label class="busca"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="q-'+key+'" type="search" data-in="q" data-k="'+key+'" value="'+esc(f.q)+'" placeholder="'+ph+'" aria-label="'+ph+'" autocomplete="off"></label>'+
     '<select class="sel" id="l-'+key+'" data-in="loja" data-k="'+key+'" aria-label="Filtrar por loja">'+opts+'</select>'+ordem+'</div>'+
     '<div class="row mkc" style="gap:8px">'+mks+'</div>';
@@ -1712,6 +1733,7 @@ document.addEventListener('click',function(e){
   else if(a==='hub'){location.href='../';}
   else if(a==='fmk'){var f=S.f[k];f.mk=v;if(f.loja!=='todas'&&lojasDe(v).indexOf(f.loja)===-1)f.loja='todas';render(true,false);}
   else if(a==='grupo'){S.f.home.grupo=v;render(true,false);}
+  else if(a==='ordenarAprov'){S.f.aprov.ordem=v;S.voltaAprov=null;render(true,false);}
       else if(a==='aprovar'){aprovar(v);}
   else if(a==='aceitarDev'){aceitarDev(v);}
   else if(a==='copiarSup'){copiarSup(v);}
@@ -1765,6 +1787,8 @@ document.addEventListener('input',function(e){
   else if(k==='nr-b')S.nr.b=el.value;
   else if(k==='q'){S.f[el.getAttribute('data-k')].q=el.value;render(true,false);}
 });
+document.addEventListener('click',function(e){var o=document.getElementById('ordem-aprov');if(o&&o.open&&!o.contains(e.target))o.open=false;});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){var o=document.getElementById('ordem-aprov');if(o&&o.open){o.open=false;o.querySelector('summary').focus();}}});
 window.addEventListener('hashchange',lerHash);
 async function iniciar(){
   app.innerHTML='<main class="main"><p class="sub" style="text-align:center;margin-top:30vh">'+ESPERA('Carregando…')+'</p></main>';
