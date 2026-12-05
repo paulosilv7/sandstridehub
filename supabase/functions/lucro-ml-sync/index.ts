@@ -7,6 +7,7 @@
 // o ML devolve valor provisório (ex.: R$ 135): o pedido fica com frete_pendente = true, o cálculo usa o frete de reserva da Precificação
 // (lucro_frete_ref) e o pedido é relido a cada rodada até o frete ficar confirmado.
 // Envios pending/buffered e pending/creating_route (aguardando liberação) têm valor normal: entram nos totais, mas continuam sendo relidos até o envio avançar.
+// Carrinho (pack): vários pedidos saem no mesmo envio e o ML informa o frete do envio inteiro; aqui o frete é dividido entre os pedidos do pack.
 // Quem pode chamar: admin ou pessoa com acesso ao app 'lucro' (login), ou o agendador do banco (chave interna).
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
