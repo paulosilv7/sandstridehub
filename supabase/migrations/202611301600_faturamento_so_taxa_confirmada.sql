@@ -12,3 +12,6 @@ returns boolean language sql stable security definer set search_path to 'public'
 $f$;
 -- financeiro_vendas: real_ok = lucro_pedido_confirmado(p)
 -- lucro_calcular_dia e lucro_painel: "and public.lucro_pedido_confirmado(p)" no filtro dos itens
+-- 07/12: versao rapida (migration faturamento_criterio_rapido): a funcao recebe colunas, nao a linha inteira,
+-- porque a versao com linha inteira estourava o tempo (financeiro_vendas lia todos os pedidos) e a tela de Despesas/Vendas nao abria.
+-- lucro_pedido_confirmado(mkt, frete_pendente, aguardando_dados, dados, taxa)
