@@ -38,7 +38,7 @@ export function lerWbox(texto,diaDoEnvio){
  let t=limpo(texto).join(' ');
  // O grupo passou a mandar a data junto ("30/11" numa linha e "512 pares" na outra): vale a data escrita.
  let dia=diaDoEnvio;
- const d=/(?:^|\s)(?:dia\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?(?=\s|$)/i.exec(t);
+ const d=/(?:^|\s)(?:dia\s+)?(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2}|\d{4}))?(?=\s|$)/i.exec(t);
  if(d){
   const ano=d[3]?(d[3].length===2?2000+Number(d[3]):Number(d[3])):null,envio=new Date(diaDoEnvio+'T12:00:00Z');
   let a=ano??envio.getUTCFullYear(),x=iso(+d[1],+d[2],a);
@@ -47,7 +47,8 @@ export function lerWbox(texto,diaDoEnvio){
   if(!x)return{tipo:'revisao',motivo:'data inválida'};
   dia=x;t=t.replace(d[0],' ').replace(/\s+/g,' ').replace(/^[\s:\-–—]+|[\s:\-–—]+$/g,'').trim();
  }
- const m=/^(\d{1,6})\s*par(?:es)?$/i.exec(t);
+ // Com data escrita, a palavra "pares" é opcional ("02/12 340"); sem data, ela continua obrigatória.
+ const m=(d?/^(\d{1,6})(?:\s*par(?:es)?)?$/i:/^(\d{1,6})\s*par(?:es)?$/i).exec(t);
  if(m){const q=Number(m[1]);return q>0?{tipo:'ok',dia,itens:[{qtd:q}],total:null}:{tipo:'revisao',motivo:'quantidade zero'}}
  if(/\d/.test(t)&&/\bpar(?:es)?\b/i.test(t))return{tipo:'revisao',motivo:'formato diferente do usual'};
  return{tipo:'ignorar'};

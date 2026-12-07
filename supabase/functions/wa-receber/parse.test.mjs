@@ -104,3 +104,12 @@ test('W-BOX: data escrita junto da quantidade (30/11 + 512 pares)',()=>{
  assert.equal(lerWbox('31/02\n200 pares','2026-03-01').tipo,'revisao');
  assert.equal(lerWbox('ok 30/11','2026-11-30').tipo,'ignorar');
 });
+test('W-BOX: data + quantidade sem a palavra pares (02/12 340, 04-12 450)',()=>{
+ assert.deepEqual(lerWbox('02/12 340','2026-12-02'),{tipo:'ok',dia:'2026-12-02',itens:[{qtd:340}],total:null});
+ assert.equal(lerWbox('04-12 450','2026-12-04').itens[0].qtd,450);
+ assert.equal(lerWbox('04/12 52','2026-12-04').itens[0].qtd,52);
+ assert.equal(lerWbox('07/12 330','2026-12-07').dia,'2026-12-07');
+ assert.equal(lerWbox('03/12\n410','2026-12-03').itens[0].qtd,410);
+ assert.equal(lerWbox('340','2026-12-02').tipo,'ignorar'); // número solto, sem data, continua ignorado
+ assert.equal(lerWbox('ok 02/12','2026-12-02').tipo,'ignorar');
+});
