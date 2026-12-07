@@ -13,14 +13,20 @@
   paragraph('Período: '+(from?date(from):'Início dos registros')+' a '+(to?date(to):'último registro')+'.');
   doc.setFillColor('#edf1fc');doc.roundedRect(left,y,width,27,3,3,'F');text(r.closing<0?'CRÉDITO COM O FORNECEDOR':'RESTANTE A PAGAR NO FINAL DO PERÍODO',left+6,y+8,9,true);text(money(Math.abs(r.closing)),left+6,y+20,23,true,'#263d71');y+=36;
   const totals=[['Saldo anterior ao período',r.opening],['(+) Compras no período',r.purchases],['(-) Pagamentos realizados no período',-r.payments],['(-) Abatimentos no período',-r.credits],['(=) Saldo ao final do período',r.closing]];
-  totals.forEach(([label,value],i)=>{text(label,left,y,10,i===4);text(money(value),right,y,11,i===4,'#252b35','right');y+=8;});y+=3;
+  totals.forEach(([label,value],i)=>{const paid=i===2;if(paid){doc.setFillColor('#e7f4ec');doc.roundedRect(left-2,y-5,width+4,8,1,1,'F');}text(label,left,y,10,i===4||paid,paid?'#216341':'#252b35');text(money(value),right,y,11,i===4||paid,paid?'#216341':'#252b35','right');y+=8;});y+=3;
   paragraph('O saldo anterior inclui a dívida que já existia antes da data inicial. Os pagamentos são considerados pela data em que foram realizados, mesmo quando quitam compras de meses anteriores. Abatimentos reduzem a dívida e não representam dinheiro pago.');
   const grouped=new Map();r.rows.forEach(e=>{const key=detail?e.date:e.date.slice(0,7);if(!grouped.has(key))grouped.set(key,{purchase:0,payment:0,credit:0,qty:0});const row=grouped.get(key);row[e.type]+=e.value;if(e.type==='purchase')row.qty+=e.qty;});
   space(23);text(detail?'Movimentação por dia':'Resumo por mês',left,y,13,true);y+=8;
-  const cols=[left,80,118,156,right];
-  function tableHeader(){doc.setFillColor('#f0f2f6');doc.rect(left,y-5,width,9,'F');['Período','Compras','Pagamentos','Abatimentos','Saldo'].forEach((s,i)=>text(s,cols[i],y,8,true,'#46536a',i?'right':'left'));y+=10;}
+  function tableHeader(){doc.setFillColor('#f0f2f6');doc.rect(left,y-5,width,9,'F');text('Período',left,y,9,true);text('Movimento',55,y,9,true);text('Valor',right,y,9,true,'#46536a','right');y+=10;}
   tableHeader();let running=r.opening;
-  for(const [key,row] of [...grouped].sort(([a],[b])=>a.localeCompare(b))){if(y+12>277){doc.addPage();header();tableHeader();}running+=row.purchase-row.payment-row.credit;const label=detail?date(key):key.slice(5)+'/'+key.slice(0,4);[label,money(row.purchase),money(row.payment),money(row.credit),money(running)].forEach((s,i)=>text(s,cols[i],y,8,false,'#252b35',i?'right':'left'));doc.setDrawColor('#e6e9ee');doc.line(left,y+3,right,y+3);y+=10;}
+  for(const [key,row] of [...grouped].sort(([a],[b])=>a.localeCompare(b))){
+   const height=26+(row.payment?9:0)+(row.credit?9:0);if(y+height>277){doc.addPage();header();tableHeader();}
+   running+=row.purchase-row.payment-row.credit;const label=detail?date(key):key.slice(5)+'/'+key.slice(0,4);
+   text(label,left,y,9,true);text('Compras (+)',55,y,9);text(money(row.purchase),right,y,9,false,'#252b35','right');y+=9;
+   if(row.payment){doc.setFillColor('#e7f4ec');doc.roundedRect(left,y-5,width,9,1,1,'F');text('Pagamentos realizados (-)',55,y,9,true,'#216341');text(money(row.payment),right-2,y,10,true,'#216341','right');y+=9;}
+   if(row.credit){text('Abatimentos (-)',55,y,9,false,'#856024');text(money(row.credit),right,y,9,false,'#856024','right');y+=9;}
+   text('Saldo ao final do '+(detail?'dia':'mês'),55,y,9,true);text(money(running),right,y,9,true,'#252b35','right');y+=6;doc.setDrawColor('#e6e9ee');doc.line(left,y,right,y);y+=9;
+  }
   if(!grouped.size){paragraph('Nenhuma movimentação no período selecionado.');}
   y+=6;paragraph('Conferência: saldo anterior + compras - pagamentos - abatimentos = saldo final. Valores em reais. Lançamentos cancelados não são considerados.');
   const pages=doc.getNumberOfPages(),stamp=issued.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
