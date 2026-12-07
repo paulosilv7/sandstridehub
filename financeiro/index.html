@@ -1209,8 +1209,8 @@ function telaConfig(){
 }
 
 // ---------- Histórico (vendi × recebi, mês a mês) ----------
-function histMes(ym){ // totais [vendi, líquido, pedidos, recebi] do histórico para meses antes do sistema ao vivo (até outubro)
-  if(!S.hist||ym>'2026-10')return null;
+function histMes(ym){ // totais [vendi, líquido, pedidos, recebi] do histórico para meses antes do sistema ao vivo (até novembro)
+  if(!S.hist||ym>'2026-11')return null;
   var t=[0,0,0,0],n=0;S.hist.forEach(function(r){if(r.mes===ym){n++;t[0]+=+r.vendido;t[1]+=+r.liquido;t[2]+=+r.pedidos;t[3]+=+r.recebido}});
   return n?t:null;
 }
@@ -1220,9 +1220,9 @@ function histRec(ym){ // quanto entrou na conta no mês (liberado pelos marketpl
   return n?o:null;
 }
 function histMeses(){
-  var M={};(S.hist||[]).forEach(function(r){if(r.mes>'2026-10')return;var m=M[r.mes]=M[r.mes]||{ml:[0,0,0,0],sp:[0,0,0,0],tt:[0,0,0,0]},a=m[r.mp];if(!a)return;a[0]+=+r.vendido;a[1]+=+r.liquido;a[2]+=+r.pedidos;a[3]+=+r.recebido});
+  var M={};(S.hist||[]).forEach(function(r){if(r.mes>'2026-11')return;var m=M[r.mes]=M[r.mes]||{ml:[0,0,0,0],sp:[0,0,0,0],tt:[0,0,0,0]},a=m[r.mp];if(!a)return;a[0]+=+r.vendido;a[1]+=+r.liquido;a[2]+=+r.pedidos;a[3]+=+r.recebido});
   var L=Object.keys(M).sort().map(function(k){var m=M[k],t=[0,0,0,0];['ml','sp','tt'].forEach(function(x){for(var i=0;i<4;i++)t[i]+=m[x][i]});return {ym:k,m:m,t:t}});
-  if(S.hv&&S.lojasMap&&S.hv.ym>'2026-10'){ // mês em andamento: vendas do sistema ao vivo + recebido lido dos marketplaces
+  if(S.hv&&S.lojasMap&&S.hv.ym>'2026-11'){ // mês em andamento: vendas do sistema ao vivo + recebido lido dos marketplaces
     var mm={ml:[0,0,0,0],sp:[0,0,0,0],tt:[0,0,0,0]},R=histRec(S.hv.ym),t2=[0,0,0,0];
     S.hv.rows.forEach(function(r){var l=S.lojasMap[r.loja_id],k=l?mkcod(l.mkt):null;if(!k)return;var a=mm[k];a[0]+=+r.faturamento;a[1]+=(+r.faturamento)-(+r.taxas)-(+r.frete);a[2]+=+r.pedidos});
     ['ml','sp','tt'].forEach(function(k){mm[k][3]=R?R[k]:0;for(var i=0;i<4;i++)t2[i]+=mm[k][i]});
@@ -1346,7 +1346,7 @@ async function carregarHist(){
   S.hcarregando=!S.hist;S.herro=false;if(S.hcarregando&&rota()==='historico')seguro();
   try{var r=await SB.rpc('financeiro_historico');if(r.error)throw r.error;S.hist=r.data||[]}catch(e){S.herro=true;console.error(e)}
   try{var rs=await SB.rpc('financeiro_resumo_meses');S.hres={};if(!rs.error)(rs.data||[]).forEach(function(x){S.hres[x.mes]={f:+x.fornecedores,d:+x.despesas}})}catch(e){S.hres={}}
-  try{var hm=mesAtual();if(hm>'2026-10'){var vv=await SB.rpc('financeiro_vendas',{p_ini:hm+'-01',p_fim:ymSomar(hm,1)+'-01'});S.hv=vv.error?null:{ym:hm,rows:vv.data||[]}}}catch(e){S.hv=null}
+  try{var hm=mesAtual();if(hm>'2026-11'){var vv=await SB.rpc('financeiro_vendas',{p_ini:hm+'-01',p_fim:ymSomar(hm,1)+'-01'});S.hv=vv.error?null:{ym:hm,rows:vv.data||[]}}}catch(e){S.hv=null}
   S.hcarregando=false;if(rota()==='historico'||rota()==='visao')seguro();
 }
 async function carregarEstoque(){
