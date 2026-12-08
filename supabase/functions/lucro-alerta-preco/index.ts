@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
       const { data } = await supabase.rpc("lucro_token_ok", { p: chave });
       if (data !== true) return resp({ ok: false, erro: "Sem acesso." }, 403);
       if (corpo.teste === true) {
-        const prod = "AIRMAX (TESTE)", normal = " (normal R$ 129,90)", resultado = "prejuízo de R$ 12,40 por pedido";
+        const prod = "WMAX (TESTE)", normal = " (normal R$ 129,90)", resultado = "prejuízo de R$ 12,40 por pedido";
         await push("TESTE · Preço errado? Sandstride I", `${prod}: 6 vendas a ${brl(56.99)}${normal}, ${resultado}. Anúncio pausado.`, "alerta-preco-teste");
         await telegram(`🚨 <b>Preço errado? Sandstride I</b> <i>(mensagem de teste)</i>\n\n<b>${esc(prod)}</b> · anúncio MLB0000000000\n• Vendas na última hora: 6\n• Preço: ${brl(56.99)}${esc(normal)}\n• Resultado: ${esc(resultado)}\n\n⏸ <b>Anúncio pausado por mim.</b>\n\nSe o preço é de propósito, abra o <a href="${SITE}/lucro/">Lucro ao vivo</a> e toque em "Foi de propósito".`);
         return resp({ ok: true, teste: true });

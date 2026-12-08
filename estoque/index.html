@@ -1049,9 +1049,14 @@ window.FOTO_PREVIA = null;
 
   /* ---------- Início ---------- */
 
+  /* Etiquetas de QR impressas antes da troca de nome ainda trazem o código antigo (AIRMAX-..., CAMPUS-...). */
+  function codigoAtual(c) {
+    return String(c || '').toUpperCase().trim().replace(/^AIRMAX-/, 'WMAX-').replace(/^CAMPUS-/, 'CAMPIOM-');
+  }
+
   function iniciar(tentativa) {
     tentativa = tentativa || 0;
-    var codigo = el('codigoInicial').getAttribute('data-c');
+    var codigo = codigoAtual(el('codigoInicial').getAttribute('data-c'));
     google.script.run
       .withSuccessHandler(function (r) {
         emailUsuario = r.email || '';
@@ -2711,7 +2716,7 @@ window.FOTO_PREVIA = null;
       URL.revokeObjectURL(url);
       if (!texto) { avisarQr('Não consegui ler o QR Code. Tente de novo, com a etiqueta inteira na foto e sem reflexo.'); return; }
       var m = texto.match(/[?&]codigo=([^&#]+)/i);
-      var codigo = decodeURIComponent(m ? m[1] : texto).toUpperCase().trim();
+      var codigo = codigoAtual(decodeURIComponent(m ? m[1] : texto));
       var existe = produtos.some(function (p) { return p.codigo.toUpperCase() === codigo; });
       if (!existe) { avisarQr('Esse QR Code não é de um produto cadastrado (' + codigo + ').'); return; }
       abrirProduto(codigo);

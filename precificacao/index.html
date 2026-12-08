@@ -808,7 +808,7 @@ function formMix(){
   });
   h+='</div><button type="button" class="btn ghost" data-a="mixAdd" style="margin-top:8px">'+ICON.plus+' Adicionar modelo</button>';
   var auto=L.filter(function(x){return produto(x.id);}).map(function(x){return produto(x.id).modelo;}).join(' + ');
-  h+='<div class="g3" style="margin-top:14px"><div class="field" style="grid-column:span 2"><label for="mx-nome">Nome do kit</label><div class="inp"><input id="mx-nome" maxlength="50" value="'+esc(S.mixNome||'')+'" placeholder="'+esc(auto?'Kit '+auto:'Ex.: Kit Campus + Airmax')+'"></div></div>';
+  h+='<div class="g3" style="margin-top:14px"><div class="field" style="grid-column:span 2"><label for="mx-nome">Nome do kit</label><div class="inp"><input id="mx-nome" maxlength="50" value="'+esc(S.mixNome||'')+'" placeholder="'+esc(auto?'Kit '+auto:'Ex.: Kit Campiom + Wmax')+'"></div></div>';
   h+='<div class="field"><label>Resumo</label><div class="mixres"><b>'+pares(tot||0)+'</b><span>Custo '+brl(custo)+'</span></div></div></div>';
   h+='<div id="mx-msg"></div><div class="btns" style="justify-content:flex-end;margin-top:10px"><button type="button" class="btn dark" data-a="salvarMix"'+(ok&&L.length>=2?'':' disabled')+'>Criar kit</button></div></div>';
   return h;
