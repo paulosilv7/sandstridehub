@@ -1,4 +1,4 @@
-// Sandy: atende sozinha as perguntas simples dos clientes e passa o resto para a equipe.
+// Sandy: atende sozinha os clientes. Quando não sabe responder, encaminha o cliente ao suporte do próprio marketplace (a equipe não responde mais chats).
 // Chamada pelo banco quando chega mensagem de cliente (e por uma varredura a cada 5 minutos).
 // Só age se a chave geral e a loja estiverem ligadas na tela da Sandy. Cabeçalho x-lucro-token.
 // Modos: {conversa_id}                  atendimento normal
@@ -59,13 +59,20 @@ async function jwtSandy(): Promise<string> {
   const { data: u } = await supabase.auth.admin.getUserById(id);
   const email = u?.user?.email;
   if (!email) throw new Error("usuário da Sandy sem e-mail");
-  const { data: l, error: e1 } = await supabase.auth.admin.generateLink({ type: "magiclink", email });
-  if (e1 || !l?.properties?.hashed_token) throw new Error(`link da Sandy: ${e1?.message}`);
-  // Cliente separado: assim a sessão da Sandy não troca as permissões do cliente principal.
-  const outro = createClient(URL_BASE, CHAVE_SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: s, error: e2 } = await outro.auth.verifyOtp({ token_hash: l.properties.hashed_token, type: "magiclink" });
-  if (e2 || !s?.session?.access_token) throw new Error(`sessão da Sandy: ${e2?.message}`);
-  return s.session.access_token;
+  let ultimo = "";
+  // Dois envios ao mesmo tempo invalidam o link um do outro: tenta de novo com intervalo aleatório.
+  for (let i = 0; i < 5; i++) {
+    const { data: l, error: e1 } = await supabase.auth.admin.generateLink({ type: "magiclink", email });
+    if (!e1 && l?.properties?.hashed_token) {
+      // Cliente separado: assim a sessão da Sandy não troca as permissões do cliente principal.
+      const outro = createClient(URL_BASE, CHAVE_SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: s, error: e2 } = await outro.auth.verifyOtp({ token_hash: l.properties.hashed_token, type: "magiclink" });
+      if (!e2 && s?.session?.access_token) return s.session.access_token;
+      ultimo = e2?.message ?? "sem sessão";
+    } else ultimo = e1?.message ?? "sem link";
+    await dormir(1500 + Math.random() * 4000);
+  }
+  throw new Error(`sessão da Sandy: ${ultimo}`);
 }
 
 // ---------------------------------------------------------------------
@@ -228,10 +235,48 @@ async function registrar(conversaId: string, decisao: string, motivo: string | n
   if (simular) return;
   await supabase.from("sandy_registros").insert({ conversa_id: conversaId, decisao, motivo: motivo?.slice(0, 500) ?? null, resposta: resposta?.slice(0, 1500) ?? null, modelo: MODELO });
 }
-async function escalar(conversaId: string, motivo: string, simular: boolean) {
+// Texto fixo para quando a Sandy não tem a resposta: encaminha o cliente ao suporte do próprio marketplace (a equipe não responde mais chats).
+function textoSuporte(mk: string, temPedido: boolean): string {
+  const nomes: Record<string, string> = { mercado_livre: "Mercado Livre", shopee: "Shopee", tiktok_shop: "TikTok Shop" };
+  const caminho: Record<string, string> = {
+    mercado_livre: "abra o app, vá em Ajuda, depois em Compras, selecione o pedido e escolha Preciso de ajuda",
+    shopee: "abra o app, toque em Eu, depois em Central de Ajuda e Chat Shopee (se aparecer o robô, escreva \"falar com atendente\")",
+    tiktok_shop: "abra o app do TikTok, vá na aba Loja, toque no Menu, depois em Ajuda e em Falar com o TikTok Shop",
+  };
+  const nome = nomes[mk] ?? "marketplace", cam = caminho[mk] ?? "abra o pedido no aplicativo e procure a opção de ajuda";
+  if (!temPedido) return `Olá! Para essa informação, confira a descrição e as opções de tamanho e cor no próprio anúncio: o que aparece disponível na seleção é o que temos no momento. Se for sobre um pedido já feito, ${cam}. Qualquer outra dúvida, é só perguntar. 😊`;
+  return `Sinto muito pelo transtorno e entendo a sua situação. Esse é um caso que o próprio ${nome} consegue analisar e resolver, e a loja não tem controle sobre esse processo. Para falar com o atendimento, ${cam}, explicando o que aconteceu e anexando fotos, se tiver. Estamos à disposição para qualquer outra dúvida. 😊`;
+}
+// Regra do Paulo: a Sandy não passa chat para a equipe. Quando não sabe responder, encaminha o cliente ao suporte do marketplace.
+// semResposta: não envia nada (marketplace bloqueou, limite de respostas); a conversa só sai das pendentes.
+async function escalar(conversaId: string, motivo: string, simular: boolean, semResposta = false) {
   if (simular) return;
-  await supabase.from("conversas").update({ escalada_motivo: motivo.slice(0, 300), atendida_por_ia: false }).eq("id", conversaId);
-  await registrar(conversaId, "escalou", motivo, null, false);
+  const sair = async (decisao: string, texto: string | null) => {
+    await supabase.from("conversas").update({ escalada_motivo: null, aguardando_resposta: false }).eq("id", conversaId);
+    await registrar(conversaId, decisao, motivo, texto, false);
+  };
+  const { data: cv } = await supabase.from("conversas").select("dados_extras, lojas(marketplace)").eq("id", conversaId).maybeSingle();
+  const lj: any = Array.isArray(cv?.lojas) ? cv?.lojas[0] : cv?.lojas;
+  const mk = String(lj?.marketplace ?? "");
+  if (semResposta || !RESPONDER[mk]) return await sair("escalou", null);
+  // Evita repetir o mesmo encaminhamento ao cliente que insiste.
+  const { count: jaEncaminhou } = await supabase.from("sandy_registros").select("id", { count: "exact", head: true })
+    .eq("conversa_id", conversaId).like("motivo", "[suporte]%").gt("criado_em", new Date(Date.now() - 24 * 3600_000).toISOString());
+  if ((jaEncaminhou ?? 0) >= 2) return await sair("escalou", null);
+  const texto = textoSuporte(mk, (cv?.dados_extras as any)?.tipo === "pedido");
+  try {
+    await supabase.from("conversas").update({ atendente_id: null, atendida_por_ia: false }).eq("id", conversaId);
+    const jwt = await jwtSandy();
+    const r = await fetch(`${URL_BASE}/functions/v1/${RESPONDER[mk]}`, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt}`, apikey: CHAVE_SERVICO },
+      body: JSON.stringify({ conversa_id: conversaId, texto }),
+    });
+    const j: any = await r.json().catch(() => ({}));
+    if (!r.ok || j.ok === false) return await sair("erro", `Não consegui enviar o encaminhamento: ${String(j.erro ?? r.status).slice(0, 200)}`);
+    if (j.mensagem_id) await supabase.from("mensagens").update({ enviada_por_ia: true, enviada_por: null }).eq("id", j.mensagem_id);
+    await supabase.from("conversas").update({ atendente_id: null, atendida_por_ia: true, escalada_motivo: null }).eq("id", conversaId);
+    await registrar(conversaId, "respondeu", `[suporte] ${motivo}`, texto, false);
+  } catch (e) { await sair("erro", `Falha ao encaminhar ao suporte: ${e instanceof Error ? e.message : e}`); }
 }
 
 // Pedido já saiu da loja? (shipped/entregue = sim; pendente/pronto para envio = não; sem dado = desconhecido)
@@ -267,7 +312,7 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
     if (!loja?.sandy_ativa) return { ...saida, resultado: "Sandy desligada nesta loja" };
     if (conv.atendente_id && conv.atendente_id !== c.sandy_usuario_id && !assumirHumano) return { ...saida, resultado: "uma pessoa está atendendo" };
     if (conv.bloqueada) return { ...saida, resultado: "conversa bloqueada" };
-    if (conv.situacao && SEM_ENVIO.includes(conv.situacao)) return { ...saida, resultado: "marketplace não aceita mensagens" };
+    if (conv.situacao && SEM_ENVIO.includes(conv.situacao) && loja.marketplace === "mercado_livre") return { ...saida, resultado: "marketplace não aceita mensagens" };
     if (conv.ultima_mensagem_de !== "cliente") return { ...saida, resultado: "a última mensagem não é do cliente" };
     if (!conv.ultima_mensagem_em) return { ...saida, resultado: "mensagem antiga demais" };
     if (assumirHumano && Date.now() - new Date(conv.ultima_mensagem_em).getTime() < 20 * 60_000) return { ...saida, resultado: "dando tempo para a pessoa responder" };
@@ -308,7 +353,7 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
     const alvo = norm(textoNovo);
     const grave = lista("sandy_graves_palavras").find((p) => alvo.includes(p));
     if (grave) {
-      const motivo = `Assunto grave (“${grave}”). Uma pessoa precisa responder.`;
+      const motivo = `Assunto grave (“${grave}”). Encaminhado ao suporte do marketplace.`;
       await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo };
     }
     // Foto/arquivo: a Sandy não vê a imagem. Só segue para análise se o cliente também escreveu algo útil (aí só pode acolher; resposta comum vira escalada).
@@ -317,14 +362,14 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
     const gatilhoAcolher = lista("sandy_acolher_palavras").find((p) => alvo.includes(p));
     if (!gatilhoAcolher) {
       if (temAnexo && !textoUtil) {
-        const motivo = "Cliente enviou foto ou arquivo. Uma pessoa precisa ver.";
+        const motivo = "Cliente enviou foto ou arquivo. Encaminhado ao suporte do marketplace.";
         await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo };
       }
       // Assunto de logística (atraso, reagendamento, endereço...) é do marketplace: a Sandy responde, não escala por palavra de irritação.
       const logistica = /atras|demor|reagend|endere[cç]o|rastre|transportad|correio|entrega|chegou|chegar|prazo|extravi|entregador|a caminho|ainda nao recebi|nao recebi/.test(alvo);
       const achada = logistica ? undefined : lista("sandy_escalar_palavras").find((p) => alvo.includes(p));
       if (achada) {
-        const motivo = `Assunto sensível (“${achada}”). Uma pessoa precisa responder.`;
+        const motivo = `Assunto sensível (“${achada}”). Encaminhado ao suporte do marketplace.`;
         await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo };
       }
     }
@@ -337,8 +382,8 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
       .eq("conversa_id", conversaId).eq("decisao", "respondeu").gt("criado_em", new Date(Date.now() - 24 * 3600_000).toISOString());
     const count = (recentes ?? []).filter((r: any) => !String(r.motivo ?? "").startsWith("[encerramento]")).length;
     if (count >= MAX_RESPOSTAS_24H) {
-      const motivo = "A Sandy já respondeu várias vezes hoje nesta conversa. Uma pessoa deve continuar.";
-      await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo };
+      const motivo = "A Sandy já respondeu várias vezes hoje nesta conversa.";
+      await escalar(conversaId, motivo, simular, true); return { ...saida, decisao: "escalou", motivo };
     }
 
     // Cliente só agradeceu ou confirmou ("ok", "obrigada", "tá bom"): encerra com cordialidade, sem chamar a equipe.
@@ -393,7 +438,6 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
       const msg = e instanceof Error ? e.message : String(e);
       await diag("sandy-atender", `erro no modelo: ${msg}`);
       await registrar(conversaId, "erro", msg, null, simular);
-      if (!simular) await escalar(conversaId, "A Sandy não conseguiu analisar esta conversa. Uma pessoa precisa responder.", false);
       return { ...saida, decisao: "erro", motivo: msg };
     }
     // Já acolheu e o modelo quis acolher de novo: pergunta mais uma vez, proibindo o acolhimento (responde com a base ou escala).
@@ -407,16 +451,16 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
       await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo };
     }
     if (temAnexo && d.acao === "responder") {
-      const motivo = "Cliente enviou foto ou arquivo. Uma pessoa precisa ver.";
+      const motivo = "Cliente enviou foto ou arquivo. Encaminhado ao suporte do marketplace.";
       await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo };
     }
     // Palavra de pedido errado/cancelamento/devolução: nunca vai como resposta comum.
     if (gatilhoAcolher && !jaAcolheu && d.acao === "responder" && !d.sem_problema && !d.nao_serviu && !d.duvida_politica) {
-      const motivo = `Assunto de pedido errado/cancelamento/devolução (“${gatilhoAcolher}”). Uma pessoa precisa responder.`;
+      const motivo = `Assunto de pedido errado/cancelamento/devolução (“${gatilhoAcolher}”). Encaminhado ao suporte do marketplace.`;
       await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo };
     }
     if (jaAcolheu && d.acao === "acolher") {
-      const motivo = "Cliente voltou a falar do pedido/devolução depois do acolhimento. Uma pessoa precisa dar andamento.";
+      const motivo = "Cliente voltou a falar do pedido/devolução depois do acolhimento. Encaminhado ao suporte do marketplace.";
       await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo };
     }
     const acolhendo = d.acao === "acolher";
@@ -430,7 +474,7 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
     }
     const problema = textoSeguro(d.resposta);
     if (problema) {
-      const motivo = `A resposta da Sandy foi barrada (${problema}). Uma pessoa precisa responder.`;
+      const motivo = `A resposta da Sandy foi barrada (${problema}). Encaminhado ao suporte do marketplace.`;
       await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo, bloqueada: d.resposta };
     }
     if (simular) return { ...saida, decisao: acolhendo ? "acolheria" : "responderia", resposta: d.resposta, motivo: d.motivo, obs: d.anotar_obs || undefined, despachado: ctx.despachado };
@@ -458,7 +502,7 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
     if (!r.ok || j.ok === false) {
       const motivo = `Não consegui enviar: ${String(j.erro ?? r.status).slice(0, 200)}`;
       await registrar(conversaId, "erro", motivo, d.resposta, false);
-      await escalar(conversaId, `A Sandy não conseguiu enviar a resposta (${String(j.erro ?? r.status).slice(0, 120)}). Uma pessoa precisa responder.`, false);
+      await escalar(conversaId, `Envio recusado pelo marketplace (${String(j.erro ?? r.status).slice(0, 120)})`, false, true);
       return { ...saida, decisao: "erro", motivo };
     }
     // A mensagem aparece como da Sandy e a conversa fica com ela (a equipe pode assumir a qualquer momento).
