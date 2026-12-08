@@ -110,6 +110,7 @@
   if(!/^OC-\d{8}-[A-F0-9]{8}$/.test(purchaseOrderId||''))throw new Error('Ordem de compra inválida.');
   return items.map((item,index)=>{const product=db.products.find(value=>value.id===item.product&&value.supplier===supplier);if(!product||product.active===false)throw new Error('Selecione somente produtos ativos deste fornecedor.');const qty=quantity(item.qty),unit=integer(item.unit);if(unit<=0)throw new Error('O preço unitário deve ser maior que zero.');return{id:ids[index],type:'purchase',date,supplier,product:product.name,qty,unit,value:total(qty,unit),note:note||'',cancelled:false,purchaseOrderId}});
  }
- const api={parseCents,formatInput,formatMoney,quantity,total,validDate,monthRange,businessDate,priceAt,sum,allocationLedger,monthly,purchaseMonths,purchaseOrderMonths,paymentMonths,name,nameKey,validateSnapshot,report,movementPeriod,supplierView,supplierPortfolio,purchaseEntries};
+ function assertEntryIdentity(previous,supplier,type){if(previous.supplier!==supplier||previous.type!==type)throw new Error('O fornecedor ou o tipo do lançamento mudou. Nada foi salvo. Feche e abra a edição novamente.');}
+ const api={parseCents,formatInput,formatMoney,quantity,total,validDate,monthRange,businessDate,priceAt,sum,allocationLedger,monthly,purchaseMonths,purchaseOrderMonths,paymentMonths,name,nameKey,validateSnapshot,report,movementPeriod,supplierView,supplierPortfolio,purchaseEntries,assertEntryIdentity};
  root.FinanceCore=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

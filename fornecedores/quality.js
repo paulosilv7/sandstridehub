@@ -84,6 +84,18 @@
   baseOpen(type,id);if(!modal.open)return;draftId=id||crypto.randomUUID();document.getElementById('finance-form-error')?.remove();
   // Descarta os ouvintes de prévia do protótipo, que calculavam valores com ponto flutuante.
   const oldForm=document.getElementById('form'),form=oldForm.cloneNode(true);oldForm.replaceWith(form);form.classList.remove('purchase-batch-form');form.onsubmit=submitForm;const value=form.elements.namedItem('value');
+  // cloneNode não preserva necessariamente a seleção atual de um select.
+  // A identidade vem sempre do registro persistido, nunca da primeira opção.
+  delete form.dataset.lockedSupplier;
+  if(editedEntry){
+   form.dataset.lockedSupplier=editedEntry.supplier;
+   const supplier=form.elements.namedItem('supplier');
+   supplier.value=editedEntry.supplier;
+   if(supplier.value!==editedEntry.supplier){supplier.add(new Option(editedEntry.supplier,editedEntry.supplier));supplier.value=editedEntry.supplier;}
+   supplier.name='supplierDisplay';supplier.disabled=true;
+   const fixed=document.createElement('input');fixed.type='hidden';fixed.name='supplier';fixed.value=editedEntry.supplier;form.querySelector('#fields').append(fixed);
+   if(type==='purchase'){const product=db.products.find(p=>p.supplier===editedEntry.supplier&&p.name===editedEntry.product);if(product)form.elements.product.value=product.id;}
+  }
   if(!id&&form.elements.supplier){[...form.elements.supplier.options].forEach(option=>{const maySettleInactive=['payment','credit'].includes(type)&&option.value===workspaceSupplier;if(inactiveSupplier(option.value)&&!maySettleInactive)option.remove()});}
   if(value){value.type='text';value.inputMode='decimal';value.removeAttribute('min');value.removeAttribute('step');value.autocomplete='off';value.placeholder='0,00';if(value.value)value.value=F.formatInput(F.parseCents(value.value));}
   const note=form.elements.namedItem('note');if(note){note.required=false;note.maxLength=5000;}
@@ -123,6 +135,9 @@
  async function submitForm(event){event.preventDefault();if(submitting||window.FinanceAttachments?.busy)return;submitting=true;document.getElementById('finance-form-error')?.remove();const form=event.currentTarget;try{
   const attachment=await window.FinanceAttachments?.prepare(form,kind,draftId);
   const data=Object.fromEntries(new FormData(form)),next=structuredClone(db);
+  const original=next.entries.find(entry=>entry.id===draftId);
+  if(original)F.assertEntryIdentity(original,data.supplier,kind);
+  if(form.dataset.lockedSupplier&&data.supplier!==form.dataset.lockedSupplier)throw new Error('O fornecedor do lançamento mudou. Nada foi salvo. Feche e abra a edição novamente.');
   if(kind==='supplier'){const name=F.name(data.name);if(next.suppliers.some(s=>F.nameKey(s)===F.nameKey(name)))throw new Error('Este fornecedor já está cadastrado.');next.suppliers.push(name);next.inactiveSuppliers=next.inactiveSuppliers||[];}
   else if(kind==='product'){const name=F.name(data.name);if(inactiveSupplier(data.supplier))throw new Error('Reative o fornecedor antes de cadastrar um produto.');if(next.products.some(p=>p.supplier===data.supplier&&F.nameKey(p.name)===F.nameKey(name)))throw new Error('Este produto já está cadastrado para o fornecedor.');next.products.push({id:draftId,supplier:data.supplier,name,active:true,prices:[{date:F.validDate(data.date),value:F.parseCents(data.value)}]});}
   else if(kind==='price'){const product=next.products.find(p=>p.id===editing);if(!product)throw new Error('Produto não encontrado. Atualize os dados.');const date=F.validDate(data.date),origem=form.dataset.priceEdit||'',valor=F.parseCents(data.value);if(origem&&date!==origem&&product.prices.some(p=>p.date===date))throw new Error('Já existe um preço com esta vigência. Corrija aquela linha ou escolha outra data.');const antes=product.prices;product.prices=antes.filter(p=>p.date!==origem&&p.date!==date).concat({date,value:valor}).sort((a,b)=>a.date.localeCompare(b.date));
