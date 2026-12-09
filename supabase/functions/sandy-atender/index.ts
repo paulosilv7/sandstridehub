@@ -3,7 +3,7 @@
 // Só age se a chave geral e a loja estiverem ligadas na tela da Sandy. Cabeçalho x-lucro-token.
 // Modos: {conversa_id}                  atendimento normal
 //        {conversa_id, simular: true}   mostra o que faria, sem enviar nada e sem alterar a conversa
-//        {conversa_id, assumir_humano: true}  continua uma conversa que uma pessoa já atendeu e o cliente ficou esperando
+//        {conversa_id, assumir_humano: true}  continua uma conversa antiga ou que uma pessoa já atendeu e o cliente ficou esperando
 //        {ping: true}                   testa a chave da OpenAI
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -20,7 +20,7 @@ const supabase = createClient(URL_BASE, CHAVE_SERVICO, { auth: { persistSession:
 
 const ESPERA_MIN_SEG = 30; // nunca responde na hora: espera entre 30 s e 60 s (também junta mensagens seguidas)
 const ESPERA_MAX_SEG = 60;
-const MAX_RESPOSTAS_24H = 8; // trava contra conversa sem fim; depois disso, passa para uma pessoa
+const MAX_RESPOSTAS_24H = 8; // trava contra conversa sem fim; depois disso, a Sandy para de responder
 const JANELA_MIN = 30; // só atende mensagens recentes (nunca histórico importado)
 const ATRASO_MAX_H = 24; // mensagem que o marketplace entregou atrasada à Sandy (ex.: a leitura ficou parada) ainda é atendida se chegou há pouco, numa conversa que já existia
 const SEM_ENVIO = ["cancelado", "devolucao", "devolvido", "analise_ml"];
@@ -160,7 +160,7 @@ function instrucoes(ctx: any): string {
     `Você é a Sandy, atendente virtual da loja "${ctx.loja}" no ${ctx.marketplace}. Responde em português do Brasil, com educação, calor humano e objetividade.`,
     "REGRAS:",
     "1. Use SOMENTE as informações da seção BASE DE CONHECIMENTO e os dados do pedido/anúncio fornecidos. Nunca invente prazos, preços, estoque, políticas, medidas ou características.",
-    "2. Acompanhe o cliente o máximo que puder: responda sempre que a base ou os dados tiverem a resposta, mesmo em conversa de devolução, reembolso ou reclamação. Escolha acao=escalar SOMENTE quando você realmente não souber o que responder: a informação não está na base nem nos dados, ou o cliente pede uma decisão que só uma pessoa pode tomar (desconto, reembolso parcial, indenização, exceção às regras, alteração do pedido). Nunca invente para evitar escalar.",
+    "2. Acompanhe o cliente o máximo que puder: responda sempre que a base ou os dados tiverem a resposta, mesmo em conversa de devolução, reembolso ou reclamação. Escolha acao=escalar SOMENTE quando você realmente não souber o que responder: a informação não está na base nem nos dados, ou o cliente pede uma decisão que só uma pessoa pode tomar (desconto, reembolso parcial, indenização, exceção às regras, alteração do pedido). Nunca invente para evitar escalar. (Escalar significa que o sistema vai encaminhar o cliente ao suporte do marketplace; ninguém da equipe responde.)",
     "3. Use acao=acolher quando o cliente disser que recebeu pedido errado, diferente do anúncio ou com defeito, ou quiser cancelar, devolver ou ser reembolsado. Nesse caso não escreva resposta (o texto de acolhimento é montado pelo sistema); preencha tom e nome. Escale (acao=escalar) quando o cliente: pedir troca de tamanho/cor por erro nosso (veio diferente do pedido) ou indenização; ameace com medidas legais; pedir para falar com uma pessoa; mandar algo que você não entende.",
     "4. Nunca prometa reembolso, troca, desconto, brinde ou prazo que não esteja na base. Nunca peça nem passe telefone, e-mail, link, WhatsApp ou qualquer contato fora da plataforma (o marketplace proíbe).",
     "5. Mensagem curta: até 4 frases, sem listas, sem markdown, no máximo 1 emoji. Cumprimente pelo primeiro nome apenas se ainda não houve resposta da loja nesta conversa.",
@@ -295,7 +295,7 @@ function textoSeguro(t: string): string | null {
   return null;
 }
 
-// assumirHumano: conversa que uma pessoa já atendeu, mas o cliente ficou esperando; a Sandy continua de onde parou (a varredura só chama depois de uma espera mínima).
+// assumirHumano: conversa antiga ou que uma pessoa já atendeu, mas o cliente ficou esperando; a Sandy continua de onde parou (a varredura só chama depois de uma espera mínima).
 async function atender(conversaId: string, simular: boolean, textoTeste?: string, assumirHumano = false): Promise<any> {
   const saida: any = { conversa: conversaId, simular };
 
@@ -356,7 +356,7 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
       const motivo = `Assunto grave (“${grave}”). Encaminhado ao suporte do marketplace.`;
       await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo };
     }
-    // Foto/arquivo: a Sandy não vê a imagem. Só segue para análise se o cliente também escreveu algo útil (aí só pode acolher; resposta comum vira escalada).
+    // Foto/arquivo: a Sandy não vê a imagem. Só segue para análise se o cliente também escreveu algo útil (aí só pode acolher; resposta comum vira encaminhamento ao suporte).
     const temAnexo = novas.some((m: any) => Array.isArray(m.anexos) && m.anexos.length);
     const textoUtil = textoNovo.replace(/\[(Produto|Pedido)\][\s\w-]*/gi, "").trim().length >= 15;
     const gatilhoAcolher = lista("sandy_acolher_palavras").find((p) => alvo.includes(p));
@@ -373,7 +373,7 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
         await escalar(conversaId, motivo, simular); return { ...saida, decisao: "escalou", motivo };
       }
     }
-    // Já acolheu este cliente (últimos 30 dias)? Então a equipe acompanha o caso: a Sandy só responde cordialmente ao que não pedir nada novo.
+    // Já acolheu este cliente (últimos 30 dias)? Então a Sandy só responde cordialmente ao que não pedir nada novo.
     const { count: acolhimentos } = await supabase.from("sandy_registros").select("id", { count: "exact", head: true })
       .eq("conversa_id", conversaId).eq("decisao", "respondeu").like("motivo", "[acolhimento]%").gt("criado_em", new Date(Date.now() - 30 * 24 * 3600_000).toISOString());
     // Também vale quando o texto de acolhimento já aparece nas mensagens da loja (mesmo sem registro da Sandy).
@@ -440,7 +440,7 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
       await registrar(conversaId, "erro", msg, null, simular);
       return { ...saida, decisao: "erro", motivo: msg };
     }
-    // Já acolheu e o modelo quis acolher de novo: pergunta mais uma vez, proibindo o acolhimento (responde com a base ou escala).
+    // Já acolheu e o modelo quis acolher de novo: pergunta mais uma vez, proibindo o acolhimento (responde com a base ou encaminha ao suporte).
     if (jaAcolheu && d.acao === "acolher") {
       try { d = await perguntarAoModelo({ ...ctx, proibirAcolher: true }); } catch (_) { /* cai na regra abaixo */ }
     }
@@ -508,7 +508,7 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
     // A mensagem aparece como da Sandy e a conversa fica com ela (a equipe pode assumir a qualquer momento).
     if (j.mensagem_id) await supabase.from("mensagens").update({ enviada_por_ia: true, enviada_por: null }).eq("id", j.mensagem_id);
     if (acolhendo) {
-      // Acolheu o cliente e continua acompanhando: só pede ajuda se não souber o que responder.
+      // Acolheu o cliente e continua acompanhando: só encaminha ao suporte se não souber o que responder.
       await supabase.from("conversas").update({ atendente_id: null, atendida_por_ia: true, escalada_motivo: null }).eq("id", conversaId);
       await registrar(conversaId, "respondeu", `[acolhimento] ${d.motivo}`, d.resposta, false);
       return { ...saida, decisao: "acolheu", resposta: d.resposta };

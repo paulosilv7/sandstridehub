@@ -84,6 +84,7 @@ const SP_IGNORAR = new Set(["faq_liveagent", "bundle_message", "notification", "
 function converterShopee(m: any): { texto: string | null; anexos: any[] } | null {
   const tipo = String(m.message_type ?? "").toLowerCase();
   const c = m.content ?? {};
+  // Cliente tocou em "Conversar com Vendedor" no assistente da Shopee: está esperando a loja.
   if (tipo === "faq_liveagent" && /vendedor/i.test(String(c.text ?? ""))) {
     const sn = String(m.source_content?.order_sn ?? c.order_sn ?? "").trim();
     return { texto: `O cliente pediu para falar com o vendedor pelo assistente da Shopee${sn ? ` (pedido ${sn})` : ""}.`, anexos: [] };
