@@ -75,7 +75,7 @@ const PUSH_URL = Deno.env.get("SHOPEE_PUSH_URL") ?? "https://imlgfmaqmzfonvbmlwp
 
 // Tipos que já sabemos ler (os outros são registrados em diagnosticos para estudo).
 const CONHECIDOS = new Set(["text", "image", "video", "sticker", "item", "item_list", "order", "variation_card", "notification",
-  "customer_service_entrance", "logistics_card", "return_refund_card", "faq_liveagent", "bundle_message", "crm_order_rate"]);
+  "customer_service_entrance", "logistics_card", "return_refund_card", "faq_liveagent", "bundle_message", "crm_order_rate", "image_with_text", "voucher", "track_rr_status_card", "crm_item_list"]);
 // Tipos automáticos sem informação útil para a equipe.
 const IGNORAR = new Set(["bundle_message", "crm_order_rate"]);
 
@@ -93,6 +93,8 @@ function converter(m: any): Convertida | null {
   const sn = String(m.source_content?.order_sn ?? c.order_sn ?? "").trim();
   if (IGNORAR.has(tipo)) return null;
   if (tipo === "text") return { texto: c.text ?? null, anexos: [] };
+  // Foto enviada junto com texto: é mensagem do cliente (antes caía em "mensagem automática" e a conversa não aparecia como pendente).
+  if (tipo === "image_with_text") return { texto: String(c.text ?? "").trim() || null, anexos: [{ tipo: "img", nome: "imagem", url: c.image_url ?? c.url ?? c.thumb_url ?? null }] };
   if (tipo === "image") return { texto: null, anexos: [{ tipo: "img", nome: "imagem", url: c.url ?? c.thumb_url ?? null }] };
   if (tipo === "video") return { texto: null, anexos: [{ tipo: "arq", nome: "vídeo" }] };
   if (tipo === "sticker") return { texto: "[figurinha]", anexos: [] };
@@ -121,6 +123,8 @@ function converter(m: any): Convertida | null {
     const prod = String(c.order_info?.order_title ?? "").trim();
     return { texto: `Solicitação de ${sol ? sol.toLowerCase() : "devolução/reembolso"}${mot ? ` · motivo: ${mot}` : ""}${prod ? ` · ${prod}` : ""}`, anexos: [], sistema: true };
   }
+  // Cliente tocou em "Conversar com Vendedor" no assistente: ele está esperando a loja, então conta como mensagem do cliente.
+  if (tipo === "faq_liveagent" && /vendedor/i.test(String(c.text ?? ""))) return { texto: `O cliente pediu para falar com o vendedor pelo assistente da Shopee${sn ? ` (pedido ${sn})` : ""}.`, anexos: [] };
   if (tipo === "faq_liveagent") return { texto: `O cliente tocou em "${String(c.text ?? "").trim() || "opção"}" no assistente da Shopee.`, anexos: [], sistema: true };
   return { texto: `Mensagem automática da Shopee (${tipo || "sem tipo"}).`, anexos: [], sistema: true };
 }

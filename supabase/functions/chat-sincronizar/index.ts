@@ -84,8 +84,13 @@ const SP_IGNORAR = new Set(["faq_liveagent", "bundle_message", "notification", "
 function converterShopee(m: any): { texto: string | null; anexos: any[] } | null {
   const tipo = String(m.message_type ?? "").toLowerCase();
   const c = m.content ?? {};
+  if (tipo === "faq_liveagent" && /vendedor/i.test(String(c.text ?? ""))) {
+    const sn = String(m.source_content?.order_sn ?? c.order_sn ?? "").trim();
+    return { texto: `O cliente pediu para falar com o vendedor pelo assistente da Shopee${sn ? ` (pedido ${sn})` : ""}.`, anexos: [] };
+  }
   if (SP_IGNORAR.has(tipo)) return null;
   if (tipo === "text") return { texto: c.text ?? null, anexos: [] };
+  if (tipo === "image_with_text") return { texto: String(c.text ?? "").trim() || null, anexos: [{ tipo: "img", nome: "imagem", url: c.image_url ?? c.url ?? c.thumb_url ?? null }] };
   if (tipo === "image") return { texto: null, anexos: [{ tipo: "img", nome: "imagem", url: c.url ?? c.thumb_url ?? null }] };
   if (tipo === "video") return { texto: null, anexos: [{ tipo: "arq", nome: "vídeo" }] };
   if (tipo === "sticker") return { texto: "[figurinha]", anexos: [] };
