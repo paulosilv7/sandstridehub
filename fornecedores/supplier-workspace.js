@@ -118,8 +118,23 @@
   scopeTables();window.enhanceFinanceUI?.(app);
  }
  function supplierCards(names=db.suppliers,manageStatus=false){
-  return `<section class="supplier-card-grid">${names.map(name=>{const index=supplierIndex(name),view=F.supplierView(db,name),open=monthCount(view),isInactive=inactive(name),statusControl=manageStatus?`<button class="supplier-toggle ${isInactive?'reactivate':'deactivate'}" onclick="toggleSupplier(db.suppliers[${index}])">${isInactive?'Reativar':'Inativar'}</button>`:'';return `<article class="supplier-card ${isInactive?'supplier-card-inactive':''}" data-supplier-status="${isInactive?'inactive':'active'}"><div class="supplier-card-top"><span>${esc(name.slice(0,1).toUpperCase())}</span><em>${isInactive?'Inativo':open?open+' '+(open===1?'mês em aberto':'meses em aberto'):'Sem pendências'}</em></div><h3>${esc(name)}</h3><div class="supplier-card-balance"><span>Saldo a pagar</span><strong>${money(view.balance)}</strong></div><div class="supplier-card-meta"><span>${view.products.filter(item=>item.active!==false).length} produtos ativos</span><span>${view.activeEntries.length} movimentos</span></div><div class="supplier-card-actions"><button class="primary" onclick="openSupplierWorkspace(${index})">Abrir financeiro</button><button onclick="openSupplierWorkspace(${index},'Relatórios')">Ver extrato</button>${statusControl}</div></article>`}).join('')}</section>`;
+  return `<section class="supplier-card-grid">${names.map(name=>{const index=supplierIndex(name),view=F.supplierView(db,name),open=monthCount(view),isInactive=inactive(name),statusControl=manageStatus?`<button class="supplier-toggle ${isInactive?'reactivate':'deactivate'}" onclick="toggleSupplier(db.suppliers[${index}])">${isInactive?'Reativar':'Inativar'}</button>`:'';return `<article class="supplier-card ${isInactive?'supplier-card-inactive':''}" data-supplier-status="${isInactive?'inactive':'active'}"><div class="supplier-card-top"><span>${esc(name.slice(0,1).toUpperCase())}</span><em>${isInactive?'Inativo':open?open+' '+(open===1?'mês em aberto':'meses em aberto'):'Sem pendências'}</em></div><h3>${esc(name)}</h3><div class="supplier-card-balance"><span>Saldo a pagar</span><strong>${money(view.balance)}</strong></div><div class="supplier-card-meta"><span>${view.products.filter(item=>item.active!==false).length} produtos ativos</span><span>${view.activeEntries.length} movimentos</span></div><div class="supplier-card-actions"><button class="primary" onclick="openSupplierWorkspace(${index})">Abrir financeiro</button><button onclick="openSupplierWorkspace(${index},'Relatórios')">Ver extrato</button><button onclick="editSupplier(db.suppliers[${index}])">Editar</button>${statusControl}</div></article>`}).join('')}</section>`;
  }
+
+ function editSupplier(name){
+  if(!db.suppliers.includes(name))return;
+  document.getElementById('edit-supplier-dialog')?.remove();
+  const d=document.createElement('dialog');d.id='edit-supplier-dialog';d.className='edit-supplier-dialog';
+  d.innerHTML=`<form method="dialog" class="edit-supplier-form"><h3>Editar fornecedor</h3><label>Nome do fornecedor<input name="nome" maxlength="200" required autocomplete="off" value="${esc(name)}"></label><p class="edit-supplier-hint">Ao salvar, o nome muda em todo o histórico: compras, pagamentos, produtos e grupo do WhatsApp.</p><p class="edit-supplier-error" role="alert" hidden></p><div class="edit-supplier-actions"><button type="button" data-cancel>Cancelar</button><button type="submit" class="primary">Salvar</button></div></form>`;
+  document.body.append(d);
+  const form=d.querySelector('form'),err=d.querySelector('.edit-supplier-error');
+  d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());
+  form.onsubmit=async e=>{e.preventDefault();err.hidden=true;const btn=form.querySelector('.primary');btn.disabled=true;
+   try{const novo=form.elements.nome.value;const changed=await window.renameSupplierRemote(name,novo);if(changed&&selectedSupplier===name){remember(FinanceCore.name(novo))}d.close();render()}
+   catch(x){err.textContent=x?.message||'Não foi possível renomear.';err.hidden=false;btn.disabled=false}};
+  d.showModal();form.elements.nome.select();
+ }
+ window.editSupplier=editSupplier;
  function renderDirectory(){
   const tableElement=app.querySelector('.table');if(!tableElement)return;tableElement.replaceWith(document.createRange().createContextualFragment(supplierCards(db.suppliers,true)));
   const search=app.querySelector('.listsearch');if(search){search.placeholder='Buscar fornecedor…';search.oninput=()=>{const term=search.value.toLocaleLowerCase('pt-BR');app.querySelectorAll('.supplier-card').forEach(card=>card.hidden=!card.textContent.toLocaleLowerCase('pt-BR').includes(term))}}

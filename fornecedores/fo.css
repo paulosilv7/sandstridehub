@@ -292,3 +292,12 @@ main tbody tr{transition:background 120ms}
 /* histórico de vigências: cada linha abre a correção (data e valor) */
 .price-line{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 0!important;min-height:0!important;border-radius:6px!important;color:var(--ink)!important;font:inherit;text-align:left;cursor:pointer;white-space:nowrap}
 .price-line span{color:var(--mut);opacity:.55;margin-left:4px}.price-line:hover span,.price-line:focus-visible span{opacity:1;color:var(--rec)}
+
+.supplier-form-context strong{color:var(--ink)!important}
+.edit-supplier-dialog{border:0;border-radius:24px;padding:26px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px)}
+.edit-supplier-dialog::backdrop{background:rgba(0,0,0,.55)}
+.edit-supplier-form{display:grid;gap:14px}.edit-supplier-form h3{margin:0}
+.edit-supplier-form label{display:grid;gap:6px;font-size:13px}
+.edit-supplier-form input{padding:12px 14px;border-radius:12px;border:1px solid rgba(128,128,128,.4);background:var(--soft,transparent);color:var(--ink);font:inherit}
+.edit-supplier-hint{margin:0;font-size:12px;opacity:.7}.edit-supplier-error{margin:0;color:#e5484d;font-size:13px}
+.edit-supplier-actions{display:flex;gap:10px;justify-content:flex-end}

@@ -26,6 +26,19 @@
  name.className='header-account';name.textContent='L';name.tabIndex=0;user.classList.add('header-tools');user.setAttribute('role','toolbar');user.setAttribute('aria-label','Ações de Fornecedores');user.style.display='flex';user.replaceChildren(home,name,updateButton,logout);document.body.append(user);
  async function refresh(){if(store.busy||modal.open||window.FinanceAttachments?.busy)return;const epoch=generation;setBusy(true);try{await store.refresh();if(epoch!==generation)return;showState();await window.FinanceAttachments?.refresh();status('Financeiro compartilhado · Dados atualizados.')}catch(e){if(epoch===generation)failure(e)}finally{setBusy(false)}}
  save=async function(){if(!ready||store.busy){status('Aguarde a conclusão da operação atual.','error');return false}const epoch=generation;const pending=structuredClone(db);setBusy(true);status('Salvando no Supabase…');try{const result=await store.commit(pending);if(epoch!==generation)return false;showState();status(result.refreshPending?'Registro salvo e confirmado. Atualize a lista quando a conexão voltar.':result.reconciled?'Registro já confirmado no banco. Nenhum lançamento duplicado foi criado.':'Registro salvo no Supabase.','success');return true;}catch(e){if(epoch===generation){if(store.state){db=structuredClone(store.state);render()}failure(e)}return false;}finally{setBusy(false)}};
+ window.renameSupplierRemote=async function(oldName,newName){
+  if(!ready||store.busy)throw new Error('Aguarde a conclusão da operação atual.');
+  const clean=FinanceCore.name(newName);
+  if(clean===oldName)return false;
+  if(db.suppliers.some(n=>n!==oldName&&FinanceCore.name(n).toLocaleLowerCase('pt-BR')===clean.toLocaleLowerCase('pt-BR')))throw new Error('Já existe um fornecedor com este nome.');
+  const epoch=generation;setBusy(true);status('Renomeando fornecedor…');store.busy=true;
+  try{
+   const result=await client.rpc('fin_renomear_fornecedor',{expected_revision:store.revision,p_antigo:oldName,p_novo:clean});
+   if(result.error)throw result.error;
+   store.busy=false;await store.read();if(epoch!==generation)return true;
+   showState();status('Fornecedor renomeado em todo o histórico.','success');return true;
+  }finally{store.busy=false;setBusy(false)}
+ };
  cancelEntry=async function(id){if(!ready||store.busy)return;const record=db.entries.find(e=>e.id===id);if(!record||record.cancelled)return;if(!confirm('Cancelar o lançamento de '+money(record.value)+' de '+record.supplier+'? O saldo será recalculado e o histórico será preservado.'))return;const next=structuredClone(db);next.entries.find(e=>e.id===id).cancelled=true;db=next;await save();};
  updateButton.onclick=refresh;
  logout.onclick=async()=>{if(store?.busy||window.FinanceAttachments?.busy)return;try{const{error}=await client.auth.signOut({scope:'local'});if(error)throw error;lock();loginView()}catch(e){status('Não foi possível sair. Confira sua conexão e tente novamente.','error')}};
