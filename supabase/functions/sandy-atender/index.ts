@@ -337,7 +337,7 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
       .eq("conversa_id", conversaId).order("enviada_em", { ascending: false }).limit(14);
     let ordem = (msgs ?? []).slice().reverse();
     let ultimaLoja = [...ordem].reverse().find((m: any) => m.de === "loja");
-    let novas = ordem.filter((m: any) => m.de === "cliente" && (!ultimaLoja || m.enviada_em > ultimaLoja.enviada_em));
+    let novas = ordem.filter((m: any) => m.de === "cliente" && (!ultimaLoja || m.enviada_em >= ultimaLoja.enviada_em)); // empate conta como nova: a boas-vindas automática da loja chega no mesmo segundo do toque do cliente
     // Teste: avalia uma frase avulsa de cliente como se fosse a única mensagem da conversa.
     if (simular && textoTeste) {
       novas = [{ de: "cliente", texto: textoTeste, anexos: [], enviada_em: new Date().toISOString() }];
