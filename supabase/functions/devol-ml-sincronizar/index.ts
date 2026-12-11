@@ -255,6 +255,7 @@ async function registrarClaim(loja: any, claim: any, resumo: any, explorar: bool
     prioridade: prioridade(estado, prazo),
     prazo_em: prazo,
     acoes_loja: aberto ? acoes.map((a) => a.nome) : [],
+    situacao_mkt: pend ? "Devolução aguardando revisão da loja" : (fechado ? "Encerrada no Mercado Livre" : "Em andamento no Mercado Livre"),
     mkt_atualizado: ultima ?? undefined,
     proxima_verificacao: new Date(Date.now() + (prazo && new Date(prazo).getTime() - Date.now() < 48 * 3_600_000 ? 1 : 3) * 3_600_000).toISOString(),
   };

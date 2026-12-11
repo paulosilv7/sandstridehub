@@ -102,14 +102,16 @@ function acoesML(claim: any): string[] {
 async function opcoesML(caso: any, tk: string) {
   const c = await ml("GET", `/post-purchase/v1/claims/${caso.solicitacao_id}`, tk);
   const ac = acoesML(c.j);
-  const fechado = String(c.j?.status ?? "") === "closed" && String(c.j?.resolution?.closed_by ?? "") === "mediator";
-  const pode = ac.includes("return_review_fail") && !fechado;
+  // A reclamação pode estar closed após mediação e ainda oferecer revisão da devolução.
+  const revisao = ac.some((a) => ["return_review_fail", "return_review_unified_fail", "return_review_ok", "return_review_unified_ok"].includes(a));
+  const fechado = String(c.j?.status ?? "") === "closed" && String(c.j?.resolution?.closed_by ?? "") === "mediator" && !revisao;
+  const pode = ac.includes("return_review_fail") || ac.includes("return_review_unified_fail");
   let motivos: any[] = [];
   if (pode) {
     const r = await ml("GET", `/post-purchase/v1/returns/reasons?flow=seller_return_failed&claim_id=${caso.solicitacao_id}`, tk);
     motivos = (Array.isArray(r.j) ? r.j : []).filter((x: any) => (x.apply ?? ["order"]).includes("order") && x.id !== "SRF7").map((x: any) => ({ id: String(x.id), rotulo: ROT_ML[x.id] ?? String(x.detail ?? x.name), exige_fotos: ["SRF2", "SRF4"].includes(String(x.id)), pede: ["SRF2", "SRF4"].includes(String(x.id)) ? "Exige fotos do produto recebido." : "Fotos ajudam, mas não são obrigatórias." }));
   }
-  return { aberto: pode && motivos.length > 0, fechado_ml: fechado, resolucao: c.j?.resolution ?? null, situacao: String(c.j?.status ?? ""), pode_aceitar: ac.includes("return_review_ok"), motivos, acoes: ac };
+  return { aberto: pode && motivos.length > 0, fechado_ml: fechado, resolucao: c.j?.resolution ?? null, situacao: String(c.j?.status ?? ""), pode_aceitar: ac.includes("return_review_ok") || ac.includes("return_review_unified_ok"), motivos, acoes: ac };
 }
 async function contestarML(caso: any, tk: string, motivo: any, texto: string, fotos: { blob: Blob; nome: string; mime: string }[]): Promise<Res & { fotos: number }> {
   const nomes: string[] = [];
@@ -232,7 +234,8 @@ Deno.serve(async (req) => {
       const upd: any = { mkt_conferido_em: new Date().toISOString() };
       if (mk === "mercado_livre") upd.acoes_loja = o.acoes ?? [];
       if (mk === "shopee" && o.situacao) upd.tipo_origem = o.situacao;
-      if (sit) upd.situacao_mkt = sit;
+      if (mk === "mercado_livre" && (o.aberto || o.pode_aceitar)) upd.situacao_mkt = "Devolução aguardando revisão da loja";
+      else if (sit) upd.situacao_mkt = sit;
       await admin.from("devol_casos").update(upd).eq("id", caso.id);
       return resp({ ok: true, marketplace: mk, aviso, pode_contestar: !!o.aberto, pode_aceitar: !!o.pode_aceitar, ja_aceita: !!o.ja_aceita, fechado: !!o.fechado_ml });
     }
