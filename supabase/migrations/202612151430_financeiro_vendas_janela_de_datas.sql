@@ -1,0 +1,9 @@
+-- Financeiro: financeiro_vendas voltou a ficar lenta (28 s, a tela não abria os dados).
+-- Causa: o CTE ped0 varria lucro_pedidos INTEIRO (calculando lucro_pedido_confirmado e a soma dos itens
+-- para cada pedido do histórico), e a tabela cresce ~500 pedidos/dia.
+-- Correção: ped0 só lê pedidos de p_ini - 10 dias até p_fim + 10 dias (os pedidos do mesmo pacote ficam juntos).
+-- Resultado: 28 s -> 0,5 s (15 dias) e 1,1 s (mês fechado). Mesma saída, conferida em novembro.
+-- Aplicada no Supabase como migration "financeiro_vendas_janela_de_datas" em 15/12/2026.
+-- Corpo completo da função: ver a definição atual no banco (pg_get_functiondef('public.financeiro_vendas'::regproc)).
+-- Linha alterada dentro de ped0:
+--   where p.dia >= p_ini - 10 and p.dia < p_fim + 10
