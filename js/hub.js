@@ -56,8 +56,11 @@ function telaNovaSenha(msg = '') {
     iniciar();
   };
 }
-// A Central tem quatro telas, trocadas pelo endereço (#placar, #prioridades, #revisao)
-const TELAS = { '': montarMeuDia, '#placar': montarPlacar, '#prioridades': montarPrioridades, '#revisao': montarRevisao };
+// A Central tem quatro telas, trocadas pelo endereço (#placar, #prioridades, #revisao).
+// Hoje só o "Meu dia" está em uso: as outras ficam guardadas e voltam ao ar trocando esta chave para false.
+const SO_MEU_DIA = true;
+const TELAS_EXTRAS = { '#placar': montarPlacar, '#prioridades': montarPrioridades, '#revisao': montarRevisao };
+const TELAS = SO_MEU_DIA ? { '': montarMeuDia } : { '': montarMeuDia, ...TELAS_EXTRAS };
 let shellPronto = false;
 async function tela() {
   const monta = TELAS[location.hash] || montarMeuDia;
@@ -68,7 +71,7 @@ async function tela() {
     shellPronto = true;
     const vai = (h) => () => { if (location.hash === h || (!h && !location.hash)) return; location.hash = h; };
     const em = (h) => () => (TELAS[location.hash] ? location.hash : '') === h;
-    await montarShell({ ativo: 'central', raiz: './', subs: [
+    await montarShell({ ativo: 'central', raiz: './', subs: SO_MEU_DIA ? [] : [
       { rotulo: 'Meu dia', d: ICONES_CENTRAL.dia, ao: vai(''), ativo: em('') },
       { rotulo: 'Placar', d: ICONES_CENTRAL.placar, ao: vai('#placar'), ativo: em('#placar') },
       { rotulo: 'Prioridades', d: ICONES_CENTRAL.prioridades, ao: vai('#prioridades'), ativo: em('#prioridades') },
