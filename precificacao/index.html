@@ -340,7 +340,7 @@ function telaInicio(){
   if(!neg.length) h+='<p class="sub" style="margin:0">Nenhuma versão no ar está no prejuízo.</p>';
   else {
     h+='<div class="at-l">'+neg.slice(0,4).map(function(x){var p=produto(x.v.prod);return '<button type="button" data-a="abrir" data-p="'+esc(x.v.prod)+'" data-c="'+esc(x.v.canal)+'" data-s="'+esc(x.v.id)+'"><span class="a-n">'+esc(p.modelo)+' · '+pares(p.unid)+'<small>'+esc(canal(x.v.canal).nome)+' · preço '+brl(x.v.preco)+'</small></span><span class="a-v">'+brl(x.r.lucro)+'</span></button>';}).join('')+'</div>';
-    h+='<div class="btns" style="margin-top:auto"><button type="button" class="btn" data-a="nav" data-v="prejuizos">Ver os '+neg.length+' no prejuízo</button></div>';
+    /* botão "Ver os N no prejuízo" desativado junto com a tela Prejuízos */
   }
   h+='</section></div>';
   h+='<div class="sec-h"><h2>Marketplaces</h2><span class="sub">Abra um para ver todos os produtos dele.</span></div>';
@@ -937,7 +937,6 @@ function viewAtiva(){return ['produto','comparar','mkt'].indexOf(S.view)>=0?'ini
 function setNav(){
   var n=D.versoes.length?negativas().length:0;
   window.__selos=window.__selos||{}; window.__selos['Prejuízos']=n;
-  if(window.shellSelo) window.shellSelo('Prejuízos',n);
   window.dispatchEvent(new Event('hashchange'));
 }
 window.PR={ir:function(v){S.ed=null;S.sel=null;S.cfg=null;S.mkt=null;S.editProd=false;irPara(v);},ativo:viewAtiva};
@@ -947,8 +946,7 @@ function render(){
   else if(S.view==='produto') h=telaProduto();
   else if(S.view==='comparar') h=telaComparar();
   else if(S.view==='mkt') h=telaMkt();
-  else if(S.view==='prejuizos') h=telaPrejuizos();
-  else if(S.view==='lote') h=telaLote();
+  /* telas Prejuízos e Reajuste em lote desativadas por enquanto: caem no início */
   else if(S.view==='config') h=telaConfig();
   else h=telaInicio();
   app.innerHTML=h; setNav(); aparar(); contadores();
@@ -1106,7 +1104,7 @@ function aviso(titulo, texto, botao, destino) {
     config: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
   const sub = (k, rotulo) => ({ rotulo, d: ic[k], ao: () => window.PR.ir(k), ativo: () => window.PR.ativo() === k });
-  montarShell({ ativo: 'precificacao', raiz: '/', subs: [sub('inicio', 'Produtos'), sub('lote', 'Reajuste em lote'), sub('prejuizos', 'Prejuízos'), sub('config', 'Configurações')] }).catch((e) => console.error('menu lateral', e));
+  montarShell({ ativo: 'precificacao', raiz: '/', subs: [sub('inicio', 'Produtos'), /* desativados por enquanto (15/12/2026): sub('lote', 'Reajuste em lote'), sub('prejuizos', 'Prejuízos'), */ sub('config', 'Configurações')] }).catch((e) => console.error('menu lateral', e));
   window.__iniciarApp();
 })();
 </script>
