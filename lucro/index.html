@@ -32,6 +32,7 @@ body{overflow-x:clip}
 .hsep{width:1px;height:26px;background:#CFCFCB}
 .lbl .dt{text-transform:none;letter-spacing:.2px;font-size:12.5px;font-weight:400;color:var(--on-dark-muted)}
 .head .sp{flex:1}
+.tvhd{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border:0;border-radius:24px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}.tvhd:hover{background:var(--hover)}
 .eyebrow{font-size:11.5px;font-weight:500;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase;margin:0}
 .seg{background:var(--card);border-radius:24px;padding:5px;display:inline-flex;gap:4px;flex-wrap:wrap}
 .seg button{height:38px;border:0;border-radius:19px;background:transparent;font-weight:500;padding:0 16px;font-size:14px;color:var(--muted)}
@@ -514,6 +515,7 @@ html.tv-on,html.tv-on body{overflow:hidden!important;scrollbar-width:none}html.t
       <button type="button" data-f="tt" aria-pressed="false" aria-label="TikTok Shop" title="TikTok Shop"><span class="mkl mkl-tt"><img src="../img/tiktokshop.png" alt=""></span></button>
       <button type="button" data-f="sp" aria-pressed="false" aria-label="Shopee" title="Shopee"><span class="mkl mkl-sp"><img src="../img/shopee.png" alt=""></span></button>
     </div>
+    <button type="button" class="tvhd" id="tvHead" aria-label="Abrir o Modo TV" title="Modo TV"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/></svg><span>Modo TV</span></button>
   </header>
 
   <section id="alertas" hidden aria-live="assertive"></section>
@@ -700,7 +702,6 @@ const subIc = {
 montarShell({ ativo: 'lucro', raiz: '/', subs: [
   { rotulo: 'Hoje', d: subIc.hoje, ao: () => $q('#lucroBtn').click(), ativo: () => $q('#lucroBtn').getAttribute('aria-expanded') === 'true' },
   { rotulo: 'Calendário', d: subIc.cal, ao: () => { if ($q('#pgCal').hidden) $q('#calBtn').click(); }, ativo: () => $q('#calBtn').getAttribute('aria-expanded') === 'true' },
-  { rotulo: 'Modo TV', d: subIc.tv, ao: () => $q('#tvBtn').click(), ativo: () => false },
   { rotulo: 'Configurações', d: subIc.cfg, ao: () => { if ($q('#pgCfg').hidden) $q('#metaBtn').click(); }, ativo: () => $q('#metaBtn').getAttribute('aria-expanded') === 'true' },
 ] }).catch((e) => console.error('menu lateral', e));
 </script>
@@ -1268,6 +1269,7 @@ $('#somBtn').addEventListener('click',function(){setSom(!somOn)});
 $('#tvSom').addEventListener('click',function(){setSom(!somOn)});
 $('#testBtn').addEventListener('click',function(){celebrar(totAll(),true)});
 $('#tvBtn').addEventListener('click',entrarTV);
+$('#tvHead').addEventListener('click',entrarTV);
 $('#tvSair').addEventListener('click',sairTV);
 $('#win').addEventListener('click',function(){fechaWin(true)});
 $('#trilhaBtn').addEventListener('click',function(){trilha=trilha==='musica'?'jingle':'musica';this.textContent='Trilha: '+(trilha==='musica'?'música':'jingle');this.setAttribute('aria-pressed',trilha==='musica'?'true':'false')});
