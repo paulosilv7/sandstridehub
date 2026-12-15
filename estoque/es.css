@@ -169,3 +169,6 @@ body.com-barra main{padding-bottom:64px!important}
   .painel-num{font-size:28px!important}
   .painel-grade{gap:0 14px!important}
 }
+/* botão "Cadastrar produto" na tela Estoque (antes era item do submenu): um destaque por quadro */
+.est-novo{background:var(--destaque)!important;color:var(--no-destaque)!important}
+@media (max-width:520px){.est-novo-pr{display:none}}

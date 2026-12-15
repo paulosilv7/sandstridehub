@@ -774,6 +774,9 @@
       <div class="est-topo">
         <div><div class="rotulo-lista" id="estAtualizado">Quantidades do estoque</div><div class="titulo-lista" id="estTitulo">Estoque</div></div>
         <div class="est-botoes">
+          <button class="est-editar est-novo" id="btnCadastrarEst" type="button" onclick="abrirCadastro()" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Cadastrar<span class="est-novo-pr">&nbsp;produto</span>
+          </button>
           <button class="est-atualizar" id="btnAtualizarEst" type="button" onclick="atualizarEstoque()" aria-label="Atualizar quantidades">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
           </button>
@@ -1063,6 +1066,7 @@ window.FOTO_PREVIA = null;
         podeCadastrar = !!r.admin;
         el('btnEditar').hidden = !podeCadastrar;
         el('btnNovo').style.visibility = podeCadastrar ? 'visible' : 'hidden';
+        el('btnCadastrarEst').hidden = !podeCadastrar || !!editEst;
         produtos = r.produtos;
         estoqueAtualizadoEm = Date.now();
         mostrarTotais(r.totais);
@@ -1995,6 +1999,7 @@ window.FOTO_PREVIA = null;
   function ajustarCabecalhoEstoque() {
     var editando = !!editEst;
     el('btnEditarEst').hidden = editando;
+    el('btnCadastrarEst').hidden = editando || !podeCadastrar;
     el('btnAtualizarEst').hidden = editando;
     el('estDica').hidden = !editando;
     el('estTitulo').textContent = editando ? 'Editando estoque' : 'Estoque';
@@ -3094,8 +3099,11 @@ function aviso(titulo, texto) {
     novo: '<path d="M12 5v14M5 12h14"/>',
   };
   const sub = (id, rotulo, d) => ({ rotulo, d, ao: () => document.getElementById(id).click(), ativo: () => document.getElementById(id).classList.contains('ativo') });
-  const subs = [sub('abaLancar', 'Lançar contagem', ic.lancar), sub('abaEstoque', 'Estoque', ic.estoque), sub('abaHistorico', 'Histórico', ic.historico)];
-  if (eq?.papel === 'admin') subs.push(sub('btnNovo', 'Cadastrar produto', ic.novo));
+  const MOSTRAR_LANCAR_CONTAGEM = false; // desativado por enquanto (15/12/2026): a equipe usa mais o Estoque; troque para true para voltar ao menu
+  const subs = [];
+  if (MOSTRAR_LANCAR_CONTAGEM) subs.push(sub('abaLancar', 'Lançar contagem', ic.lancar));
+  subs.push(sub('abaEstoque', 'Estoque', ic.estoque), sub('abaHistorico', 'Histórico', ic.historico));
+  // "Cadastrar produto" agora é um botão na tela Estoque (btnCadastrarEst), não um item do submenu
   montarShell({ ativo: 'estoque', raiz: '../', subs }).catch((e) => console.error('menu lateral', e));
   window.__iniciarEstoque();
 })();
