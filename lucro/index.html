@@ -1110,6 +1110,7 @@ function render(){
   var parado=pendentes.reduce(function(a,p){return a+(+p.valor)},0);
   $('#pendCount').textContent=pendentes.length?pendentes.length+' anúncios · '+brl0(parado)+' fora do lucro':'Tudo vinculado';
   $('#pendCount').className='pill '+(pendentes.length?'warn':'good');
+  var salvos={};document.querySelectorAll('#pend .other input').forEach(function(el){if(el.value)salvos[el.getAttribute('data-k')]=el.value});
   $('#pend').innerHTML=pend.map(function(p,i){
     var nome=esc(p.sku||('Anúncio '+p.anuncio)),tit=esc(String(p.titulo||'').slice(0,90));
     var base='<div class="t">'+nome+' <span class="pill">'+esc(p.lojas)+'</span></div>';
@@ -1117,8 +1118,9 @@ function render(){
     if(p.produto)return '<div class="pend">'+base+'<div class="sub">'+resumo+' · '+esc(p.produto)+' está sem custo cadastrado para a data da venda. Cadastre o custo do produto na Precificação.</div></div>';
     if(!p.sku)base+='<div class="sub">'+tit+'</div>';
     var cs=p.cands.map(function(c){return '<button type="button" class="cand" data-i="'+i+'" data-c="'+esc(c)+'"><span class="th" style="background:'+corDe(c)+'">'+iniciais(c)+'</span>'+esc(c)+'</button>'}).join('');
-    return '<div class="pend">'+base+'<div class="sub">'+resumo+' · '+(!p.sku?'Anúncio sem SKU no marketplace: escolha o produto pelo título. Vale só para este anúncio.':(p.cands.length?'Sugestões pelo nome do SKU. Confirme pela foto.':'Sem sugestão. Escolha o produto na lista.'))+'</div><div class="cands">'+cs+'</div><div class="other"><input id="o-'+i+'" list="catalogo" placeholder="Escolha o produto" autocomplete="off" aria-label="Escolher produto para '+nome+'"><button type="button" class="btn vinc" data-i="'+i+'">Vincular</button></div><div class="err" id="e-'+i+'" role="alert" hidden></div></div>';
+    return '<div class="pend">'+base+'<div class="sub">'+resumo+' · '+(!p.sku?'Anúncio sem SKU no marketplace: escolha o produto pelo título. Vale só para este anúncio.':(p.cands.length?'Sugestões pelo nome do SKU. Confirme pela foto.':'Sem sugestão. Escolha o produto na lista.'))+'</div><div class="cands">'+cs+'</div><div class="other"><input id="o-'+i+'" data-k="'+esc((p.sku||'')+'|'+(p.anuncio||''))+'" list="catalogo" placeholder="Escolha o produto" autocomplete="off" aria-label="Escolher produto para '+nome+'"><button type="button" class="btn vinc" data-i="'+i+'">Vincular</button></div><div class="err" id="e-'+i+'" role="alert" hidden></div></div>';
   }).join('');
+  document.querySelectorAll('#pend .other input').forEach(function(el){var k=el.getAttribute('data-k');if(salvos[k]!==undefined)el.value=salvos[k]});
 
   var pt=[[0,0]],po=[[0,0]],a=0,b=0;
   for(var h=0;h<=HN;h++){act.forEach(function(L){a+=lucH(L,L.hoje[h])});pt.push([h===HN?NOW:h+1,a])}
@@ -1223,8 +1225,10 @@ $('#seg').addEventListener('click',function(e){
 function vincular(i,nome){
   var p=pend[i],id=CATMAP[String(nome).trim().toUpperCase()],err=$('#e-'+i);
   if(!id){if(err){err.textContent='Escolha um produto da lista.';err.hidden=false}return}
+  var bt=document.querySelector('#pend .vinc[data-i="'+i+'"]');
+  if(bt){if(bt.disabled)return;bt.disabled=true;bt.textContent='Vinculando…'}
   SB.rpc('lucro_confirmar_vinculo',{p_marketplace:p.mkt,p_sku:p.sku,p_anuncio:p.anuncio||null,p_produto:id}).then(function(r){
-    if(r.error){aviso('Não consegui vincular: '+r.error.message,4000);return}
+    if(r.error){if(bt){bt.disabled=false;bt.textContent='Vincular'}if(err){err.textContent='Não consegui vincular: '+r.error.message;err.hidden=false}aviso('Não consegui vincular: '+r.error.message,4000);return}
     aviso('Vinculado a '+nome+'. '+r.data+(r.data===1?' venda entrou':' vendas entraram')+' no lucro.',3500);
     carregar();
   });
