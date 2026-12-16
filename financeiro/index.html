@@ -1446,7 +1446,7 @@ function rsBolhas(ks,mkF,fat){
 }
 function rsCaps(a,ult){
   // barras em cápsula: vendido por dia; a barra em foco (hoje ou melhor dia) em destaque, com dica em pílula
-  var n=ult,vals=[],i,H=132;for(i=1;i<=n;i++)vals.push(a.dias[S.ym+'-'+String(i).padStart(2,'0')]||0);
+  var n=ult,vals=[],i,H=176;for(i=1;i<=n;i++)vals.push(a.dias[S.ym+'-'+String(i).padStart(2,'0')]||0);
   var mx=Math.max.apply(null,vals.concat([1])),foc=ehAtual()?n-1:vals.indexOf(mx),tot=vals.length;
   var nd=new Date(+S.ym.slice(0,4),+S.ym.slice(5,7),0).getDate(),b='',lb='';
   for(i=0;i<nd;i++){var v=i<n?vals[i]:0,hh=v?Math.max(v/mx*H,8):8,on=i===foc&&i<n;
@@ -1492,19 +1492,19 @@ function telaPainel2(){
   var d1=atras.length?1:(prox.length?2:0);
   h+='<section class="card s4">'+chead('alert','Precisa de você')+'<div class="rs-ats">'+
     at('despesas','alert',atras.length?'neg':'ok','Contas atrasadas',atras.length?atras.length+(atras.length===1?' conta':' contas'):'tudo em dia',atras.length?'R$ '+r0(vS(atras)):'—',d1===1)+
-    at('despesas','clock',prox.length?'att':'ok','A vencer em 7 dias',prox.length?prox.length+(prox.length===1?' conta':' contas')+' até '+ddmm(lim):'nada vence',prox.length?'R$ '+r0(vS(prox)):'—',d1===2)+
+    at('despesas','clock',prox.length?'att':'ok','A vencer em 7 dias',prox.length?prox.length+(prox.length===1?' conta':' contas'):'nada vence',prox.length?'R$ '+r0(vS(prox)):'—',d1===2)+
     at('','file',dq?'att':'ok','Em disputa',mlOk?n0(dq)+' casos retidos':'sem leitura',mlOk?'R$ '+r0(DV):'—')+
     at('despesas','receipt',np?'att':'ok','Comprovantes',np?'a confirmar':'nenhum esperando',np?String(np):'—')+'</div></section>';
   // linha 2: barras (vendi por dia / quando o dinheiro cai) + lojas
   var tab=S.vt||'v',tabs='<div class="tabs" id="vtabs">'+[['v','Vendido'],['c','Cai na conta']].map(function(q){return '<button type="button" class="tab" data-vt="'+q[0]+'" aria-pressed="'+(tab===q[0])+'">'+q[1]+'</button>'}).join('')+'</div>';
   h+='<section class="card s8 rs-g">'+chead('chart','Dia a dia',tabs)+(tab==='c'?(mlOk?calCorpo():'<p class="sub">Lendo o Mercado Livre…</p>'):'<div class="rs-hd"><div class="val" style="font-size:28px">'+UNR+bg2(fat)+'</div><span class="lab">em '+nm+'</span></div>'+rsCaps(a,ult))+'</section>';
   var lj=a.lojas.slice().sort(function(p,q){return q.fat-p.fat}),mxF=lj.length?lj[0].fat:1,top5=lj.slice(0,5),resto=lj.slice(5);
-  h+='<section class="card s4 rs-l">'+chead('store','Lojas')+'<div class="rs-lj">'+top5.map(function(l,j){var k=mkcod(l.mkt);return '<div class="rs-lr'+(j===0?' dst':'')+'">'+mpi(k,30)+'<span class="n"><b>'+esc(l.nome)+'</b><small>'+MKN[k]+'</small></span><span class="v"><b>R$ '+r0(l.fat)+'</b><small>lucro R$ '+r0(l.luc)+'</small></span></div>'}).join('')+
+  h+='<section class="card s4 rs-l">'+chead('store','Lojas')+'<div class="rs-lj">'+top5.map(function(l,j){var k=mkcod(l.mkt);return '<div class="rs-lr'+(j===0?' dst':'')+'">'+mpi(k,30)+'<span class="n"><b>'+esc(l.nome)+'</b><small>'+MKN[k]+' · lucro R$ '+mil(l.luc)+'</small></span><span class="v"><b>R$ '+r0(l.fat)+'</b></span></div>'}).join('')+
     (resto.length?'<div class="rs-lr mais"><span class="n"><b>+ '+resto.length+' lojas</b></span><span class="v"><b>R$ '+r0(sum(resto,function(l){return l.fat}))+'</b></span></div>':'')+'</div></section>';
   return h+'</div>';
 }
 function calCorpo(){
-  var M=meses(),mi=Math.min(S.mes,M.length-1),ym=M[mi],dias=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(),hj=hojeSP(),H=132,max=1,d,tot=0;
+  var M=meses(),mi=Math.min(S.mes,M.length-1),ym=M[mi],dias=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(),hj=hojeSP(),H=176,max=1,d,tot=0;
   function iso(d){return ym+'-'+String(d).padStart(2,'0')}
   for(d=1;d<=dias;d++){var t=totalDia(iso(d)).t;max=Math.max(max,t);tot+=t}
   var pick=(ym===hj.slice(0,7))?+hj.slice(8)-1:-1,b='',lb='';
