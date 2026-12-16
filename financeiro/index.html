@@ -1041,17 +1041,17 @@ async function carregarRes(){
     if(!S.cats.length)await carregarBase();
     if(!S.adsAll)await carregarAds();
     var hj=hojeSP(),fim=addDias(hj,1),rp={};
-    var rv=await SB.rpc('financeiro_vendas',{p_ini:hj.slice(0,4)+'-01-01',p_fim:fim}),rows=rv.error?[]:(rv.data||[]);
+    var rv=await vendasRPC(addDias(hj,-34),fim),rows=rv.error?[]:(rv.data||[]);
     var vini=rows.reduce(function(m,r){return !m||r.dia<m?r.dia:m},'');
     var adsRes=catInfo('Ads').entra_resultado;
-    for(var q=0;q<2;q++){
-      var per=q?'30':'7',ini=addDias(hj,-(+per-1)),o={v:null,d:null,f:null};
+    await Promise.all(['7','30'].map(async function(per){
+      var ini=addDias(hj,-(+per-1)),o={v:null,d:null,f:null};
       if(rows.length&&vini&&vini<=ini)o.v=sum(rows.filter(function(r){return r.dia>=ini&&r.dia<=hj}),function(r){return +r.faturamento});
-      var fo=await SB.rpc('financeiro_fornecedores',{p_ini:ini,p_fim:fim});o.f=(fo.error||!Array.isArray(fo.data))?null:sum(fo.data,function(f){return +f.pago});
-      var dd=await SB.from('financeiro_despesas').select('valor,categoria,data').gte('data',ini).lte('data',hj).range(0,4999);
+      var q=await Promise.all([SB.rpc('financeiro_fornecedores',{p_ini:ini,p_fim:fim}),SB.from('financeiro_despesas').select('valor,categoria,data').gte('data',ini).lte('data',hj).range(0,4999)]),fo=q[0],dd=q[1];
+      o.f=(fo.error||!Array.isArray(fo.data))?null:sum(fo.data,function(f){return +f.pago});
       if(!dd.error){o.d=sum((dd.data||[]).filter(function(x){return catInfo(x.categoria).entra_resultado}),function(x){return +x.valor});if(adsRes)o.d+=sum(S.adsAll.filter(function(r){return r.dia>=ini&&r.dia<=hj}),function(r){return +r.valor})}
       rp[per]=o;
-    }
+    }));
     S.rp=rp;
   }catch(e){console.error(e)}
   carregarRes.on=false;
@@ -1304,6 +1304,11 @@ function animar(){
 function seguro(){try{render()}catch(e){S.erro={titulo:'Não consegui montar a tela',msg:'Detalhe técnico: '+String((e&&e.message)||e).slice(0,120),tentar:true};try{render()}catch(x){}}}
 
 // ---------- Dados ----------
+// Vendas do período: a mesma consulta pedida por várias telas ao mesmo tempo vira uma só (guardada por 60 s).
+var _vendas={};
+function vendasRPC(ini,fim){var k=ini+'|'+fim,c=_vendas[k];if(c&&Date.now()-c.t<60000)return c.p;
+  var p=SB.rpc('financeiro_vendas',{p_ini:ini,p_fim:fim}).then(function(r){if(r.error)delete _vendas[k];return r},function(e){delete _vendas[k];throw e});
+  _vendas[k]={t:Date.now(),p:p};return p}
 async function carregarML(force){
   S.carregando=!S.d||!!force;S.erro=null;seguro();
   try{
@@ -1318,9 +1323,10 @@ async function carregarML(force){
   S.carregando=false;seguro();
 }
 async function carregarBase(){
-  var c=await SB.from('financeiro_categorias').select('*').order('ordem');if(c.error)throw c.error;S.cats=c.data||[];
-  var f=await SB.from('financeiro_contas_fixas').select('*').order('dia');if(f.error)throw f.error;S.contas=f.data||[];
-  var lj=await SB.from('lojas').select('id,apelido,marketplace');if(lj.error)throw lj.error;
+  var B=await Promise.all([SB.from('financeiro_categorias').select('*').order('ordem'),SB.from('financeiro_contas_fixas').select('*').order('dia'),SB.from('lojas').select('id,apelido,marketplace')]);
+  var c=B[0];if(c.error)throw c.error;S.cats=c.data||[];
+  var f=B[1];if(f.error)throw f.error;S.contas=f.data||[];
+  var lj=B[2];if(lj.error)throw lj.error;
   var L={};(lj.data||[]).forEach(function(l){L[l.id]={nome:l.apelido,mkt:l.marketplace}});S.lojasMap=L;
 }
 async function carregarMes(sil){
@@ -1328,17 +1334,29 @@ async function carregarMes(sil){
   try{
     if(!S.cats.length)await carregarBase();
     var ini=S.ym+'-01',fim=ymSomar(S.ym,1)+'-01',rows=[],rr;
-    rr=await SB.rpc('financeiro_vendas',{p_ini:ini,p_fim:fim});if(rr.error)throw rr.error;rows=rr.data||[];
-    var pv=await SB.rpc('financeiro_vendas_previa',{p_ini:ini,p_fim:fim});S.prev=(pv.error||!Array.isArray(pv.data))?[]:pv.data;
+    var R=await Promise.all([
+      vendasRPC(ini,fim),
+      SB.rpc('financeiro_vendas_previa',{p_ini:ini,p_fim:fim}),
+      SB.rpc('financeiro_fornecedores',{p_ini:ini,p_fim:fim}),
+      SB.from('financeiro_despesas').select('*').or('and(mes_conta.gte.'+ini+',mes_conta.lt.'+fim+'),and(mes_conta.is.null,data.gte.'+ini+',data.lt.'+fim+')').order('data',{ascending:false}).order('criado_em',{ascending:false}),
+      SB.from('financeiro_comprovantes').select('*').in('estado',['novo','repetido']).order('criado_em',{ascending:false}),
+      SB.from('financeiro_contas_origem').select('termo,rotulo'),
+      SB.from('financeiro_ads_dia').select('loja_id,dia,valor').gte('dia',ini).lt('dia',fim),
+      SB.from('devol_casos').select('id,loja_id,desfecho,valor_reembolsado,custo_frete,reembolso_lido,frete_lido,decidido_em').eq('status','DECIDIDO').in('desfecho',['devolvido_com_produto','reembolsado_total','reembolsado_parcial']).gte('decidido_em',ini+'T03:00:00Z').lt('decidido_em',fim+'T03:00:00Z').order('decidido_em',{ascending:false}).range(0,999),
+      SB.from('configuracoes').select('valor').eq('chave','telegram_financeiro_chat_id').maybeSingle(),
+      SB.from('financeiro_contas_pagas').select('*').eq('mes',ini)
+    ]);
+    rr=R[0];if(rr.error)throw rr.error;rows=rr.data||[];
+    var pv=R[1];S.prev=(pv.error||!Array.isArray(pv.data))?[]:pv.data;
     S.v={rows:rows,lojas:S.lojasMap};
-    var fo=await SB.rpc('financeiro_fornecedores',{p_ini:ini,p_fim:fim});S.forn=(fo.error||!Array.isArray(fo.data))?null:fo.data.map(function(f){return {n:f.fornecedor,comp:+f.comprado,pago:+f.pago,saldo:+f.saldo}}).filter(function(f){return f.comp||f.pago||Math.abs(f.saldo)>=0.005});
-    var d=await SB.from('financeiro_despesas').select('*').or('and(mes_conta.gte.'+ini+',mes_conta.lt.'+fim+'),and(mes_conta.is.null,data.gte.'+ini+',data.lt.'+fim+')').order('data',{ascending:false}).order('criado_em',{ascending:false});if(d.error)throw d.error;S.desp=d.data||[];
-    var cp=await SB.from('financeiro_comprovantes').select('*').in('estado',['novo','repetido']).order('criado_em',{ascending:false});S.comp=cp.error?[]:(cp.data||[]);
-    var og=await SB.from('financeiro_contas_origem').select('termo,rotulo');S.orig=og.error?[]:(og.data||[]);
-    var ad=await SB.from('financeiro_ads_dia').select('loja_id,dia,valor').gte('dia',ini).lt('dia',fim);S.ads=ad.error?[]:(ad.data||[]);
-    var es=await SB.from('devol_casos').select('id,loja_id,desfecho,valor_reembolsado,custo_frete,reembolso_lido,frete_lido,decidido_em').eq('status','DECIDIDO').in('desfecho',['devolvido_com_produto','reembolsado_total','reembolsado_parcial']).gte('decidido_em',ini+'T03:00:00Z').lt('decidido_em',fim+'T03:00:00Z').order('decidido_em',{ascending:false}).range(0,999);S.est=estornos(es.error?[]:(es.data||[]));
-    var cf=await SB.from('configuracoes').select('valor').eq('chave','telegram_financeiro_chat_id').maybeSingle();S.tgOk=!!(cf.data&&cf.data.valor)||(S.comp||[]).length>0;
-    var p=await SB.from('financeiro_contas_pagas').select('*').eq('mes',ini);if(p.error)throw p.error;S.pagas={};(p.data||[]).forEach(function(x){S.pagas[x.conta_id]=x});
+    var fo=R[2];S.forn=(fo.error||!Array.isArray(fo.data))?null:fo.data.map(function(f){return {n:f.fornecedor,comp:+f.comprado,pago:+f.pago,saldo:+f.saldo}}).filter(function(f){return f.comp||f.pago||Math.abs(f.saldo)>=0.005});
+    var d=R[3];if(d.error)throw d.error;S.desp=d.data||[];
+    var cp=R[4];S.comp=cp.error?[]:(cp.data||[]);
+    var og=R[5];S.orig=og.error?[]:(og.data||[]);
+    var ad=R[6];S.ads=ad.error?[]:(ad.data||[]);
+    var es=R[7];S.est=estornos(es.error?[]:(es.data||[]));
+    var cf=R[8];S.tgOk=!!(cf.data&&cf.data.valor)||(S.comp||[]).length>0;
+    var p=R[9];if(p.error)throw p.error;S.pagas={};(p.data||[]).forEach(function(x){S.pagas[x.conta_id]=x});
   }catch(e){S.verro=true;console.error(e)}
   S.vcarregando=false;seguro();carregarRes();
 }
@@ -1346,7 +1364,7 @@ async function carregarHist(){
   S.hcarregando=!S.hist;S.herro=false;if(S.hcarregando&&rota()==='historico')seguro();
   try{var r=await SB.rpc('financeiro_historico');if(r.error)throw r.error;S.hist=r.data||[]}catch(e){S.herro=true;console.error(e)}
   try{var rs=await SB.rpc('financeiro_resumo_meses');S.hres={};if(!rs.error)(rs.data||[]).forEach(function(x){S.hres[x.mes]={f:+x.fornecedores,d:+x.despesas}})}catch(e){S.hres={}}
-  try{var hm=mesAtual();if(hm>'2026-11'){var vv=await SB.rpc('financeiro_vendas',{p_ini:hm+'-01',p_fim:ymSomar(hm,1)+'-01'});S.hv=vv.error?null:{ym:hm,rows:vv.data||[]}}}catch(e){S.hv=null}
+  try{var hm=mesAtual();if(hm>'2026-11'){var vv=await vendasRPC(hm+'-01',ymSomar(hm,1)+'-01');S.hv=vv.error?null:{ym:hm,rows:vv.data||[]}}}catch(e){S.hv=null}
   S.hcarregando=false;if(rota()==='historico'||rota()==='visao')seguro();
 }
 async function carregarEstoque(){
@@ -1375,7 +1393,7 @@ function cardEstoque(){
     '<div class="bar sem" style="margin-top:auto"><div class="trk"><b class="ci" style="width:'+ep.toFixed(1)+'%"></b><b class="pe" style="flex:1"></b></div></div>'+
     '<div class="leg"><span><i style="background:var(--cinza)"></i>Em estoque R$ '+d2(S.gal.valor)+' · '+r0(S.gal.pares)+' pares</span><span><i style="background:var(--f-rec)"></i>Lucro previsto R$ '+d2(lucro)+' · R$ '+d2(S.lpar)+' por par</span></div></section>';
 }
-function carregar(force){carregarML(force);carregarEstoque();carregarMes();carregarHist();carregarAds().then(function(){carregarRes();seguro()})}
+function carregar(force){if(force)_vendas={};carregarML(force);carregarEstoque();carregarMes();carregarHist();carregarAds().then(function(){carregarRes();seguro()})}
 
 // ---------- Janelas ----------
 function modal(t,corpo,botoes){
