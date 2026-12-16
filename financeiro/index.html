@@ -242,6 +242,7 @@ body{background:var(--bg);color:var(--ink);font-size:14px}
 .nv .rl-lw{position:relative;height:120px;margin-top:auto}.nv .rl-lw svg{width:100%;height:100%;display:block;overflow:visible}
 .nv .rl-ponto{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;box-shadow:0 0 0 3px var(--card);pointer-events:none}
 .nv .rl-hit{position:absolute;top:0;bottom:0;width:24px;margin-left:-12px;background:none;border:0;padding:0;cursor:pointer}
+.nv .rl-pt{position:absolute;left:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--f-rec);box-shadow:0 0 0 2px var(--card);transition:transform 120ms}.nv .rl-pt.neg{background:var(--f-neg)}.nv .rl-hit:hover .rl-pt{transform:scale(1.4)}
 .nv .rl-tip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid color-mix(in srgb,currentColor 18%,transparent);font-size:12px;opacity:0;pointer-events:none;transition:opacity 120ms}
 .nv .rl-hit:hover .rl-tip,.nv .rl-hit:focus-visible .rl-tip{opacity:1}
 .nv .rl-eixo{display:flex;justify-content:space-between;font-size:12px;opacity:.55}
@@ -1047,7 +1048,7 @@ function cardResLinha(L,sel){
   var cor=x.res<0?'var(--f-neg)':'var(--f-rec)';
   var vr=ant&&ant.res?(x.res-ant.res)/Math.abs(ant.res)*100:null,baixa=vr!=null&&vr<0;
   var chip=vr==null?'':'<span class="rl-var'+(baixa?' baixa':'')+'"><i style="transform:rotate('+(baixa?90:0)+'deg)">'+nic('arrow',12)+'</i>'+pc1(Math.abs(vr))+'</span>';
-  var hits=L.map(function(q,i){return '<button type="button" class="rl-hit'+(q.ym===sel?' on':'')+'" data-ym="'+q.ym+'" style="left:'+(X(i)/W*100).toFixed(2)+'%" aria-label="'+MESES[+q.ym.slice(5,7)-1]+': R$ '+r0(q.res)+'"><span class="rl-tip">'+MESES[+q.ym.slice(5,7)-1].slice(0,3).toLowerCase()+' <b>R$ '+mil(q.res)+'</b></span></button>'}).join('');
+  var hits=L.map(function(q,i){return '<button type="button" class="rl-hit'+(q.ym===sel?' on':'')+'" data-ym="'+q.ym+'" style="left:'+(X(i)/W*100).toFixed(2)+'%" aria-label="'+MESES[+q.ym.slice(5,7)-1]+': R$ '+r0(q.res)+'"><i class="rl-pt'+(q.res<0?' neg':'')+'" style="top:'+(Y(q.res)/H*100).toFixed(2)+'%"></i><span class="rl-tip">'+MESES[+q.ym.slice(5,7)-1].slice(0,3).toLowerCase()+' <b>R$ '+mil(q.res)+'</b></span></button>'}).join('');
   var nm=MESES[+sel.slice(5,7)-1].toLowerCase();
   return '<section class="card s8 rl">'+chead('chart','Resultado por mês')+
     '<div class="val">'+UNR+(x.res<0?'−':'')+bg2(Math.abs(x.res))+'</div>'+
