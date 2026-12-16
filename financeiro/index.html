@@ -316,6 +316,7 @@ body{background:var(--bg);color:var(--ink);font-size:14px}
 .nv .t-despesas2 .tb .th .cN:nth-child(4),.nv .t-despesas2 .tb .tr .cN:nth-child(4){flex-basis:100px;text-align:center}
 @media(max-width:700px){.nv .ds-lista{max-height:none}}
 .nv button.rs-c,.nv button.rs-go{text-align:left;cursor:pointer;border:0;font:inherit;color:inherit}.nv button.rs-go{background:var(--card)}.nv button.rs-go:hover{background:var(--hover)}.nv button.rs-c.dst:hover{filter:brightness(1.1)}
+.nv .rs-big .val.palco{font-size:clamp(40px,3.5vw,56px)}
 .nv .top.sec2{margin-top:24px;padding-top:24px;border-top:1px solid var(--line,rgba(127,127,127,.18))}.nv .top.sec2 h1{font-size:22px}
 .nv .btnw.atu{height:40px}.nv .btnw.atu[disabled]{opacity:.6;cursor:progress}.nv .btnw.atu[disabled] svg{animation:atu-gira 1s linear infinite}
 @keyframes atu-gira{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.nv .btnw.atu[disabled] svg{animation:none}}
@@ -1391,10 +1392,10 @@ function telaPainel2(){
     '<span class="rs-chip" style="background:rgba(255,255,255,.08);color:#D4D4D4">'+n0(c.ped)+' pedidos · ticket R$ '+r0(c.ped?fat/c.ped:0)+'</span>'+
     '<span class="rs-k rs-marg">'+(c.pend?c.pend+(c.pend===1?' pedido sem custo cadastrado':' pedidos sem custo cadastrado'):'Todos os pedidos com custo cadastrado')+'</span></div>'+
     '<div class="rs-path"><span class="rs-k">O que ficou de cada venda</span><div class="rs-cards">'+
-    '<div class="rs-c"><span>Lucro</span><b class="pos">R$ '+r0(luc)+'</b></div>'+
+    '<div class="rs-c"><span>Lucro das vendas</span><b class="pos">R$ '+r0(luc)+'</b></div>'+
     '<div class="rs-c"><span>Devoluções</span><b class="neg">R$ '+r0(est)+'</b></div>'+
     '<div class="rs-c"><span>Custo dos produtos</span><b>R$ '+r0(custos)+'</b></div>'+
-    '<button type="button" class="rs-c dst" data-go="historico" aria-label="Abrir Resultados"><span>Sobrou no mês (conta)</span><b>'+(c.res<0?'−':'')+'R$ '+r0(Math.abs(c.res))+'</b></button></div>'+
+    '<button type="button" class="rs-c dst" data-go="historico" aria-label="Abrir Resultados"><span>Sobrou no mês</span><b>'+(c.res<0?'−':'')+'R$ '+r0(Math.abs(c.res))+'</b></button></div>'+
     '<div><div class="rs-bar"><b style="width:'+pc(taxas).toFixed(1)+'%;background:#F0605A;opacity:.55"></b><b style="width:'+pc(est).toFixed(1)+'%;background:#F0605A"></b><b style="width:'+pc(custos).toFixed(1)+'%;background:#6B6B6B"></b><b style="width:'+pc(luc).toFixed(1)+'%;background:#5CD08A"></b>'+(resto>0?'<b style="flex:1;background:repeating-linear-gradient(135deg,#6B6B6B 0 2px,transparent 2px 6px)"></b>':'')+'</div>'+
     '<div class="rs-leg"><span><i style="background:#F0605A;opacity:.55"></i>Taxas e frete '+pc1(pc(taxas))+'</span><span><i style="background:#F0605A"></i>Devoluções '+pc1(pc(est))+'</span><span><i style="background:#6B6B6B"></i>Produtos '+pc1(pc(custos))+'</span><span><i style="background:#5CD08A"></i>Lucro '+pc1(pc(luc))+'</span><span class="r">de cada R$ 100 vendidos</span></div></div></div></section>';
   // ---- 2. O dinheiro
