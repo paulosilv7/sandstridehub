@@ -12,7 +12,7 @@ function saudacao() {
 
 export async function montarMeuDia({ sb, user, eu, el, caixa }) {
   const admin = eu.papel === 'admin';
-  const E = { itens: [], lojasML: null, codigos: [], equipe: [], rotinas: [], feitos: new Set(), tarefas: [], metas: [], filtro: 'hoje', eqAberta: false, feitosSem: [], primeira: true, erro: '', pop: false, aberta: new Set(), rasc: { titulo: '', resp: user.id, prazo: '', imp: 'normal' } };
+  const E = { itens: [], lojasML: null, codigos: [], equipe: [], rotinas: [], feitos: new Set(), tarefas: [], metas: [], filtro: 'hoje', verFeitas: false, eqAberta: false, feitosSem: [], primeira: true, erro: '', pop: false, aberta: new Set(), rasc: { titulo: '', resp: user.id, prazo: '', imp: 'normal' } };
   const hoje = hojeISO(), dsem = dataDe(hoje).getUTCDay(), mes = hoje.slice(0, 8) + '01';
   // semana de trabalho: segunda a sexta (no fim de semana mostra a próxima)
   const segunda = dsem === 0 ? soma(hoje, 1) : dsem === 6 ? soma(hoje, 2) : soma(hoje, 1 - dsem), sexta = soma(segunda, 4);
@@ -159,7 +159,12 @@ export async function montarMeuDia({ sb, user, eu, el, caixa }) {
         `${imp}${seloTarefa(t, E.itens)}${prazo}${!meu && p ? `<span class="md-quem" title="${esc(p.nome)}">${av(p, 'p')}</span>` : ''}${pode ? `<button class="md-x md-ed" type="button" data-edit="${t.id}" aria-label="Editar tarefa" title="Editar">${svg(IC.lapis, 14)}</button>` : ''}${t.criado_por === user.id || admin ? `<button class="md-x" type="button" data-apaga="${t.id}" aria-label="Apagar tarefa">${svg(IC.x, 14)}</button>` : ''}</li>`;
     };
     const feitasR = lr.filter((x) => x.includes(' on"')), abertasR = lr.filter((x) => !x.includes(' on"'));
-    return `<ul class="md-lista">${abertasT.map(item).join('')}${abertasR.join('')}${feitasT.map(item).join('')}${feitasR.join('')}</ul>`;
+    // concluídas saem da lista e ficam num bloco recolhido no fim ("Concluídas hoje"), para a lista mostrar só o que falta
+    const nFeitas = feitasT.length + feitasR.length, abertasHtml = abertasT.map(item).join('') + abertasR.join('');
+    const topo = abertasHtml ? `<ul class="md-lista">${abertasHtml}</ul>` : `<div class="md-vazio"><p>${E.filtro === 'hoje' ? 'Tudo feito por hoje.' : 'Nada em aberto.'}</p></div>`;
+    if (!nFeitas) return topo;
+    return topo + `<div class="md-feitas${E.verFeitas ? ' on' : ''}"><button type="button" class="md-feitas-bt" data-feitas="1" aria-expanded="${E.verFeitas}">${svg(IC.check, 14)}Concluídas hoje <i>${nFeitas}</i><span class="md-chev" aria-hidden="true">${svg('<path d="M6 9l6 6 6-6"/>', 16)}</span></button>` +
+      (E.verFeitas ? `<ul class="md-lista">${feitasT.map(item).join('')}${feitasR.join('')}</ul>` : '') + `</div>`;
   }
   function qTarefas() {
     const ab = E.tarefas.filter((t) => doMeu(t) && !t.feita_em), fim = fimMesISO();
@@ -260,6 +265,7 @@ export async function montarMeuDia({ sb, user, eu, el, caixa }) {
       if (navigator.clipboard?.writeText) navigator.clipboard.writeText(cod).then(ok, velho); else velho();
     }
     else if (b.dataset.f) { E.filtro = b.dataset.f; desenhar(); }
+    else if (b.dataset.feitas) { E.verFeitas = !E.verFeitas; desenhar(); }
     else if (b.dataset.editar) janelaRotina(b.dataset.editar);
     else if (b.dataset.meta) janelaMeta(b.dataset.meta);
   });

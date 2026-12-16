@@ -442,6 +442,14 @@ select.md-in{appearance:none;padding-right:28px;background-image:linear-gradient
 @media (max-width:520px){.md-rsem .rs-faixa{display:none}.md-rsem .qcab h2{white-space:nowrap}.md-eqbt .tag{display:none}.md-eq.on .md-eqbt .tag{display:none}}
 /* Tarefas: cada item é um cartão separado */
 .md-tarefas .md-lista{gap:var(--e2)}
+/* Tarefas concluídas hoje: bloco recolhido abaixo das abertas */
+.md-feitas{margin-top:var(--e3);display:flex;flex-direction:column;gap:var(--e2)}
+.md-feitas-bt{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 2px;color:var(--suave);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.md-feitas-bt:hover{color:var(--texto)}
+.md-feitas-bt i{font-style:normal;font-size:12px;padding:1px 7px;border-radius:999px;background:var(--elevado)}
+.md-feitas-bt .md-chev{width:auto;height:auto;display:inline-flex}
+.md-feitas.on .md-feitas-bt .md-chev{transform:rotate(180deg)}
+.md-feitas .md-lista li{opacity:.75}
 .md-tarefas .md-lista li{min-height:56px;padding:0 var(--e3) 0 var(--e4);border:0;border-radius:16px;background:var(--elevado);transition:background var(--t-medio),box-shadow var(--t-medio)}
 .md-tarefas .md-lista li:last-child{border:0}
 .md-tarefas .md-lista li:has(.md-chk.on){background:transparent;box-shadow:inset 0 0 0 1px var(--borda)}
