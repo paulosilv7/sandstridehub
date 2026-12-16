@@ -321,7 +321,7 @@ body{background:var(--bg);color:var(--ink);font-size:14px}
 .nv .rs-dash .rl-lw.big{height:200px}
 .nv .rs-dwrap{display:grid;place-items:center;padding:4px 0}
 .nv .rs-dn{position:relative}.nv .rs-dn svg{width:100%;height:100%;display:block;transform:none}.nv .rs-dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
-.nv .rs-dc b{font-size:22px;font-weight:600;letter-spacing:-.02em}.nv .rs-dc span{font-size:12px;color:var(--mut)}.nv .palco .rs-dc span{color:#9A9A9A}
+.nv .rs-dc b{font-size:19px;font-weight:600;letter-spacing:-.02em}.nv .rs-dc span{font-size:12px;color:var(--mut)}.nv .palco .rs-dc span{color:#9A9A9A}
 .nv .rs-lg3{display:flex;flex-direction:column;gap:10px;font-size:13px}.nv .rs-lg3>div{display:flex;align-items:center;gap:10px}.nv .rs-lg3 i{width:8px;height:8px;border-radius:50%;flex:none}
 .nv .rs-lg3 span{flex:1;color:var(--ink2)}.nv .palco .rs-lg3 span{color:#D4D4D4}.nv .rs-lg3 b{font-weight:600;font-variant-numeric:tabular-nums}.nv .rs-lg3 .sep{padding-top:10px;border-top:1px solid var(--line)}
 .nv .rs-bar2{height:12px;background:var(--soft)}
@@ -1435,7 +1435,7 @@ function telaPainel2(){
   var ks=['ml','sp','tt'].filter(function(k){return mkF[k]>0});
   var d7=[],i;for(i=0;i<7;i++)d7.push(addDias(hj,i));
   var v7=d7.map(function(k){return mlOk?totalDia(k).t:0}),arec=sum(T,function(l){return l.a_receber||0}),pg7=sum(T,function(l){return l.pago_7d||0}),B=byMk(function(l){return l.a_receber}),arT=B.ml+B.sp+B.tt||1;
-  h+='<section class="card s4">'+chead('store','Vendas por marketplace')+'<div class="rs-dwrap">'+rsDonut(ks.map(function(k){return [mkF[k],MKC[k]]}),'<b>R$ '+mil(fat).replace(' mil','')+' mil</b><span>vendidos</span>',150)+'</div>'+
+  h+='<section class="card s4">'+chead('store','Vendas por marketplace')+'<div class="rs-dwrap">'+rsDonut(ks.map(function(k){return [mkF[k],MKC[k]]}),'<b>R$ '+r0(fat/1000)+' mil</b><span>vendidos</span>',150)+'</div>'+
     '<div class="rs-lg3">'+ks.map(function(k){return '<div><i style="background:'+MKC[k]+'"></i><span>'+MKN[k]+'</span><b>'+pc1(fat?mkF[k]/fat*100:0)+'</b></div>'}).join('')+'</div></section>';
   h+='<section class="card s4">'+chead('clock','Entra em 7 dias')+(mlOk?'<div><div class="val">'+UNR+bg2(sum(v7,function(v){return v}))+'</div><div class="lab" style="margin-top:4px">liberações até '+ddmm(d7[6])+'</div></div>'+thin(v7,72,0,'pe')+'<div class="rs-dias7">'+d7.map(function(k,j){return '<span class="'+(j===0?'on':'')+'">'+(j===0?'hoje':['dom','seg','ter','qua','qui','sex','sáb'][new Date(k+'T12:00:00').getDay()])+'</span>'}).join('')+'</div>':'<p class="sub">'+carr+'</p>')+'</section>';
   h+='<section class="card s4">'+chead('cal','A receber')+(mlOk?'<div><div class="val">'+UNR+bg2(arec)+'</div><div class="lab" style="margin-top:4px">todas as liberações futuras</div></div>'+
