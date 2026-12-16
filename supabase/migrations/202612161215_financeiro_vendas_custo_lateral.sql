@@ -1,0 +1,5 @@
+-- 16/12/2026: financeiro_vendas 2x mais rápida (aplicada direto no banco; antiga guardada em zz_backup_funcoes_30_11, nome 'financeiro_vendas antes 16/12').
+-- Mudanças (resultado idêntico, conferido linha a linha em 2026 inteiro: 467/467):
+--  * custo por item via LEFT JOIN LATERAL em lucro_custos (antes chamava lucro_custo_em duas vezes por item);
+--  * ped0 só com as colunas usadas (sem carregar o jsonb dados inteiro) + pk e real_ok calculados uma vez;
+--  * valor por pedido pré-agregado (vit) e pacotes do período por join (pks) em vez de IN/subconsulta por linha.
