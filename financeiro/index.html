@@ -361,6 +361,12 @@ body{background:var(--bg);color:var(--ink);font-size:14px}
 .nv .rs-lr.mais{color:var(--mut)}.nv .rs-lr.mais b{font-weight:500}
 .nv .t-visao2 .rs-dash{gap:12px}.nv .t-visao2 .card{padding:20px;gap:12px}
 @media(max-width:1100px){.nv .rs-kps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nv .rs-kp{padding:10px 14px;gap:10px}.nv .rs-kp .ki{width:32px;height:32px}.nv .rs-kp small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nv .rs-kp b{font-size:16px}
+.nv .rs-fl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.nv .rs-ped{font-size:13px;color:#9A9A9A}
+.nv .rs-b .o b{display:none}
+.nv .t-visao2 .ch h2,.nv .t-visao2 .ch .t{white-space:nowrap}
+.nv .rs-at{padding:8px 12px;gap:10px}.nv .rs-at .ai{width:30px;height:30px}.nv .rs-at .at b{font-size:13px;white-space:nowrap}.nv .rs-at .at small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nv .rs-at .av{font-size:13px}.nv .rs-ats{gap:6px}
+.nv .rs-lr{padding:6px 12px}
 .nv .rs-col{display:flex;flex-direction:column;gap:16px}.nv .rs-col>.card{flex:1}
 @media(max-width:700px){.nv .rs-rkr{grid-template-columns:minmax(0,1fr) auto}.nv .rs-rkr .bt,.nv .rs-rkr .l{display:none}}
 .nv .top.sec2{margin-top:24px;padding-top:24px;border-top:1px solid var(--line,rgba(127,127,127,.18))}.nv .top.sec2 h1{font-size:22px}
@@ -1435,8 +1441,8 @@ function atualDia(j,n){return ehAtual()&&j===n-1}
 function rsBolhas(ks,mkF,fat){
   // bolhas por marketplace (área proporcional); a maior leva o destaque
   var mx=Math.max.apply(null,ks.map(function(k){return mkF[k]})),top=ks.slice().sort(function(p,q){return mkF[q]-mkF[p]})[0];
-  return '<div class="rs-bol">'+ks.map(function(k){var d=Math.max(56,Math.round(Math.sqrt(mkF[k]/mx)*112));
-    return '<div class="rs-b'+(k===top?' on':'')+'"><span class="o" style="width:'+d+'px;height:'+d+'px">'+mpi(k,Math.min(30,Math.round(d*.34)))+'<b>'+pc1(fat?mkF[k]/fat*100:0)+'</b></span><span class="t">R$ '+mil(mkF[k])+'</span><small>'+MKN[k]+'</small></div>'}).join('')+'</div>';
+  return '<div class="rs-bol">'+ks.map(function(k){var d=Math.max(44,Math.round(Math.sqrt(mkF[k]/mx)*84));
+    return '<div class="rs-b'+(k===top?' on':'')+'"><span class="o" style="width:'+d+'px;height:'+d+'px">'+mpi(k,Math.min(30,Math.round(d*.4)))+'</span><span class="t">'+pc1(fat?mkF[k]/fat*100:0)+'</span><small>R$ '+mil(mkF[k])+'</small></div>'}).join('')+'</div>';
 }
 function rsCaps(a,ult){
   // barras em cápsula: vendido por dia; a barra em foco (hoje ou melhor dia) em destaque, com dica em pílula
@@ -1464,16 +1470,16 @@ function telaPainel2(){
   var e7=mlOk?sum(d7,function(k){return totalDia(k).t}):0,arec=sum(T,function(l){return l.a_receber||0});
   var DV=sum(T,function(l){return l.disputa?l.disputa.valor:0}),dq=sum(T,function(l){return l.disputa?l.disputa.qtd:0});
   // faixa de indicadores
-  var kp=function(go,ic2,r,v,sub){return '<button type="button" class="rs-kp"'+(go?' data-go="'+go+'"':'')+'><span class="ki">'+nic(ic2,18)+'</span><span class="kt"><small>'+r+'</small><b>'+v+'</b></span><span class="ks">'+sub+'</span></button>'};
+  var kp=function(go,ic2,r,v,sub){return '<button type="button" class="rs-kp"'+(go?' data-go="'+go+'"':'')+'><span class="ki">'+nic(ic2,18)+'</span><span class="kt"><small>'+r+'</small><b>'+v+'</b></span></button>'};
   h+='<div class="grid rs-dash">';
   h+='<div class="s12 rs-kps">'+
     kp('','clock','Entra em 7 dias',mlOk?'R$ '+r0(e7):'—','até '+ddmm(d7[6]))+
     kp('','cal','A receber',mlOk?'R$ '+r0(arec):'—','liberações futuras')+
     kp('','repeat','Devoluções em '+nm,'R$ '+r0(est),pc1(fat?est/fat*100:0)+' do vendido')+
-    '<div class="rs-kp" style="cursor:default"><span class="ki">'+nic('box',18)+'</span><span class="kt"><small>Estoque no galpão</small><b>'+(S.gal?'R$ '+r0(S.gal.valor+S.gal.pares*S.lpar):'—')+'</b></span><span class="ks">custo + lucro previsto</span></div></div>';
+    '<div class="rs-kp" style="cursor:default"><span class="ki">'+nic('galpao',18)+'</span><span class="kt"><small>Estoque no galpão</small><b>'+(S.gal?'R$ '+r0(S.gal.valor+S.gal.pares*S.lpar):'—')+'</b></span></div></div>';
   // linha 1: 3 quadros
-  h+='<section class="card palco s4 rs-p">'+chead('chart','Vendi em '+nm,'<span class="rs-leg" style="margin:0"><span>'+n0(c.ped)+' pedidos</span></span>')+
-    '<div class="rs-hv"><div class="val" style="font-size:clamp(34px,3vw,44px)">'+UNR+bg2(fat)+'</div></div><span class="rs-chip">lucro R$ '+r0(t.luc)+' · '+pc1(fat?t.luc/fat*100:0)+'</span>'+
+  h+='<section class="card palco s4 rs-p">'+chead('chart','Vendi em '+nm)+
+    '<div class="rs-hv"><div class="val" style="font-size:clamp(34px,3vw,44px)">'+UNR+bg2(fat)+'</div></div><div class="rs-fl"><span class="rs-chip">lucro R$ '+r0(t.luc)+' · '+pc1(fat?t.luc/fat*100:0)+'</span><span class="rs-ped">'+n0(c.ped)+' pedidos</span></div>'+
     (ks.length?rsBolhas(ks,mkF,fat):'')+'</section>';
   if(x){
     var gp=Math.max(0,x.res),tt=(x.f+x.d+gp)||1;
