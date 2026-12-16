@@ -191,7 +191,7 @@ button.kpi:hover{background:var(--hover)}
 .mc-x{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--ink2);display:grid;place-items:center;flex:none;border:0;cursor:pointer}.mc-x:hover{background:var(--ativo)}
 .mc-box{background:var(--soft);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .mc-k{font-size:13px;font-weight:500;color:var(--mut)}
-.mc-val{font-size:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.mc-val span{font-size:13px;font-weight:400;letter-spacing:0;color:var(--mut)}
+.mc-val{font-size:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.mc-val b{font-weight:inherit;white-space:nowrap}.mc-val>span{font-size:13px;font-weight:400;letter-spacing:0;color:var(--mut)}
 .mc-box .fld input{background:var(--card)}
 .mc-main{width:100%;justify-content:center}
 .mc-pg{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500}.mc-ok{width:28px;height:28px;border-radius:50%;background:var(--pago-bg,rgba(92,208,138,.15));color:var(--f-pos);display:grid;place-items:center}
@@ -1595,7 +1595,7 @@ function modalConta(id){
   var p=pagaDe(c),v=vencIso(c),hj=hojeSP(),late=!p&&v<hj,hoje=!p&&v===hj;
   var st=p?pill('pago','check','Paga em '+ddmm(p.pago_em)):late?pill('sai','alert','Atrasada'):hoje?pill('disp','clock','Vence hoje'):pill('neu','clock','Vence em '+ddmm(v));
   var valor=p?+p.valor_pago:+c.valor;
-  var corpo='<div class="mc-box"><div class="mc-val">'+brlh(valor)+'<span>'+(p?'valor pago':(c.variavel?'previsto · varia todo mês':'previsto'))+'</span></div></div>';
+  var corpo='<div class="mc-box"><div class="mc-val"><b>'+brlh(valor)+'</b><span>'+(p?'valor pago':(c.variavel?'previsto · varia todo mês':'previsto'))+'</span></div></div>';
   var pagar=async function(m){var val=parseBR(mv(m,'v')),dt=mv(m,'d');if(!(val>0)||!dt){toast('Informe valor e data.');return false}
     var de=await SB.from('financeiro_despesas').insert({data:dt,descricao:c.nome,valor:val,categoria:c.categoria,origem:'manual',conta_fixa_id:c.id,mes_conta:S.ym+'-01'}).select('id').single();if(de.error)throw de.error;
     var pg=await SB.from('financeiro_contas_pagas').insert({conta_id:c.id,mes:S.ym+'-01',despesa_id:de.data.id,valor_pago:val,pago_em:dt});if(pg.error){await SB.from('financeiro_despesas').delete().eq('id',de.data.id);throw pg.error}
