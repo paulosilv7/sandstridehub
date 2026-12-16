@@ -111,6 +111,14 @@ async function desconhecida(c: any) {
   await enviar((await equipe()).map((u) => u.usuario_id), { titulo: `⚠️ Mensagem não reconhecida: ${g?.fornecedor ?? "fornecedor"}`, corpo: (txt.length > 140 ? txt.slice(0, 137) + "…" : txt) + " · confira se é pedido", url: SITE + "/fornecedores/", tag: "desc-" + id }, "desconhecida");
 }
 
+// Leitor do WhatsApp (WAHA no PC) sem mandar nada: avisa para ligar o PC antes que os pedidos do dia se percam no fechamento.
+async function leitor(c: any) {
+  const chave = "leitor:" + hojeBR() + ":" + String(c.janela ?? "");
+  if ((await supabase.from("push_enviados").insert({ chave })).error) return; // já avisado nesta janela
+  const ult = c.ultimo ? new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(c.ultimo)) : "nunca";
+  await enviar((await equipe()).map((u) => u.usuario_id), { titulo: "📵 Leitor do WhatsApp parado", corpo: `Nada dos grupos de fornecedores desde ${ult}. Ligue o PC do WAHA (Docker) para os pedidos entrarem.`, url: SITE + "/fornecedores/", tag: "leitor-" + hojeBR() }, "desconhecida");
+}
+
 async function meta(c: any) {
   const { data: m } = await supabase.from("central_metas").select("id, titulo, unidade, alvo, atual, mes, sentido").eq("id", c.meta_id).maybeSingle();
   if (!m) return;
@@ -164,6 +172,7 @@ Deno.serve(async (req) => {
       if (c.tipo === "tarefa") await tarefa(c);
       else if (c.tipo === "pendente") await pendente(c);
       else if (c.tipo === "desconhecida") await desconhecida(c);
+      else if (c.tipo === "leitor") await leitor(c);
       else if (c.tipo === "meta") await meta(c);
       else if (c.tipo === "meta_lucro") await metaLucro();
       else if (c.tipo === "resumo") await resumo();
