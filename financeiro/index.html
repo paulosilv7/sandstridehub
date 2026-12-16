@@ -317,6 +317,28 @@ body{background:var(--bg);color:var(--ink);font-size:14px}
 @media(max-width:700px){.nv .ds-lista{max-height:none}}
 .nv button.rs-c,.nv button.rs-go{text-align:left;cursor:pointer;border:0;font:inherit;color:inherit}.nv button.rs-go{background:var(--card)}.nv button.rs-go:hover{background:var(--hover)}.nv button.rs-c.dst:hover{filter:brightness(1.1)}
 .nv .rs-big .val.palco{font-size:clamp(40px,3.5vw,56px)}
+.nv .rs-hv{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.nv .rs-hv .rs-chip{background:color-mix(in srgb,var(--f-pos) 16%,transparent);color:var(--f-pos)}
+.nv .rs-dash .rl-lw.big{height:200px}
+.nv .rs-dwrap{display:grid;place-items:center;padding:4px 0}
+.nv .rs-dn{position:relative}.nv .rs-dn svg{width:100%;height:100%;display:block;transform:none}.nv .rs-dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.nv .rs-dc b{font-size:22px;font-weight:600;letter-spacing:-.02em}.nv .rs-dc span{font-size:12px;color:var(--mut)}.nv .palco .rs-dc span{color:#9A9A9A}
+.nv .rs-lg3{display:flex;flex-direction:column;gap:10px;font-size:13px}.nv .rs-lg3>div{display:flex;align-items:center;gap:10px}.nv .rs-lg3 i{width:8px;height:8px;border-radius:50%;flex:none}
+.nv .rs-lg3 span{flex:1;color:var(--ink2)}.nv .palco .rs-lg3 span{color:#D4D4D4}.nv .rs-lg3 b{font-weight:600;font-variant-numeric:tabular-nums}.nv .rs-lg3 .sep{padding-top:10px;border-top:1px solid var(--line)}
+.nv .rs-bar2{height:12px;background:var(--soft)}
+.nv .rs-dias7{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}.nv .rs-dias7 .on{color:var(--ink);font-weight:600}
+.nv .rs-ats{display:flex;flex-direction:column;gap:8px}
+.nv .rs-at{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--soft);border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}.nv .rs-at:hover{background:var(--hover)}
+.nv .rs-at .ai{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--card);color:var(--mut)}
+.nv .rs-at.neg .ai{background:var(--n-neg-bg);color:var(--n-neg)}.nv .rs-at.att .ai{background:var(--n-att-bg);color:var(--n-att)}
+.nv .rs-at .at{flex:1;min-width:0;display:flex;flex-direction:column}.nv .rs-at .at b{font-size:14px;font-weight:600}.nv .rs-at .at small{font-size:12px;color:var(--mut)}
+.nv .rs-at .av{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.nv .rs-at.neg .av{color:var(--n-neg)}.nv .rs-at.att .av{color:var(--n-att)}.nv .rs-at.ok .av{color:var(--mut);font-weight:400}
+.nv .rs-rk{display:flex;flex-direction:column;gap:6px}
+.nv .rs-rkr{display:grid;grid-template-columns:minmax(150px,210px) minmax(0,1fr) 96px 90px;align-items:center;gap:16px;padding:8px 4px;font-size:13px}
+.nv .rs-rkr .n{display:flex;align-items:center;gap:10px;min-width:0}.nv .rs-rkr .n span{display:flex;flex-direction:column;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nv .rs-rkr small{font-size:12px;font-weight:400;color:var(--mut)}
+.nv .rs-rkr .bt{position:relative;height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.nv .rs-rkr .bt b{position:absolute;inset:0 auto 0 0;background:var(--destaque);border-radius:99px}.nv .rs-rkr .bt i{position:absolute;left:0;top:3px;bottom:3px;background:var(--f-pos);border-radius:99px;z-index:1}
+.nv .rs-rkr .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.nv .rs-rkr .l{text-align:right;color:var(--n-pos);font-variant-numeric:tabular-nums}
+.nv .rs-col{display:flex;flex-direction:column;gap:16px}.nv .rs-col>.card{flex:1}
+@media(max-width:700px){.nv .rs-rkr{grid-template-columns:minmax(0,1fr) auto}.nv .rs-rkr .bt,.nv .rs-rkr .l{display:none}}
 .nv .top.sec2{margin-top:24px;padding-top:24px;border-top:1px solid var(--line,rgba(127,127,127,.18))}.nv .top.sec2 h1{font-size:22px}
 .nv .btnw.atu{height:40px}.nv .btnw.atu[disabled]{opacity:.6;cursor:progress}.nv .btnw.atu[disabled] svg{animation:atu-gira 1s linear infinite}
 @keyframes atu-gira{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.nv .btnw.atu[disabled] svg{animation:none}}
@@ -845,7 +867,7 @@ function fixPins(){
     if(dx)el.style.transform=el.classList.contains('mini')?'translateX(calc(-50% + '+dx+'px))':'translateX('+dx+'px)';
   })});
 }
-function calSec(){
+function calSec(w){
   var M=meses(),mi=Math.min(S.mes,M.length-1),ym=M[mi],y=+ym.slice(0,4),m=+ym.slice(5,7),dias=new Date(y,m,0).getDate(),hj=hojeSP(),H=200,max=1,d,tot=0;
   function iso(d){return ym+'-'+String(d).padStart(2,'0')}
   for(d=1;d<=dias;d++){var t=totalDia(iso(d)).t;max=Math.max(max,t);tot+=t}
@@ -858,7 +880,7 @@ function calSec(){
     b+='<div class="col'+(on?' sel':'')+'" data-l="'+ddmm(k)+'" data-v="R$ '+r0(v)+'" data-c="'+(v?(k>=hj?'pe':'ci'):'vz')+'" title="'+esc(brk)+'"><div class="b '+c+'" style="height:'+hh.toFixed(1)+'px;max-width:30px"></div><span class="tip" style="bottom:'+(hh+14).toFixed(1)+'px">R$ '+r0(v)+'</span>'+mini+'</div>';
     lb+='<span class="'+(on?'on':'')+'" style="font-size:12px">'+d+'</span>';
   }
-  return '<section class="card s12">'+chead('cal','Quando o dinheiro cai',nav,'')+'<div class="hd"><div class="val">R$ '+r0(tot)+'<span class="un">em '+MESES[m-1].toLowerCase()+'</span></div><div class="leg"><span><i style="background:var(--destaque)"></i>Hoje</span><span><i style="background:var(--cinza)"></i>Já liberado</span><span><i style="background:repeating-linear-gradient(135deg,var(--f-rec) 0 2px,transparent 2px 4px)"></i>A liberar</span></div></div>'+b+'</div><div class="ml" style="gap:6px">'+lb+'</div></section>';
+  return '<section class="card '+(w||'s12')+'">'+chead('cal','Quando o dinheiro cai',nav,'')+'<div class="hd"><div class="val">R$ '+r0(tot)+'<span class="un">em '+MESES[m-1].toLowerCase()+'</span></div><div class="leg"><span><i style="background:var(--destaque)"></i>Hoje</span><span><i style="background:var(--cinza)"></i>Já liberado</span><span><i style="background:repeating-linear-gradient(135deg,var(--f-rec) 0 2px,transparent 2px 4px)"></i>A liberar</span></div></div>'+b+'</div><div class="ml" style="gap:6px">'+lb+'</div></section>';
 }
 function tabSec(){
   var L=todas(),F=S.lf||'all',rows=[];
@@ -1357,69 +1379,84 @@ function telaDespesas2(){
   return h+'</div>';
 }
 
-// ---------- Visão geral (rascunho: #visao2) ----------
-function tabLojas2(){
-  var F=S.lf||'all',a=agreg(),M={};
-  a.lojas.forEach(function(l){var k=mkcod(l.mkt)+'|'+l.nome;M[k]={mk:mkcod(l.mkt),nome:l.nome,fat:l.fat,ped:l.ped,luc:l.luc,pago:0,arec:null,disp:0,n:0,erro:0}});
-  todas().forEach(function(l){var k=l.mk+'|'+l.nome,o=M[k]=M[k]||{mk:l.mk,nome:l.nome,fat:0,ped:0,luc:0,pago:0,arec:null,disp:0,n:0,erro:0};
-    if(l.erro){o.erro=1;return}o.pago=l.pago_7d||0;o.arec=l.a_receber==null?null:l.a_receber;o.disp=l.disputa?l.disputa.valor:0;o.n=l.disputa?l.disputa.qtd:0});
-  var ord={ml:0,sp:1,tt:2},rows=Object.keys(M).map(function(k){return M[k]}).filter(function(r){return F==='all'||r.mk===F}).sort(function(x,y){return ord[x.mk]-ord[y.mk]||y.fat-x.fat});
-  var tabs='<div class="tabs" id="lojaTabs">'+[['all','Todas'],['ml','Mercado Livre'],['sp','Shopee'],['tt','TikTok Shop']].map(function(t){return '<button type="button" class="tab" data-lf="'+t[0]+'" aria-pressed="'+(F===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
-  var tot={fat:0,ped:0,luc:0,pago:0,arec:0,disp:0};rows.forEach(function(r){tot.fat+=r.fat;tot.ped+=r.ped;tot.luc+=r.luc;tot.pago+=r.pago;tot.arec+=r.arec||0;tot.disp+=r.disp});
-  var h='<section class="card s12">'+chead('store','Lojas',tabs,'')+'<div class="scroll"><div class="tb"><div class="th"><span class="cA">Loja</span><span class="cN">Vendi no mês</span><span class="cN">Pedidos</span><span class="cN">Lucro</span><span class="cN">Pago em 7 dias</span><span class="cN">A receber</span><span class="cN">Em disputa</span></div>';
-  rows.forEach(function(r){
-    h+='<div class="tr"><div class="cA">'+mpi(r.mk,32)+'<span>'+esc(r.nome)+'<span class="mut" style="display:block;font-size:13px;font-weight:400">'+MKN[r.mk]+'</span></span></div>'+
-      '<div class="cN">'+(r.fat?'R$ '+r0(r.fat):'—')+'</div><div class="cN">'+(r.ped?n0(r.ped):'—')+'</div><div class="cN" style="color:var(--n-pos)">'+(r.luc?'R$ '+r0(r.luc):'—')+'</div>'+
-      (r.erro?'<div class="cN" style="flex:3 1 300px;text-align:left"><span class="tag dis">'+nic('alert',12)+'Conexão precisa ser refeita</span></div>':'<div class="cN">R$ '+r0(r.pago)+'</div><div class="cN">'+(r.arec==null?'<span class="mut">sem leitura</span>':'R$ '+r0(r.arec))+'</div><div class="cN">'+(r.n?'R$ '+r0(r.disp):'—')+'</div>')+'</div>'});
-  h+='<div class="tr tot"><span class="cA" style="font-weight:600">Total</span><span class="cN">R$ '+r0(tot.fat)+'</span><span class="cN">'+n0(tot.ped)+'</span><span class="cN" style="color:var(--n-pos)">R$ '+r0(tot.luc)+'</span><span class="cN">R$ '+r0(tot.pago)+'</span><span class="cN">R$ '+r0(tot.arec)+'</span><span class="cN">R$ '+r0(tot.disp)+'</span></div>';
-  return h+'</div></div></section>';
+// ---------- Visão geral (rascunho: #visao2) — dashboard ----------
+function rsSmooth(xy){
+  var d='M'+xy[0][0].toFixed(1)+' '+xy[0][1].toFixed(1);
+  for(var i=0;i<xy.length-1;i++){var p0=xy[i-1]||xy[i],p1=xy[i],p2=xy[i+1],p3=xy[i+2]||p2;
+    d+=' C'+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+' '+(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+' '+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+' '+(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+' '+p2[0].toFixed(1)+' '+p2[1].toFixed(1)}
+  return d;
 }
+// rosca: parts [[valor,cor]]; centro em HTML
+function rsDonut(parts,centro,sz){
+  var tot=sum(parts,function(p){return p[0]})||1,off=25,sv='';
+  parts.forEach(function(p){var pc=p[0]/tot*100;if(pc<=0)return;var seg=Math.max(pc-(parts.length>1?1.2:0),.1);sv+='<circle cx="21" cy="21" r="15.9155" fill="none" stroke="'+p[1]+'" stroke-width="4.6" stroke-dasharray="'+seg.toFixed(2)+' '+(100-seg).toFixed(2)+'" stroke-dashoffset="'+off.toFixed(2)+'"/>';off-=pc});
+  return '<div class="rs-dn" style="width:'+(sz||176)+'px;height:'+(sz||176)+'px"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--soft)" stroke-width="4.6"/>'+sv+'</svg><div class="rs-dc">'+centro+'</div></div>';
+}
+function rsDias(a,ult){
+  var W=1000,H=200,vals=[],i,k,n=ult;
+  for(i=1;i<=n;i++){k=S.ym+'-'+String(i).padStart(2,'0');vals.push(a.dias[k]||0)}
+  var mx=Math.max.apply(null,vals.concat([1])),Y=function(v){return 14+(1-v/mx)*(H-28)},X=function(j){return n>1?j*W/(n-1):W/2};
+  if(vals.reduce(function(s,v){return s+v},0)<=0||n<2)return '<p class="sub">Sem vendas confirmadas neste mês ainda.</p>';
+  var xy=vals.map(function(v,j){return [X(j),Y(v)]}),d=rsSmooth(xy),avg=vals.reduce(function(s,v){return s+v},0)/n,pk=vals.indexOf(mx);
+  var hits=vals.map(function(v,j){return '<button type="button" class="rl-hit" tabindex="-1" style="left:'+(j/(n-1)*100).toFixed(2)+'%" aria-label="dia '+(j+1)+': R$ '+r0(v)+'"><i class="rl-pt'+(atualDia(j,n)?' prog':'')+'" style="top:'+(Y(v)/H*100).toFixed(2)+'%"></i><span class="rl-tip">'+String(j+1).padStart(2,'0')+'/'+S.ym.slice(5)+' <b>R$ '+r0(v)+'</b></span></button>'}).join('');
+  var lab=[];for(i=1;i<=n;i++)if(i===1||i%5===0||i===n)lab.push(i);
+  return '<div class="rl-lw big"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gdias" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--f-rec)" stop-opacity=".30"/><stop offset="1" stop-color="var(--f-rec)" stop-opacity="0"/></linearGradient></defs>'+
+    '<line x1="0" x2="'+W+'" y1="'+Y(avg).toFixed(1)+'" y2="'+Y(avg).toFixed(1)+'" stroke="currentColor" stroke-opacity=".22" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>'+
+    '<path d="'+d+' L'+W+' '+H+' L0 '+H+' Z" fill="url(#gdias)"/><path d="'+d+'" fill="none" stroke="var(--f-rec)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'+
+    '<span class="rs-melhor" style="left:'+(pk/(n-1)*100).toFixed(2)+'%;top:'+(Y(mx)/H*100).toFixed(2)+'%">melhor dia · '+(pk+1)+' · R$ '+mil(mx)+'</span>'+hits+'</div>'+
+    '<div class="rs-eixo">'+lab.map(function(q){return '<span style="left:'+((q-1)/(n-1)*100).toFixed(2)+'%">'+q+'</span>'}).join('')+'</div>'+
+    '<div class="rs-leg" style="margin-top:4px"><span><i style="background:var(--f-rec)"></i>Vendido por dia</span><span><i style="background:none;border-top:1.5px dashed var(--mut);height:0;width:14px;border-radius:0"></i>Média R$ '+mil(avg)+' por dia</span></div>';
+}
+function atualDia(j,n){return ehAtual()&&j===n-1}
 function telaPainel2(){
   if(S.vcarregando&&!S.v)return carregando('Visão geral');
   var h=head('Visão geral',mesSel());
   if(S.verro)return h+'<section class="card ldg"><span class="ico">'+nic('alert',20)+'</span><p class="sub">Não consegui ler as vendas agora. Use o botão de atualizar.</p></section>';
   var mlOk=!S.erro&&S.d,T=okT(),hj=hojeSP(),c=calc(),a=agreg(),t=a.t,est=totEst(),nm=mesNome(S.ym).toLowerCase(),atual=ehAtual();
-  var C=S.contas.filter(function(x){return x.ativa}),lim=addDias(hj,7);
+  var C=S.contas.filter(function(x){return x.ativa}),lim=addDias(hj,7),np=npend();
   var atras=C.filter(function(x){return !pagaDe(x)&&vencIso(x)<hj}),prox=C.filter(function(x){var v=vencIso(x);return !pagaDe(x)&&v>=hj&&v<=lim});
   var vS=function(L){return sum(L,function(x){return +x.valor})};
   var carr=S.carregando?ESPERA('Lendo os valores no Mercado Livre…'):'Não consegui ler o Mercado Livre agora.';
-  h+='<div class="rs-wrap">';
-  // ---- 1. O mês
-  h+=rsPasso(1,'Como está '+nm,atual?'até '+ddmm(hj):'mês fechado',true);
-  var fat=c.fat||0,custos=t.cmv||0,taxas=(c.tax||0)+(c.fr||0),luc=t.luc||0,resto=Math.max(0,fat-custos-taxas-est-luc);
-  var pc=function(v){return fat?v/fat*100:0};
-  h+='<section class="card palco rs-stage"><div class="rs-big"><span class="rs-k">Vendi no mês</span><div class="val palco">'+UNR+bg2(fat)+'</div>'+
-    '<span class="rs-chip" style="background:rgba(255,255,255,.08);color:#D4D4D4">'+n0(c.ped)+' pedidos · ticket R$ '+r0(c.ped?fat/c.ped:0)+'</span>'+
-    '<span class="rs-k rs-marg">'+(c.pend?c.pend+(c.pend===1?' pedido sem custo cadastrado':' pedidos sem custo cadastrado'):'Todos os pedidos com custo cadastrado')+'</span></div>'+
-    '<div class="rs-path"><span class="rs-k">O que ficou de cada venda</span><div class="rs-cards">'+
-    '<div class="rs-c"><span>Lucro das vendas</span><b class="pos">R$ '+r0(luc)+'</b></div>'+
-    '<div class="rs-c"><span>Devoluções</span><b class="neg">R$ '+r0(est)+'</b></div>'+
-    '<div class="rs-c"><span>Custo dos produtos</span><b>R$ '+r0(custos)+'</b></div>'+
-    '<button type="button" class="rs-c dst" data-go="historico" aria-label="Abrir Resultados"><span>Sobrou no mês</span><b>'+(c.res<0?'−':'')+'R$ '+r0(Math.abs(c.res))+'</b></button></div>'+
-    '<div><div class="rs-bar"><b style="width:'+pc(taxas).toFixed(1)+'%;background:#F0605A;opacity:.55"></b><b style="width:'+pc(est).toFixed(1)+'%;background:#F0605A"></b><b style="width:'+pc(custos).toFixed(1)+'%;background:#6B6B6B"></b><b style="width:'+pc(luc).toFixed(1)+'%;background:#5CD08A"></b>'+(resto>0?'<b style="flex:1;background:repeating-linear-gradient(135deg,#6B6B6B 0 2px,transparent 2px 6px)"></b>':'')+'</div>'+
-    '<div class="rs-leg"><span><i style="background:#F0605A;opacity:.55"></i>Taxas e frete '+pc1(pc(taxas))+'</span><span><i style="background:#F0605A"></i>Devoluções '+pc1(pc(est))+'</span><span><i style="background:#6B6B6B"></i>Produtos '+pc1(pc(custos))+'</span><span><i style="background:#5CD08A"></i>Lucro '+pc1(pc(luc))+'</span><span class="r">de cada R$ 100 vendidos</span></div></div></div></section>';
-  // ---- 2. O dinheiro
-  h+=rsPasso(2,'O dinheiro a cair',mlOk?'lido dos marketplaces':'sem leitura agora');
+  var y=+S.ym.slice(0,4),m=+S.ym.slice(5,7),nd=new Date(y,m,0).getDate(),ult=atual?Math.min(nd,+hj.slice(8)):nd,fat=c.fat||0;
+  var L=S.hist?listaRes():[],x=L.filter(function(q){return q.ym===S.ym})[0];
+  h+='<div class="grid rs-dash">';
+  // 1) vendas do mês (gráfico por dia) + sobrou no mês (rosca)
+  h+='<section class="card s8">'+chead('chart','Vendi em '+nm,'<span class="rs-leg" style="margin:0"><span>'+n0(c.ped)+' pedidos</span><span>ticket R$ '+r0(c.ped?fat/c.ped:0)+'</span></span>')+
+    '<div class="rs-hv"><div class="val" style="font-size:40px">'+UNR+bg2(fat)+'</div><span class="rs-chip">lucro R$ '+r0(t.luc)+' · '+pc1(fat?t.luc/fat*100:0)+'</span></div>'+rsDias(a,ult)+'</section>';
+  if(x){
+    var base=x.rec||1,fp=x.f,dp=x.d,gp=Math.max(0,x.res);
+    h+='<section class="card palco s4">'+chead('wallet','Sobrou no mês','','historico')+
+      '<div class="rs-dwrap">'+rsDonut([[fp,'#F0605A'],[dp,'rgba(240,96,90,.5)'],[gp,'#5CD08A']],'<b>'+pc1(x.rec?x.res/x.rec*100:0)+'</b><span>de margem</span>',168)+'</div>'+
+      '<div><div class="val" style="font-size:32px">'+UNR+(x.res<0?'−':'')+bg2(Math.abs(x.res))+'</div><div class="lab" style="margin-top:4px">'+(x.res>=0?'sobrou':'faltou')+' do que entrou na conta</div></div>'+
+      '<div class="rs-lg3"><div><i style="background:#5CD08A"></i><span>Entrou</span><b>R$ '+r0(x.rec)+'</b></div><div><i style="background:#F0605A"></i><span>Fornecedores</span><b>R$ '+r0(x.f)+'</b></div><div><i style="background:rgba(240,96,90,.5)"></i><span>Despesas</span><b>R$ '+r0(x.d)+'</b></div></div></section>';
+  }
+  // 2) marketplaces, entra em 7 dias, a receber
+  var mkF={ml:0,sp:0,tt:0};a.lojas.forEach(function(l){mkF[mkcod(l.mkt)]+=l.fat});
+  var ks=['ml','sp','tt'].filter(function(k){return mkF[k]>0});
   var d7=[],i;for(i=0;i<7;i++)d7.push(addDias(hj,i));
-  var v7=d7.map(function(k){return mlOk?totalDia(k).t:0}),arec=sum(T,function(l){return l.a_receber||0}),pg7=sum(T,function(l){return l.pago_7d||0});
-  h+='<div class="grid">'+
-    '<section class="card met s4">'+chead('wallet','Pago nos últimos 7 dias')+(mlOk?'<div><div class="val">'+UNR+bg2(pg7)+'</div><div class="lab" style="margin-top:4px">já na conta</div></div>':'<p class="sub">'+carr+'</p>')+'</section>'+
-    '<section class="card met s4">'+chead('clock','Entra em 7 dias')+(mlOk?'<div><div class="val">'+UNR+bg2(sum(v7,function(v){return v}))+'</div><div class="lab" style="margin-top:4px">liberações até '+ddmm(d7[6])+'</div></div>':'<p class="sub">'+carr+'</p>')+'</section>'+
-    '<section class="card met s4">'+chead('cal','A receber')+(mlOk?'<div><div class="val">'+UNR+bg2(arec)+'</div><div class="lab" style="margin-top:4px">todas as liberações futuras</div></div>':'<p class="sub">'+carr+'</p>')+'</section></div>';
-  if(mlOk)h+=calSec();
-  // ---- 3. Atenção
+  var v7=d7.map(function(k){return mlOk?totalDia(k).t:0}),arec=sum(T,function(l){return l.a_receber||0}),pg7=sum(T,function(l){return l.pago_7d||0}),B=byMk(function(l){return l.a_receber}),arT=B.ml+B.sp+B.tt||1;
+  h+='<section class="card s4">'+chead('store','Vendas por marketplace')+'<div class="rs-dwrap">'+rsDonut(ks.map(function(k){return [mkF[k],MKC[k]]}),'<b>R$ '+mil(fat).replace(' mil','')+' mil</b><span>vendidos</span>',150)+'</div>'+
+    '<div class="rs-lg3">'+ks.map(function(k){return '<div><i style="background:'+MKC[k]+'"></i><span>'+MKN[k]+'</span><b>'+pc1(fat?mkF[k]/fat*100:0)+'</b></div>'}).join('')+'</div></section>';
+  h+='<section class="card s4">'+chead('clock','Entra em 7 dias')+(mlOk?'<div><div class="val">'+UNR+bg2(sum(v7,function(v){return v}))+'</div><div class="lab" style="margin-top:4px">liberações até '+ddmm(d7[6])+'</div></div>'+thin(v7,72,0,'pe')+'<div class="rs-dias7">'+d7.map(function(k,j){return '<span class="'+(j===0?'on':'')+'">'+(j===0?'hoje':['dom','seg','ter','qua','qui','sex','sáb'][new Date(k+'T12:00:00').getDay()])+'</span>'}).join('')+'</div>':'<p class="sub">'+carr+'</p>')+'</section>';
+  h+='<section class="card s4">'+chead('cal','A receber')+(mlOk?'<div><div class="val">'+UNR+bg2(arec)+'</div><div class="lab" style="margin-top:4px">todas as liberações futuras</div></div>'+
+    '<div class="rs-bar rs-bar2">'+['ml','sp','tt'].filter(function(k){return B[k]>0}).map(function(k,j,r){return '<b style="'+(j===r.length-1?'flex:1':'width:'+(B[k]/arT*100).toFixed(1)+'%')+';background:'+MKC[k]+'"></b>'}).join('')+'</div>'+
+    '<div class="rs-lg3">'+['ml','sp','tt'].filter(function(k){return B[k]>0}).map(function(k){return '<div><i style="background:'+MKC[k]+'"></i><span>'+MKN[k]+'</span><b>R$ '+mil(B[k])+'</b></div>'}).join('')+'<div class="sep"><span>Já pago em 7 dias</span><b>R$ '+r0(pg7)+'</b></div></div>':'<p class="sub">'+carr+'</p>')+'</section>';
+  // 3) calendário + atenção
+  if(mlOk)h+=calSec('s8');
   var DV=sum(T,function(l){return l.disputa?l.disputa.valor:0}),dq=sum(T,function(l){return l.disputa?l.disputa.qtd:0});
-  h+=rsPasso(3,'O que precisa de atenção','hoje, '+ddmm(hj));
-  h+='<div class="grid">'+
-    '<button type="button" class="card met s4 rs-go" data-go="despesas">'+chead('alert','Contas atrasadas')+'<div><div class="val" '+(atras.length?'style="color:var(--n-neg)"':'')+'>'+(atras.length?UNR+bg2(vS(atras)):'Nenhuma')+'</div><div class="lab" style="margin-top:4px">'+(atras.length?atras.length+(atras.length===1?' conta venceu':' contas venceram')+' e não foram pagas':'tudo em dia')+'</div></div></button>'+
-    '<button type="button" class="card met s4 rs-go" data-go="despesas">'+chead('clock','Contas a vencer em 7 dias')+'<div><div class="val" '+(prox.length?'style="color:var(--n-att)"':'')+'>'+(prox.length?UNR+bg2(vS(prox)):'Nenhuma')+'</div><div class="lab" style="margin-top:4px">'+(prox.length?prox.length+(prox.length===1?' conta':' contas')+' até '+ddmm(lim):'nada vence nos próximos 7 dias')+'</div></div></button>'+
-    '<section class="card met s4">'+chead('file','Em disputa')+(mlOk?'<div><div class="val">'+UNR+bg2(DV)+'</div><div class="lab" style="margin-top:4px">'+n0(dq)+' casos retidos pelos marketplaces</div></div>':'<p class="sub">'+carr+'</p>')+'</section></div>';
-  // ---- 4. Lojas
-  h+=rsPasso(4,'Como está cada loja',nm);
-  h+=tabLojas2();
-  // ---- 5. Estoque
-  h+=rsPasso(5,'Estoque no galpão','');
-  h+=cardEstoque();
+  var at=function(go,ic2,tom,rot,sub,val){return '<button type="button" class="rs-at '+tom+'"'+(go?' data-go="'+go+'"':'')+'><span class="ai">'+nic(ic2,18)+'</span><span class="at"><b>'+rot+'</b><small>'+sub+'</small></span><span class="av">'+val+'</span></button>'};
+  h+='<section class="card s4">'+chead('alert','Atenção')+'<div class="rs-ats">'+
+    at('despesas','alert',atras.length?'neg':'ok','Contas atrasadas',atras.length?atras.length+(atras.length===1?' conta':' contas'):'tudo em dia',atras.length?'R$ '+r0(vS(atras)):'—')+
+    at('despesas','clock',prox.length?'att':'ok','A vencer em 7 dias',prox.length?prox.length+(prox.length===1?' conta':' contas')+' até '+ddmm(lim):'nada vence',prox.length?'R$ '+r0(vS(prox)):'—')+
+    at('','file',dq?'att':'ok','Em disputa',mlOk?n0(dq)+' casos retidos':'sem leitura',mlOk?'R$ '+r0(DV):'—')+
+    at('despesas','receipt',np?'att':'ok','Comprovantes',np?'a confirmar':'nenhum esperando',np?String(np):'—')+'</div></section>';
+  // 4) lojas + devoluções + estoque
+  var lj=a.lojas.slice().sort(function(p,q){return q.fat-p.fat}),mxF=lj.length?lj[0].fat:1,recL={};
+  todas().forEach(function(l){recL[l.mk+'|'+l.nome]=l.a_receber});
+  h+='<section class="card s8">'+chead('store','Lojas',tagpill(mesNome(S.ym))+'<span class="rs-leg" style="margin:0 0 0 auto"><span><i style="background:var(--destaque)"></i>Vendido</span><span><i style="background:var(--f-pos)"></i>Lucro</span></span>')+
+    '<div class="rs-rk">'+lj.map(function(l,j){var k=mkcod(l.mkt);return '<div class="rs-rkr"><span class="n">'+mpi(k,28)+'<span>'+esc(l.nome)+'<small>'+MKN[k]+'</small></span></span><span class="bt"><b style="width:'+(l.fat/mxF*100).toFixed(1)+'%;'+(j===0?'':'background:var(--cinza)')+'"></b><i style="width:'+(l.fat?Math.max(l.luc,0)/mxF*100:0).toFixed(1)+'%"></i></span><span class="v">R$ '+r0(l.fat)+'</span><span class="l">R$ '+r0(l.luc)+'</span></div>'}).join('')+'</div></section>';
+  var ep=fat?est/fat*100:0;
+  h+='<div class="s4 rs-col"><section class="card">'+chead('repeat','Devoluções')+'<div><div class="val">'+UNR+r0(est)+'</div><div class="lab" style="margin-top:4px">estornos cobrados em '+nm+' · '+n0((S.est||[]).length)+' casos</div></div><div class="rs-bar rs-bar2"><b style="width:'+Math.max(ep,.8).toFixed(1)+'%;background:var(--f-neg)"></b></div><div class="lab" style="margin-top:-4px">'+pc1(ep)+' do que vendi</div></section>'+cardEstoque('')+'</div>';
   return h+'</div>';
 }
 
@@ -1609,8 +1646,8 @@ function modalLucroPar(){
     var r=await SB.from('configuracoes').upsert({chave:'estoque_lucro_par',valor:String(v)},{onConflict:'chave'});if(r.error){toast('Não consegui salvar.');return false}try{await SB.from('configuracoes').upsert({chave:'estoque_lucro_par_manual',valor:'1'},{onConflict:'chave'})}catch(e){}
     S.lpar=v;seguro();toast('Lucro por par atualizado.')}}]);
 }
-function cardEstoque(){
-  var h='<section class="card s12">'+chead('galpao','Estoque no galpão','<button type="button" class="go" data-lpar aria-label="Ajustar o lucro por par" title="Ajustar o lucro por par">'+nic('sliders',18)+'</button>','');
+function cardEstoque(w){
+  var h='<section class="card '+(w==null?'s12':w)+'">'+chead('galpao','Estoque no galpão','<button type="button" class="go" data-lpar aria-label="Ajustar o lucro por par" title="Ajustar o lucro por par">'+nic('sliders',18)+'</button>','');
   if(!S.gal)return h+'<p class="sub">'+(S.galErro?'Não consegui ler o estoque agora.':ESPERA('Lendo o estoque…'))+'</p></section>';
   var lucro=S.gal.pares*S.lpar,tot=S.gal.valor+lucro,ep=tot>0?S.gal.valor/tot*100:100;
   return h+'<div><div class="val">'+UNR+bg2(tot)+'</div><div class="lab" style="margin-top:8px">valor do estoque + lucro previsto</div></div>'+
