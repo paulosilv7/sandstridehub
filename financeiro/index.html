@@ -235,6 +235,9 @@ body{background:var(--bg);color:var(--ink);font-size:14px}
 .nv .top h1{margin:0;font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
 .nv .top .sp{flex:1}
 .nv .row-act{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.nv .top.sec2{margin-top:24px;padding-top:24px;border-top:1px solid var(--line,rgba(127,127,127,.18))}.nv .top.sec2 h1{font-size:22px}
+.nv .btnw.atu{height:40px}.nv .btnw.atu[disabled]{opacity:.6;cursor:progress}.nv .btnw.atu[disabled] svg{animation:atu-gira 1s linear infinite}
+@keyframes atu-gira{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.nv .btnw.atu[disabled] svg{animation:none}}
 .nv .mpill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 16px;border-radius:999px;background:var(--card);font-size:13px;font-weight:500;color:var(--ink)}
 .nv .mpill b{font-weight:600}
 .nv .mpill em{font-style:normal;font-size:12px;font-weight:400;color:var(--mut)}
@@ -569,7 +572,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
 window.SB = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 import { montarShell } from '../js/shell.js';
-const rotaShell = () => { const h = location.hash.slice(1); if (h === 'resultado') return 'visao'; if (h === 'contas') return 'despesas'; return ['visao','recebimentos','despesas','detalhe','historico','config'].includes(h) ? h : 'visao'; };
+const rotaShell = () => { const h = location.hash.slice(1); if (h === 'resultado') return 'visao'; if (h === 'detalhe') return 'historico'; if (h === 'contas') return 'despesas'; return ['visao','recebimentos','despesas','detalhe','historico','config'].includes(h) ? h : 'visao'; };
 const ic = {
   visao: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
   recebimentos: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
@@ -587,8 +590,6 @@ montarShell({ ativo: 'financeiro', raiz: '/', subs: [
   // Aba Vendas desativada em 16/12/2026 (pouco usada); o resumo foi para a Visão geral. Para reativar, volte esta linha e 'vendas' em TELAS/ROTAS.
   { rotulo: 'Despesas', d: ic.despesas, ao: irPara('despesas'), ativo: () => rotaShell() === 'despesas' },
   { rotulo: 'Resultados', d: ic.historico, ao: irPara('historico'), ativo: () => rotaShell() === 'historico' },
-  { rotulo: 'Detalhe do mês', d: ic.detalhe, ao: irPara('detalhe'), ativo: () => rotaShell() === 'detalhe' },
-  { rotulo: 'Atualizar dados', d: ic.atualizar, ao: () => { const b = document.querySelector('[data-atu]'); if (b) b.click(); }, ativo: () => false },
   { rotulo: 'Configurações', d: ic.config, ao: irPara('config'), ativo: () => rotaShell() === 'config' },
 ] }).catch((e) => console.error('menu lateral', e));
 window.dispatchEvent(new Event('sb-pronto'));
@@ -666,7 +667,7 @@ var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto
 var S={d:null,erro:null,carregando:true,per:'7',mes:0,nome:'',fotoUrl:'',uid:'',v:null,verro:false,vcarregando:true,ym:'',cats:[],contas:[],pagas:{},desp:[],filtro:'todas',fcat:'',fq:'',gal:null,galErro:false,lpar:5};
 var TELAS=[['visao','Visão geral','grid'],['recebimentos','Recebimentos','cardin'],['despesas','Despesas','receipt'],['historico','Resultados','trend']];
 var ROTAS={visao:1,recebimentos:1,despesas:1,detalhe:1,historico:1,config:1};
-function rota(){var h=location.hash.slice(1);if(h==='resultado')return 'visao';if(h==='contas')return 'despesas';return ROTAS[h]?h:'visao'}
+function rota(){var h=location.hash.slice(1);if(h==='resultado')return 'visao';if(h==='detalhe')return 'historico';if(h==='contas')return 'despesas';return ROTAS[h]?h:'visao'}
 function mesAtual(){return hojeSP().slice(0,7)}
 function hojeSP(){return new Date(Date.now()-3*3600e3).toISOString().slice(0,10)}
 function lojas(){return (S.d&&S.d.mercado_livre)||[]}
@@ -710,7 +711,9 @@ function pin(pc,label){return '<span class="pin" style="left:'+Math.max(2,Math.m
 function thin(vals,H,pick,cls){var mx=Math.max.apply(null,vals.concat([1]));return '<div class="thin" style="--H:'+H+'px">'+vals.map(function(v,i){return '<b class="'+(i===pick?'cap':(cls||'pe'))+'" style="height:'+Math.max(v/mx*100,8).toFixed(1)+'%"></b>'}).join('')+'</div>'}
 function dlabels(ds,pick,sz){return '<div class="ml" style="gap:4px">'+ds.map(function(d,i){return '<span class="'+(i===pick?'on':'')+'">'+d+'</span>'}).join('')+'</div>'}
 function addDias(iso,n){return new Date(Date.parse(iso+'T12:00:00Z')+n*864e5).toISOString().slice(0,10)}
-function head(t,extra){return '<header class="top"><img class="logo" alt="Sandstride" src="'+LOGO+'"><span class="hsep" aria-hidden="true"></span><h1>'+t+'</h1><span class="sp"></span>'+(extra?'<span class="row-act">'+extra+'</span>':'')+'</header>'}
+function head(t,extra){return '<header class="top"><img class="logo" alt="Sandstride" src="'+LOGO+'"><span class="hsep" aria-hidden="true"></span><h1>'+t+'</h1><span class="sp"></span><span class="row-act">'+(extra||'')+btnAtu()+'</span></header>'}
+// Botão Atualizar dados (antes era item do menu): lê de novo vendas, despesas e os marketplaces ao vivo
+function btnAtu(){return '<button type="button" class="btnw atu" data-atu'+(S.atu?' disabled aria-busy="true"':'')+' title="Lê de novo vendas, despesas e os valores dos marketplaces">'+nic('repeat',16)+(S.atu?'Atualizando…':'Atualizar dados')+'</button>'}
 function mesSel(){
   return '<span class="mpill"><button class="mb" type="button" data-mes="-1" aria-label="Mês anterior">'+nic('back',16)+'</button>'+nic('cal',18)+'<b>'+mesNome(S.ym)+' '+S.ym.slice(0,4)+'</b><em>'+(ehAtual()?'em andamento':'mês fechado')+'</em><button class="mb" type="button" data-mes="1"'+(ehAtual()?' disabled':'')+' aria-label="Próximo mês"><span style="display:inline-flex;transform:rotate(180deg)">'+nic('back',16)+'</span></button></span>'}
 function dock(){
@@ -1042,7 +1045,15 @@ function telaHistorico(){
   h+='<section class="card s12">'+chead('list','Por mês')+'<div class="scroll"><div class="tb"><div class="th"><span class="cA" style="flex:0 0 140px">Mês</span><span class="cN">Vendi</span><span class="cN">Entrou</span><span class="cN">Fornecedores</span><span class="cN">Despesas</span><span class="cN">Resultado</span></div>'+
     L.slice().reverse().map(function(y){return '<div class="tr" data-ym="'+y.ym+'" style="cursor:pointer"><span class="cA" style="flex:0 0 140px">'+MESES[+y.ym.slice(5,7)-1]+(y.atual?'<span class="mut" style="font-size:12px;font-weight:400"> · até '+ddmm(hojeSP())+'</span>':'')+'</span><span class="cN">'+(y.vendi?'R$ '+r0(y.vendi):'—')+'</span><span class="cN">R$ '+r0(y.rec)+'</span><span class="cN">R$ '+r0(y.f)+'</span><span class="cN">R$ '+r0(y.d)+'</span><span class="cN" style="font-weight:600;color:'+(y.res>=0?'var(--pago)':'var(--sai)')+'">'+(y.res<0?'−':'')+'R$ '+r0(Math.abs(y.res))+'</span></div>'}).join('')+'</div></div></section>';
   h+='</div>';
-  return h;
+  return h+secDetalhe();
+}
+// Detalhe do mês (antes era aba própria): anúncios, contas fixas e extrato do mês escolhido
+function secDetalhe(){
+  var h='<header class="top sec2" id="detalhe"><h1>Detalhe do mês</h1><span class="sp"></span><span class="row-act">'+mesSel()+'</span></header>';
+  if(S.vcarregando&&!S.v)return h+'<section class="card ldg"><p class="sub">'+ESPERA('Carregando o mês…')+'</p></section>';
+  if(S.verro)return h+'<section class="card ldg"><span class="ico">'+nic('alert',20)+'</span><p class="sub">Não consegui ler o mês agora. Use o botão Atualizar dados.</p></section>';
+  var hj=hojeSP(),c=calc(),A=adsInfo(),C=S.contas.filter(function(x){return x.ativa}),pagas=C.filter(pagaDe);
+  return h+'<div class="grid">'+cardAds(c,A)+cardFixas(C,pagas,hj)+cardDet(c,A)+'</div>';
 }
 
 // ---------- Anúncios de todos os meses e períodos do Resultados ----------
@@ -1252,7 +1263,6 @@ function telaAtual(){
   if(r==='vendas')return telaVendas();
   if(r==='despesas')return telaDespesas();
   if(r==='historico')return telaHistorico();
-  if(r==='detalhe')return telaDetalhe();
   if(r==='config')return telaConfig();
   if(r==='recebimentos')return S.carregando?carregando('Recebimentos',1):S.erro?falha('Recebimentos'):telaReceb();
   return telaPainel();
@@ -1336,7 +1346,7 @@ async function carregarML(force){
     }else if(!r.data||!r.data.ok){S.erro={titulo:'Não consegui ler os valores',msg:'O Mercado Livre não respondeu agora. Tente de novo em instantes.',tentar:true}}
     else{S.d=r.data;S.mes=0}
   }catch(e){S.erro={titulo:'Não consegui ler os valores',msg:'Verifique a internet e tente de novo.',tentar:true}}
-  S.carregando=false;seguro();
+  S.carregando=false;S.atu=false;seguro();
 }
 async function carregarBase(){
   var B=await Promise.all([SB.from('financeiro_categorias').select('*').order('ordem'),SB.from('financeiro_contas_fixas').select('*').order('dia'),SB.from('lojas').select('id,apelido,marketplace')]);
@@ -1409,7 +1419,7 @@ function cardEstoque(){
     '<div class="bar sem" style="margin-top:auto"><div class="trk"><b class="ci" style="width:'+ep.toFixed(1)+'%"></b><b class="pe" style="flex:1"></b></div></div>'+
     '<div class="leg"><span><i style="background:var(--cinza)"></i>Em estoque R$ '+d2(S.gal.valor)+' · '+r0(S.gal.pares)+' pares</span><span><i style="background:var(--f-rec)"></i>Lucro previsto R$ '+d2(lucro)+' · R$ '+d2(S.lpar)+' por par</span></div></section>';
 }
-function carregar(force){if(force)_vendas={};carregarML(force);carregarEstoque();carregarMes();carregarHist();carregarAds().then(function(){carregarRes();seguro()})}
+function carregar(force){if(force){_vendas={};S.atu=true}carregarML(force);carregarEstoque();carregarMes();carregarHist();carregarAds().then(function(){carregarRes();seguro()})}
 
 // ---------- Janelas ----------
 function modal(t,corpo,botoes){
