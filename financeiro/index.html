@@ -337,6 +337,30 @@ body{background:var(--bg);color:var(--ink);font-size:14px}
 .nv .rs-rkr .n{display:flex;align-items:center;gap:10px;min-width:0}.nv .rs-rkr .n span{display:flex;flex-direction:column;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nv .rs-rkr small{font-size:12px;font-weight:400;color:var(--mut)}
 .nv .rs-rkr .bt{position:relative;height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.nv .rs-rkr .bt b{position:absolute;inset:0 auto 0 0;background:var(--destaque);border-radius:99px}.nv .rs-rkr .bt i{position:absolute;left:0;top:3px;bottom:3px;background:var(--f-pos);border-radius:99px;z-index:1}
 .nv .rs-rkr .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.nv .rs-rkr .l{text-align:right;color:var(--n-pos);font-variant-numeric:tabular-nums}
+.nv .rs-kps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.nv .rs-kp{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:20px;background:var(--card);border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}.nv .rs-kp:hover{background:var(--hover)}
+.nv .rs-kp .ki{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;flex:none;color:var(--mut)}
+.nv .rs-kp .kt{display:flex;flex-direction:column;min-width:0;flex:1}.nv .rs-kp small{font-size:12px;color:var(--mut)}.nv .rs-kp b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nv .rs-kp .ks{font-size:12px;color:var(--mut);text-align:right;max-width:84px}
+.nv .rs-p{gap:12px}
+.nv .rs-bol{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:auto}
+.nv .rs-b{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.nv .rs-b .o{border-radius:50%;background:#2A2A2A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff}.nv .rs-b .o b{font-size:13px;font-weight:600}
+.nv .rs-b.on .o{background:var(--destaque);color:#fff}
+.nv .rs-b .t{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.nv .rs-b small{font-size:12px;color:#9A9A9A}
+.nv .rs-cap3{display:flex;gap:3px;height:14px}.nv .rs-cap3 b{border-radius:99px;min-width:4px}
+.nv .rs-at.dst{background:var(--destaque);color:#fff}.nv .rs-at.dst .ai{background:rgba(255,255,255,.18);color:#fff}.nv .rs-at.dst small,.nv .rs-at.dst .av{color:#fff!important}
+.nv .rs-hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.nv .rs-caps{align-items:flex-end;height:calc(var(--H) + 36px);padding-top:36px}.nv .rs-caps .col{flex:1;max-width:none}.nv .rs-caps .b{max-width:none;width:100%}
+.nv .rs-capl{display:flex}.nv .rs-capl span{flex:1;text-align:center;font-size:12px;color:var(--mut)}.nv .rs-capl .on{color:var(--ink);font-weight:600}
+.nv .rs-lj{display:flex;flex-direction:column;gap:6px}
+.nv .rs-lr{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:16px;min-width:0}
+.nv .rs-lr .n,.nv .rs-lr .v{display:flex;flex-direction:column;min-width:0}.nv .rs-lr .n{flex:1}.nv .rs-lr .v{align-items:flex-end}
+.nv .rs-lr b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nv .rs-lr small{font-size:12px;color:var(--mut);white-space:nowrap}
+.nv .rs-lr.dst{background:var(--destaque);color:#fff}.nv .rs-lr.dst small{color:rgba(255,255,255,.8)}
+.nv .rs-lr.mais{color:var(--mut)}.nv .rs-lr.mais b{font-weight:500}
+.nv .t-visao2 .rs-dash{gap:12px}.nv .t-visao2 .card{padding:20px;gap:12px}
+@media(max-width:1100px){.nv .rs-kps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .nv .rs-col{display:flex;flex-direction:column;gap:16px}.nv .rs-col>.card{flex:1}
 @media(max-width:700px){.nv .rs-rkr{grid-template-columns:minmax(0,1fr) auto}.nv .rs-rkr .bt,.nv .rs-rkr .l{display:none}}
 .nv .top.sec2{margin-top:24px;padding-top:24px;border-top:1px solid var(--line,rgba(127,127,127,.18))}.nv .top.sec2 h1{font-size:22px}
@@ -1408,6 +1432,22 @@ function rsDias(a,ult){
     '<div class="rs-leg" style="margin-top:4px"><span><i style="background:var(--f-rec)"></i>Vendido por dia</span><span><i style="background:none;border-top:1.5px dashed var(--mut);height:0;width:14px;border-radius:0"></i>Média R$ '+mil(avg)+' por dia</span></div>';
 }
 function atualDia(j,n){return ehAtual()&&j===n-1}
+function rsBolhas(ks,mkF,fat){
+  // bolhas por marketplace (área proporcional); a maior leva o destaque
+  var mx=Math.max.apply(null,ks.map(function(k){return mkF[k]})),top=ks.slice().sort(function(p,q){return mkF[q]-mkF[p]})[0];
+  return '<div class="rs-bol">'+ks.map(function(k){var d=Math.max(56,Math.round(Math.sqrt(mkF[k]/mx)*112));
+    return '<div class="rs-b'+(k===top?' on':'')+'"><span class="o" style="width:'+d+'px;height:'+d+'px">'+mpi(k,Math.min(30,Math.round(d*.34)))+'<b>'+pc1(fat?mkF[k]/fat*100:0)+'</b></span><span class="t">R$ '+mil(mkF[k])+'</span><small>'+MKN[k]+'</small></div>'}).join('')+'</div>';
+}
+function rsCaps(a,ult){
+  // barras em cápsula: vendido por dia; a barra em foco (hoje ou melhor dia) em destaque, com dica em pílula
+  var n=ult,vals=[],i,H=132;for(i=1;i<=n;i++)vals.push(a.dias[S.ym+'-'+String(i).padStart(2,'0')]||0);
+  var mx=Math.max.apply(null,vals.concat([1])),foc=ehAtual()?n-1:vals.indexOf(mx),tot=vals.length;
+  var nd=new Date(+S.ym.slice(0,4),+S.ym.slice(5,7),0).getDate(),b='',lb='';
+  for(i=0;i<nd;i++){var v=i<n?vals[i]:0,hh=v?Math.max(v/mx*H,8):8,on=i===foc&&i<n;
+    b+='<div class="col'+(on?' sel':'')+'" data-l="'+String(i+1).padStart(2,'0')+'/'+S.ym.slice(5)+'" data-v="R$ '+r0(v)+'"><div class="b '+(on?'cap':(v?'ci':'vz'))+'" style="height:'+hh.toFixed(1)+'px"></div>'+(on?'<span class="mini" style="bottom:'+(hh+8).toFixed(1)+'px">'+(ehAtual()?'hoje':'melhor dia')+', '+String(i+1).padStart(2,'0')+'/'+S.ym.slice(5)+'<b>R$ '+r0(v)+'</b></span>':'')+'<span class="tip" style="bottom:'+(hh+10).toFixed(1)+'px">R$ '+r0(v)+'</span></div>';
+    lb+='<span class="'+(on?'on':'')+'">'+((i===0||(i+1)%5===0||i===nd-1||on)?(i+1):'')+'</span>'}
+  return '<div class="cols rs-caps" style="--H:'+H+'px;gap:4px">'+b+'</div><div class="ml rs-capl" style="gap:4px">'+lb+'</div>';
+}
 function telaPainel2(){
   if(S.vcarregando&&!S.v)return carregando('Visão geral');
   var h=head('Visão geral',mesSel());
@@ -1416,48 +1456,56 @@ function telaPainel2(){
   var C=S.contas.filter(function(x){return x.ativa}),lim=addDias(hj,7),np=npend();
   var atras=C.filter(function(x){return !pagaDe(x)&&vencIso(x)<hj}),prox=C.filter(function(x){var v=vencIso(x);return !pagaDe(x)&&v>=hj&&v<=lim});
   var vS=function(L){return sum(L,function(x){return +x.valor})};
-  var carr=S.carregando?ESPERA('Lendo os valores no Mercado Livre…'):'Não consegui ler o Mercado Livre agora.';
   var y=+S.ym.slice(0,4),m=+S.ym.slice(5,7),nd=new Date(y,m,0).getDate(),ult=atual?Math.min(nd,+hj.slice(8)):nd,fat=c.fat||0;
   var L=S.hist?listaRes():[],x=L.filter(function(q){return q.ym===S.ym})[0];
-  h+='<div class="grid rs-dash">';
-  // 1) vendas do mês (gráfico por dia) + sobrou no mês (rosca)
-  h+='<section class="card s8">'+chead('chart','Vendi em '+nm,'<span class="rs-leg" style="margin:0"><span>'+n0(c.ped)+' pedidos</span><span>ticket R$ '+r0(c.ped?fat/c.ped:0)+'</span></span>')+
-    '<div class="rs-hv"><div class="val" style="font-size:40px">'+UNR+bg2(fat)+'</div><span class="rs-chip">lucro R$ '+r0(t.luc)+' · '+pc1(fat?t.luc/fat*100:0)+'</span></div>'+rsDias(a,ult)+'</section>';
-  if(x){
-    var base=x.rec||1,fp=x.f,dp=x.d,gp=Math.max(0,x.res);
-    h+='<section class="card palco s4">'+chead('wallet','Sobrou no mês','','historico')+
-      '<div class="rs-dwrap">'+rsDonut([[fp,'#F0605A'],[dp,'rgba(240,96,90,.5)'],[gp,'#5CD08A']],'<b>'+pc1(x.rec?x.res/x.rec*100:0)+'</b><span>de margem</span>',168)+'</div>'+
-      '<div><div class="val" style="font-size:32px">'+UNR+(x.res<0?'−':'')+bg2(Math.abs(x.res))+'</div><div class="lab" style="margin-top:4px">'+(x.res>=0?'sobrou':'faltou')+' do que entrou na conta</div></div>'+
-      '<div class="rs-lg3"><div><i style="background:#5CD08A"></i><span>Entrou</span><b>R$ '+r0(x.rec)+'</b></div><div><i style="background:#F0605A"></i><span>Fornecedores</span><b>R$ '+r0(x.f)+'</b></div><div><i style="background:rgba(240,96,90,.5)"></i><span>Despesas</span><b>R$ '+r0(x.d)+'</b></div></div></section>';
-  }
-  // 2) marketplaces, entra em 7 dias, a receber
   var mkF={ml:0,sp:0,tt:0};a.lojas.forEach(function(l){mkF[mkcod(l.mkt)]+=l.fat});
   var ks=['ml','sp','tt'].filter(function(k){return mkF[k]>0});
   var d7=[],i;for(i=0;i<7;i++)d7.push(addDias(hj,i));
-  var v7=d7.map(function(k){return mlOk?totalDia(k).t:0}),arec=sum(T,function(l){return l.a_receber||0}),pg7=sum(T,function(l){return l.pago_7d||0}),B=byMk(function(l){return l.a_receber}),arT=B.ml+B.sp+B.tt||1;
-  h+='<section class="card s4">'+chead('store','Vendas por marketplace')+'<div class="rs-dwrap">'+rsDonut(ks.map(function(k){return [mkF[k],MKC[k]]}),'<b>R$ '+r0(fat/1000)+' mil</b><span>vendidos</span>',150)+'</div>'+
-    '<div class="rs-lg3">'+ks.map(function(k){return '<div><i style="background:'+MKC[k]+'"></i><span>'+MKN[k]+'</span><b>'+pc1(fat?mkF[k]/fat*100:0)+'</b></div>'}).join('')+'</div></section>';
-  h+='<section class="card s4">'+chead('clock','Entra em 7 dias')+(mlOk?'<div><div class="val">'+UNR+bg2(sum(v7,function(v){return v}))+'</div><div class="lab" style="margin-top:4px">liberações até '+ddmm(d7[6])+'</div></div>'+thin(v7,72,0,'pe')+'<div class="rs-dias7">'+d7.map(function(k,j){return '<span class="'+(j===0?'on':'')+'">'+(j===0?'hoje':['dom','seg','ter','qua','qui','sex','sáb'][new Date(k+'T12:00:00').getDay()])+'</span>'}).join('')+'</div>':'<p class="sub">'+carr+'</p>')+'</section>';
-  h+='<section class="card s4">'+chead('cal','A receber')+(mlOk?'<div><div class="val">'+UNR+bg2(arec)+'</div><div class="lab" style="margin-top:4px">todas as liberações futuras</div></div>'+
-    '<div class="rs-bar rs-bar2">'+['ml','sp','tt'].filter(function(k){return B[k]>0}).map(function(k,j,r){return '<b style="'+(j===r.length-1?'flex:1':'width:'+(B[k]/arT*100).toFixed(1)+'%')+';background:'+MKC[k]+'"></b>'}).join('')+'</div>'+
-    '<div class="rs-lg3">'+['ml','sp','tt'].filter(function(k){return B[k]>0}).map(function(k){return '<div><i style="background:'+MKC[k]+'"></i><span>'+MKN[k]+'</span><b>R$ '+mil(B[k])+'</b></div>'}).join('')+'<div class="sep"><span>Já pago em 7 dias</span><b>R$ '+r0(pg7)+'</b></div></div>':'<p class="sub">'+carr+'</p>')+'</section>';
-  // 3) calendário + atenção
-  if(mlOk)h+=calSec('s8');
+  var e7=mlOk?sum(d7,function(k){return totalDia(k).t}):0,arec=sum(T,function(l){return l.a_receber||0});
   var DV=sum(T,function(l){return l.disputa?l.disputa.valor:0}),dq=sum(T,function(l){return l.disputa?l.disputa.qtd:0});
-  var at=function(go,ic2,tom,rot,sub,val){return '<button type="button" class="rs-at '+tom+'"'+(go?' data-go="'+go+'"':'')+'><span class="ai">'+nic(ic2,18)+'</span><span class="at"><b>'+rot+'</b><small>'+sub+'</small></span><span class="av">'+val+'</span></button>'};
-  h+='<section class="card s4">'+chead('alert','Atenção')+'<div class="rs-ats">'+
-    at('despesas','alert',atras.length?'neg':'ok','Contas atrasadas',atras.length?atras.length+(atras.length===1?' conta':' contas'):'tudo em dia',atras.length?'R$ '+r0(vS(atras)):'—')+
-    at('despesas','clock',prox.length?'att':'ok','A vencer em 7 dias',prox.length?prox.length+(prox.length===1?' conta':' contas')+' até '+ddmm(lim):'nada vence',prox.length?'R$ '+r0(vS(prox)):'—')+
+  // faixa de indicadores
+  var kp=function(go,ic2,r,v,sub){return '<button type="button" class="rs-kp"'+(go?' data-go="'+go+'"':'')+'><span class="ki">'+nic(ic2,18)+'</span><span class="kt"><small>'+r+'</small><b>'+v+'</b></span><span class="ks">'+sub+'</span></button>'};
+  h+='<div class="grid rs-dash">';
+  h+='<div class="s12 rs-kps">'+
+    kp('','clock','Entra em 7 dias',mlOk?'R$ '+r0(e7):'—','até '+ddmm(d7[6]))+
+    kp('','cal','A receber',mlOk?'R$ '+r0(arec):'—','liberações futuras')+
+    kp('','repeat','Devoluções em '+nm,'R$ '+r0(est),pc1(fat?est/fat*100:0)+' do vendido')+
+    '<div class="rs-kp" style="cursor:default"><span class="ki">'+nic('box',18)+'</span><span class="kt"><small>Estoque no galpão</small><b>R$ '+r0(totEst2())+'</b></span><span class="ks">custo + lucro previsto</span></div></div>';
+  // linha 1: 3 quadros
+  h+='<section class="card palco s4 rs-p">'+chead('chart','Vendi em '+nm,'<span class="rs-leg" style="margin:0"><span>'+n0(c.ped)+' pedidos</span></span>')+
+    '<div class="rs-hv"><div class="val" style="font-size:clamp(34px,3vw,44px)">'+UNR+bg2(fat)+'</div></div><span class="rs-chip">lucro R$ '+r0(t.luc)+' · '+pc1(fat?t.luc/fat*100:0)+'</span>'+
+    (ks.length?rsBolhas(ks,mkF,fat):'')+'</section>';
+  if(x){
+    var gp=Math.max(0,x.res),tt=(x.f+x.d+gp)||1;
+    h+='<section class="card s4">'+chead('wallet','Sobrou no mês','','historico')+
+      '<div class="rs-hv"><div class="val" style="font-size:clamp(30px,2.6vw,38px)">'+UNR+(x.res<0?'−':'')+bg2(Math.abs(x.res))+'</div></div><span class="rs-chip'+(x.res<0?' baixa':'')+'">'+pc1(x.rec?x.res/x.rec*100:0)+' do que entrou</span>'+
+      '<div class="rs-cap3"><b style="flex:'+x.f+';background:var(--f-neg)"></b><b style="flex:'+x.d+';background:color-mix(in srgb,var(--f-neg) 45%,transparent)"></b><b style="flex:'+gp+';background:var(--destaque)"></b></div>'+
+      '<div class="rs-lg3"><div><i style="background:var(--f-neg)"></i><span>Fornecedores</span><b>R$ '+r0(x.f)+'</b></div><div><i style="background:color-mix(in srgb,var(--f-neg) 45%,transparent)"></i><span>Despesas</span><b>R$ '+r0(x.d)+'</b></div><div><i style="background:var(--destaque)"></i><span>Sobrou</span><b>R$ '+r0(x.res)+'</b></div><div class="sep"><span>Entrou na conta</span><b>R$ '+r0(x.rec)+'</b></div></div></section>';
+  } else h+='<section class="card s4">'+chead('wallet','Sobrou no mês')+'<p class="sub">Lendo o resultado…</p></section>';
+  var at=function(go,ic2,tom,rot,sub,val,dest){return '<button type="button" class="rs-at '+tom+(dest?' dst':'')+'"'+(go?' data-go="'+go+'"':'')+'><span class="ai">'+nic(ic2,18)+'</span><span class="at"><b>'+rot+'</b><small>'+sub+'</small></span><span class="av">'+val+'</span></button>'};
+  var d1=atras.length?1:(prox.length?2:0);
+  h+='<section class="card s4">'+chead('alert','Precisa de você')+'<div class="rs-ats">'+
+    at('despesas','alert',atras.length?'neg':'ok','Contas atrasadas',atras.length?atras.length+(atras.length===1?' conta':' contas'):'tudo em dia',atras.length?'R$ '+r0(vS(atras)):'—',d1===1)+
+    at('despesas','clock',prox.length?'att':'ok','A vencer em 7 dias',prox.length?prox.length+(prox.length===1?' conta':' contas')+' até '+ddmm(lim):'nada vence',prox.length?'R$ '+r0(vS(prox)):'—',d1===2)+
     at('','file',dq?'att':'ok','Em disputa',mlOk?n0(dq)+' casos retidos':'sem leitura',mlOk?'R$ '+r0(DV):'—')+
     at('despesas','receipt',np?'att':'ok','Comprovantes',np?'a confirmar':'nenhum esperando',np?String(np):'—')+'</div></section>';
-  // 4) lojas + devoluções + estoque
-  var lj=a.lojas.slice().sort(function(p,q){return q.fat-p.fat}),mxF=lj.length?lj[0].fat:1,recL={};
-  todas().forEach(function(l){recL[l.mk+'|'+l.nome]=l.a_receber});
-  h+='<section class="card s8">'+chead('store','Lojas',tagpill(mesNome(S.ym))+'<span class="rs-leg" style="margin:0 0 0 auto"><span><i style="background:var(--destaque)"></i>Vendido</span><span><i style="background:var(--f-pos)"></i>Lucro</span></span>')+
-    '<div class="rs-rk">'+lj.map(function(l,j){var k=mkcod(l.mkt);return '<div class="rs-rkr"><span class="n">'+mpi(k,28)+'<span>'+esc(l.nome)+'<small>'+MKN[k]+'</small></span></span><span class="bt"><b style="width:'+(l.fat/mxF*100).toFixed(1)+'%;'+(j===0?'':'background:var(--cinza)')+'"></b><i style="width:'+(l.fat?Math.max(l.luc,0)/mxF*100:0).toFixed(1)+'%"></i></span><span class="v">R$ '+r0(l.fat)+'</span><span class="l">R$ '+r0(l.luc)+'</span></div>'}).join('')+'</div></section>';
-  var ep=fat?est/fat*100:0;
-  h+='<div class="s4 rs-col"><section class="card">'+chead('repeat','Devoluções')+'<div><div class="val">'+UNR+r0(est)+'</div><div class="lab" style="margin-top:4px">estornos cobrados em '+nm+' · '+n0((S.est||[]).length)+' casos</div></div><div class="rs-bar rs-bar2"><b style="width:'+Math.max(ep,.8).toFixed(1)+'%;background:var(--f-neg)"></b></div><div class="lab" style="margin-top:-4px">'+pc1(ep)+' do que vendi</div></section>'+cardEstoque('')+'</div>';
+  // linha 2: barras (vendi por dia / quando o dinheiro cai) + lojas
+  var tab=S.vt||'v',tabs='<div class="tabs" id="vtabs">'+[['v','Vendido'],['c','Cai na conta']].map(function(q){return '<button type="button" class="tab" data-vt="'+q[0]+'" aria-pressed="'+(tab===q[0])+'">'+q[1]+'</button>'}).join('')+'</div>';
+  h+='<section class="card s8 rs-g">'+chead('chart','Dia a dia',tabs)+(tab==='c'?(mlOk?calCorpo():'<p class="sub">Lendo o Mercado Livre…</p>'):'<div class="rs-hd"><div class="val" style="font-size:28px">'+UNR+bg2(fat)+'</div><span class="lab">em '+nm+'</span></div>'+rsCaps(a,ult))+'</section>';
+  var lj=a.lojas.slice().sort(function(p,q){return q.fat-p.fat}),mxF=lj.length?lj[0].fat:1,top5=lj.slice(0,5),resto=lj.slice(5);
+  h+='<section class="card s4 rs-l">'+chead('store','Lojas')+'<div class="rs-lj">'+top5.map(function(l,j){var k=mkcod(l.mkt);return '<div class="rs-lr'+(j===0?' dst':'')+'">'+mpi(k,30)+'<span class="n"><b>'+esc(l.nome)+'</b><small>'+MKN[k]+'</small></span><span class="v"><b>R$ '+r0(l.fat)+'</b><small>lucro R$ '+r0(l.luc)+'</small></span></div>'}).join('')+
+    (resto.length?'<div class="rs-lr mais"><span class="n"><b>+ '+resto.length+' lojas</b></span><span class="v"><b>R$ '+r0(sum(resto,function(l){return l.fat}))+'</b></span></div>':'')+'</div></section>';
   return h+'</div>';
+}
+function calCorpo(){
+  var M=meses(),mi=Math.min(S.mes,M.length-1),ym=M[mi],dias=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(),hj=hojeSP(),H=132,max=1,d,tot=0;
+  function iso(d){return ym+'-'+String(d).padStart(2,'0')}
+  for(d=1;d<=dias;d++){var t=totalDia(iso(d)).t;max=Math.max(max,t);tot+=t}
+  var pick=(ym===hj.slice(0,7))?+hj.slice(8)-1:-1,b='',lb='';
+  for(d=1;d<=dias;d++){var k=iso(d),v=totalDia(k).t,hh=v?Math.max(v/max*H,8):8,on=(d-1)===pick,c=on?'cap':(v?(k>=hj?'pe':'ci'):'vz');
+    b+='<div class="col'+(on?' sel':'')+'" data-l="'+ddmm(k)+'" data-v="R$ '+r0(v)+'"><div class="b '+c+'" style="height:'+hh.toFixed(1)+'px"></div>'+(on?'<span class="mini" style="bottom:'+(hh+8).toFixed(1)+'px">hoje, '+ddmm(k)+'<b>R$ '+r0(v)+'</b></span>':'')+'<span class="tip" style="bottom:'+(hh+10).toFixed(1)+'px">R$ '+r0(v)+'</span></div>';
+    lb+='<span class="'+(on?'on':'')+'">'+((d===1||d%5===0||d===dias||on)?d:'')+'</span>'}
+  return '<div class="rs-hd"><div class="val" style="font-size:28px">'+UNR+bg2(tot)+'</div><span class="lab">liberados em '+MESES[+ym.slice(5,7)-1].toLowerCase()+'</span><span class="rs-leg" style="margin:0 0 0 auto"><span><i style="background:var(--destaque)"></i>Hoje</span><span><i style="background:var(--cinza)"></i>Já liberado</span><span><i style="background:repeating-linear-gradient(135deg,var(--f-rec) 0 2px,transparent 2px 4px)"></i>A liberar</span></span></div><div class="cols rs-caps" style="--H:'+H+'px;gap:4px">'+b+'</div><div class="ml rs-capl" style="gap:4px">'+lb+'</div>';
 }
 
 // ---------- Configurações ----------
@@ -1834,7 +1882,7 @@ document.addEventListener('click',function(e){
     if(ml&&ml.classList.contains('ml'))Array.prototype.forEach.call(ml.querySelectorAll('span'),function(s,i){s.classList.toggle('on',i===idx)});
     fixPins();return;
   }
-  var rh=e.target.closest('.rl-hit[data-ym]')||e.target.closest('.tb .tr[data-ym]');
+  var vt=e.target.closest('[data-vt]');if(vt){S.vt=vt.dataset.vt;render();return}var rh=e.target.closest('.rl-hit[data-ym]')||e.target.closest('.tb .tr[data-ym]');
   if(rh){var ym=rh.dataset.ym;S.msel=ym;if(ym&&ym!==S.ym&&ym<=mesAtual()){S.ym=ym;carregarMes()}return}
 });
 addEventListener('hashchange',function(){render.novo=true;seguro();scrollTo({top:0})});
