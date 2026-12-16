@@ -183,6 +183,21 @@ button.kpi:hover{background:var(--hover)}
 .mdl-c .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mkv{display:flex;align-items:center;gap:10px;font-weight:600}
 
+
+/* Janela da conta fixa */
+.mdl-c.mc{max-width:440px;gap:16px;padding:24px}
+.mc-top{display:flex;align-items:flex-start;gap:12px}.mc-tt{flex:1;min-width:0}.mc-tt h3{margin:0}
+.mc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--mut)}
+.mc-x{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--ink2);display:grid;place-items:center;flex:none;border:0;cursor:pointer}.mc-x:hover{background:var(--ativo)}
+.mc-box{background:var(--soft);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.mc-k{font-size:13px;font-weight:500;color:var(--mut)}
+.mc-val{font-size:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.mc-val span{font-size:13px;font-weight:400;letter-spacing:0;color:var(--mut)}
+.mc-box .fld input{background:var(--card)}
+.mc-main{width:100%;justify-content:center}
+.mc-pg{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500}.mc-ok{width:28px;height:28px;border-radius:50%;background:var(--pago-bg,rgba(92,208,138,.15));color:var(--f-pos);display:grid;place-items:center}
+.mc-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
+.mc-off{background:none;border:0;color:var(--f-neg);font:inherit;font-size:13px;font-weight:500;cursor:pointer;padding:8px 4px}.mc-off:hover,.mc-off.on{text-decoration:underline}
+@media(max-width:480px){.mdl-c.mc .fg{grid-template-columns:1fr}}
 /* telas médias */
 @media (max-width:1100px){
   .kpis,.kpis.k5{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1336,9 +1351,10 @@ function telaDespesas2(){
   // ---- 1. O que precisa de você
   h+=rsPasso(1,'O que precisa de você','hoje, '+ddmm(hj),true);
   h+='<div class="grid">'+
-    '<section class="card met s4">'+chead('alert','Atrasadas')+'<div><div class="val'+(atras.length?'':' ds-ok')+'" '+(atras.length?'style="color:var(--n-neg)"':'')+'>'+(atras.length?UNR+bg2(vSum(atras)):'Nenhuma')+'</div><div class="lab" style="margin-top:4px">'+(atras.length?atras.length+(atras.length===1?' conta venceu e não foi paga':' contas venceram e não foram pagas'):'tudo em dia até hoje')+'</div></div></section>'+
-    '<section class="card met s4">'+chead('clock','A pagar em 7 dias')+'<div><div class="val" '+(prox.length?'style="color:var(--n-att)"':'')+'>'+(prox.length?UNR+bg2(vSum(prox)):'Nenhuma')+'</div><div class="lab" style="margin-top:4px">'+(prox.length?prox.length+(prox.length===1?' conta a vencer':' contas a vencer')+' até '+ddmm(lim):'nada vence nos próximos 7 dias')+'</div></div></section>'+
-    '<section class="card met s4">'+chead('file','Comprovantes')+'<div><div class="val">'+(np?np:'Nenhum')+(np?'<span class="un">'+(np===1?'a confirmar':'a confirmar')+'</span>':'')+'</div><div class="lab" style="margin-top:4px">'+(np?'chegaram pelo grupo Financeiro do Telegram':'nenhum esperando confirmação')+'</div></div></section></div>';
+    '<section class="card met s6">'+chead('alert','Atrasadas')+'<div><div class="val'+(atras.length?'':' ds-ok')+'" '+(atras.length?'style="color:var(--n-neg)"':'')+'>'+(atras.length?UNR+bg2(vSum(atras)):'Nenhuma')+'</div><div class="lab" style="margin-top:4px">'+(atras.length?atras.length+(atras.length===1?' conta venceu e não foi paga':' contas venceram e não foram pagas'):'tudo em dia até hoje')+'</div></div></section>'+
+    '<section class="card met s6">'+chead('clock','A pagar em 7 dias')+'<div><div class="val" '+(prox.length?'style="color:var(--n-att)"':'')+'>'+(prox.length?UNR+bg2(vSum(prox)):'Nenhuma')+'</div><div class="lab" style="margin-top:4px">'+(prox.length?prox.length+(prox.length===1?' conta a vencer':' contas a vencer')+' até '+ddmm(lim):'nada vence nos próximos 7 dias')+'</div></div></section>'+
+    '';
+  h+='</div>';
   if((S.comp||[]).length)h+=cardComp();
   // ---- 2. Contas fixas
   h+=rsPasso(2,'Contas fixas de '+nm,pagas.length+' de '+C.length+' pagas');
@@ -1575,20 +1591,40 @@ function modalNovaConta(){
     toast('Conta fixa criada.');await carregarBase();S.cats.length&&carregarMes(1)}}]);
 }
 function modalConta(id){
-  var c=S.contas.filter(function(x){return x.id===id})[0];if(!c)return;var p=pagaDe(c),v=vencIso(c);
-  var corpo='<p class="sub">'+esc(c.categoria)+' · vence em '+ddmm(v)+(c.variavel?' · valor varia':'')+'</p>';
-  var bt=[];
-  if(!p){corpo+='<div class="fg"><label class="fld">Valor pago<input name="v" inputmode="decimal" value="'+NF.format(+c.valor)+'"></label><label class="fld">Data do pagamento<input type="date" name="d" value="'+(ehAtual()?hojeSP():v)+'"></label></div>';
-    bt.push({t:'Marcar como paga',fn:async function(m){var val=parseBR(mv(m,'v')),dt=mv(m,'d');if(!(val>0)||!dt){toast('Informe valor e data.');return false}
-      var de=await SB.from('financeiro_despesas').insert({data:dt,descricao:c.nome,valor:val,categoria:c.categoria,origem:'manual',conta_fixa_id:c.id,mes_conta:S.ym+'-01'}).select('id').single();if(de.error)throw de.error;
-      var pg=await SB.from('financeiro_contas_pagas').insert({conta_id:c.id,mes:S.ym+'-01',despesa_id:de.data.id,valor_pago:val,pago_em:dt});if(pg.error){await SB.from('financeiro_despesas').delete().eq('id',de.data.id);throw pg.error}
-      toast('Conta paga e lançada nas despesas.');carregarMes(1)}});
-  }else{corpo+='<p>Paga em '+ddmm(p.pago_em)+': <b>'+brlh(+p.valor_pago)+'</b></p>';
-    bt.push({t:'Desfazer pagamento',fn:async function(){var r1=await SB.from('financeiro_despesas').delete().eq('conta_fixa_id',c.id).eq('mes_conta',S.ym+'-01');if(r1.error)throw r1.error;
-      var r2=await SB.from('financeiro_contas_pagas').delete().eq('conta_id',c.id).eq('mes',S.ym+'-01');if(r2.error)throw r2.error;toast('Pagamento desfeito.');carregarMes(1)}});}
-  bt.push({t:'Editar conta',fn:async function(){setTimeout(function(){modalEditarConta(c.id)},0)}});
-  bt.push({t:'Desativar conta',fn:async function(){var r=await SB.from('financeiro_contas_fixas').update({ativa:false}).eq('id',c.id);if(r.error)throw r.error;toast('Conta desativada.');await carregarBase();carregarMes(1)}});
-  modal(c.nome,corpo,bt);
+  var c=S.contas.filter(function(x){return x.id===id})[0];if(!c)return;
+  var p=pagaDe(c),v=vencIso(c),hj=hojeSP(),late=!p&&v<hj,hoje=!p&&v===hj;
+  var st=p?pill('pago','check','Paga em '+ddmm(p.pago_em)):late?pill('sai','alert','Atrasada'):hoje?pill('disp','clock','Vence hoje'):pill('neu','clock','Vence em '+ddmm(v));
+  var valor=p?+p.valor_pago:+c.valor;
+  var corpo='<div class="mc-box"><div class="mc-val">'+brlh(valor)+'<span>'+(p?'valor pago':(c.variavel?'previsto · varia todo mês':'previsto'))+'</span></div></div>';
+  var pagar=async function(m){var val=parseBR(mv(m,'v')),dt=mv(m,'d');if(!(val>0)||!dt){toast('Informe valor e data.');return false}
+    var de=await SB.from('financeiro_despesas').insert({data:dt,descricao:c.nome,valor:val,categoria:c.categoria,origem:'manual',conta_fixa_id:c.id,mes_conta:S.ym+'-01'}).select('id').single();if(de.error)throw de.error;
+    var pg=await SB.from('financeiro_contas_pagas').insert({conta_id:c.id,mes:S.ym+'-01',despesa_id:de.data.id,valor_pago:val,pago_em:dt});if(pg.error){await SB.from('financeiro_despesas').delete().eq('id',de.data.id);throw pg.error}
+    toast('Conta paga e lançada nas despesas.');carregarMes(1)};
+  var desfazer=async function(){var r1=await SB.from('financeiro_despesas').delete().eq('conta_fixa_id',c.id).eq('mes_conta',S.ym+'-01');if(r1.error)throw r1.error;
+    var r2=await SB.from('financeiro_contas_pagas').delete().eq('conta_id',c.id).eq('mes',S.ym+'-01');if(r2.error)throw r2.error;toast('Pagamento desfeito.');carregarMes(1)};
+  if(!p){
+    corpo+='<div class="mc-box"><span class="mc-k">Registrar pagamento</span><div class="fg"><label class="fld">Valor pago<input name="v" inputmode="decimal" value="'+NF.format(+c.valor)+'"></label><label class="fld">Data do pagamento<input type="date" name="d" value="'+(ehAtual()?hj:v)+'"></label></div><button type="button" class="btn mc-main" data-mc="pagar">'+ic('check',16)+'Marcar como paga</button></div>';
+  }else{
+    corpo+='<div class="mc-box"><span class="mc-k">Pagamento</span><div class="mc-pg"><span class="mc-ok">'+ic('check',18)+'</span><span>Paga em '+ddmm(p.pago_em)+'</span></div><button type="button" class="btn sec mc-main" data-mc="desfazer">'+ic('repeat',16)+'Desfazer pagamento</button></div>';
+  }
+  var m=document.createElement('div');m.className='mdl';
+  m.innerHTML='<div class="mdl-c mc" role="dialog" aria-label="'+esc(c.nome)+'"><div class="mc-top"><div class="mc-tt"><h3>'+esc(c.nome)+'</h3><div class="mc-meta"><span>'+esc(c.categoria)+'</span>'+st+'</div></div><button type="button" class="mc-x" data-fecha aria-label="Fechar">'+'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'+'</button></div>'+corpo+
+    '<div class="mc-foot"><button type="button" class="btn sec sm" data-mc="editar">'+ic('pencil',14)+'Editar conta</button><button type="button" class="mc-off" data-mc="desativar">Desativar conta</button></div></div>';
+  document.body.appendChild(m);
+  var armado=false;
+  m.addEventListener('click',async function(e){
+    if(e.target===m||e.target.closest('[data-fecha]'))return m.remove();
+    var b=e.target.closest('[data-mc]');if(!b)return;var a=b.dataset.mc;
+    if(a==='editar'){m.remove();return setTimeout(function(){modalEditarConta(c.id)},0)}
+    if(a==='desativar'&&!armado){armado=true;b.textContent='Toque de novo para desativar';b.classList.add('on');return}
+    b.disabled=true;
+    try{
+      if(a==='pagar'){if(await pagar(m)===false){b.disabled=false;return}}
+      else if(a==='desfazer')await desfazer();
+      else if(a==='desativar'){var r=await SB.from('financeiro_contas_fixas').update({ativa:false}).eq('id',c.id);if(r.error)throw r.error;toast('Conta desativada.');await carregarBase();carregarMes(1)}
+      m.remove();
+    }catch(x){console.error(x);toast('Não consegui salvar. Tente de novo.');b.disabled=false}
+  });
 }
 function modalEditarConta(id){
   var c=S.contas.filter(function(x){return x.id===id})[0];if(!c)return;
