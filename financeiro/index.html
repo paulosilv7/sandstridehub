@@ -1410,7 +1410,7 @@ function telaDespesas2(){
   return h+'</div>';
 }
 
-// ---------- Visão geral (rascunho: #visao2) — dashboard ----------
+// ---------- Visão geral (publicada em 16/12/2026; #visao2 continua funcionando) — dashboard ----------
 function rsSmooth(xy){
   var d='M'+xy[0][0].toFixed(1)+' '+xy[0][1].toFixed(1);
   for(var i=0;i<xy.length-1;i++){var p0=xy[i-1]||xy[i],p1=xy[i],p2=xy[i+1],p3=xy[i+2]||p2;
@@ -1551,7 +1551,7 @@ function histMeses(){
 function telaAtual(){
   var r=rota();
   if(r==='vendas')return telaVendas();
-  if(r==='visao2')return telaPainel2();
+  if(r==='visao2'||r==='visao')return telaPainel2(); // dashboard publicado em 16/12/2026 (a antiga, telaPainel, ficou sem uso)
   if(r==='despesas')return telaDespesas2(); // página nova publicada em 16/12/2026 (a antiga, telaDespesas, ficou sem uso)
   if(r==='historico')return telaHistorico();
   if(r==='config')return telaConfig();
