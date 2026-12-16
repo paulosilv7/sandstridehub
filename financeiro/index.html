@@ -569,7 +569,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
 window.SB = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 import { montarShell } from '../js/shell.js';
-const rotaShell = () => { const h = location.hash.slice(1); if (h === 'resultado') return 'visao'; if (h === 'contas') return 'despesas'; return ['visao','recebimentos','vendas','despesas','detalhe','historico','config'].includes(h) ? h : 'visao'; };
+const rotaShell = () => { const h = location.hash.slice(1); if (h === 'resultado') return 'visao'; if (h === 'contas') return 'despesas'; return ['visao','recebimentos','despesas','detalhe','historico','config'].includes(h) ? h : 'visao'; };
 const ic = {
   visao: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
   recebimentos: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
@@ -584,7 +584,7 @@ const irPara = (id) => () => { if (location.hash.slice(1) !== id) location.hash 
 montarShell({ ativo: 'financeiro', raiz: '/', subs: [
   { rotulo: 'Visão geral', d: ic.visao, ao: irPara('visao'), ativo: () => rotaShell() === 'visao' },
   { rotulo: 'Recebimentos', d: ic.recebimentos, ao: irPara('recebimentos'), ativo: () => rotaShell() === 'recebimentos' },
-  { rotulo: 'Vendas', d: ic.vendas, ao: irPara('vendas'), ativo: () => rotaShell() === 'vendas' },
+  // Aba Vendas desativada em 16/12/2026 (pouco usada); o resumo foi para a Visão geral. Para reativar, volte esta linha e 'vendas' em TELAS/ROTAS.
   { rotulo: 'Despesas', d: ic.despesas, ao: irPara('despesas'), ativo: () => rotaShell() === 'despesas' },
   { rotulo: 'Resultados', d: ic.historico, ao: irPara('historico'), ativo: () => rotaShell() === 'historico' },
   { rotulo: 'Detalhe do mês', d: ic.detalhe, ao: irPara('detalhe'), ativo: () => rotaShell() === 'detalhe' },
@@ -664,8 +664,8 @@ function big(v,cls){var a=Math.abs(v),i=Math.floor(a),c=Math.round((a-i)*100);if
 // ===== Financeiro > Recebimentos (dados reais do Mercado Livre) =====
 var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 var S={d:null,erro:null,carregando:true,per:'7',mes:0,nome:'',fotoUrl:'',uid:'',v:null,verro:false,vcarregando:true,ym:'',cats:[],contas:[],pagas:{},desp:[],filtro:'todas',fcat:'',fq:'',gal:null,galErro:false,lpar:5};
-var TELAS=[['visao','Visão geral','grid'],['recebimentos','Recebimentos','cardin'],['vendas','Vendas','cart'],['despesas','Despesas','receipt'],['historico','Resultados','trend']];
-var ROTAS={visao:1,recebimentos:1,vendas:1,despesas:1,detalhe:1,historico:1,config:1};
+var TELAS=[['visao','Visão geral','grid'],['recebimentos','Recebimentos','cardin'],['despesas','Despesas','receipt'],['historico','Resultados','trend']];
+var ROTAS={visao:1,recebimentos:1,despesas:1,detalhe:1,historico:1,config:1};
 function rota(){var h=location.hash.slice(1);if(h==='resultado')return 'visao';if(h==='contas')return 'despesas';return ROTAS[h]?h:'visao'}
 function mesAtual(){return hojeSP().slice(0,7)}
 function hojeSP(){return new Date(Date.now()-3*3600e3).toISOString().slice(0,10)}
@@ -954,9 +954,25 @@ function telaPainel(){
   h+='<section class="card met s4">'+chead('wallet','Entra em 7 dias','','recebimentos')+(mlOk?'<div><div class="val">'+UNR+bg2(sum(v7,function(v){return v}))+'</div><div class="lab" style="margin-top:4px">liberações até '+ddmm(d7[6])+'</div></div>'+thin(v7,32,0,'pe'):'<p class="sub">'+carr+'</p>')+'</section>';
   var DQ=byMk(function(l){return l.disputa?l.disputa.qtd:0}),DV=sum(T,function(l){return l.disputa?l.disputa.valor:0}),dq=DQ.ml+DQ.sp+DQ.tt;
   h+='<section class="card dk met s4">'+chead('alert','Atenção','','despesas')+'<div class="aten"><div><div class="val">'+atras.length+'<span class="un">'+(atras.length===1?'conta atrasada':'contas atrasadas')+'</span></div><div class="lab" style="margin-top:4px">'+(atras.length?'R$ '+d2(sumAt)+' vencidos':'Nenhuma conta vencida')+' · vencem hoje: '+venceHoje.length+'</div></div>'+(mlOk?'<div><div class="val">'+UNR+bg2(DV)+'</div><div class="lab" style="margin-top:4px">'+n0(dq)+' casos em disputa</div></div>':'')+'</div></section>';
+  h+=cardVendasLojas();
   h+=cardEstoque();
   return h+'</div>';
 }
+// Resumo das vendas do mês por loja e devoluções (veio da antiga aba Vendas)
+function cardVendasLojas(){
+  if(!S.v)return '';
+  var a=agreg(),t=a.t,est=totEst(),ep=t.fat?est/t.fat*100:0,ls=a.lojas.slice().sort(function(x,y){return y.fat-x.fat});
+  var h='<section class="card s8">'+chead('list','Vendas por loja',tagpill(mesNome(S.ym)),'')+
+    '<div class="hd"><div class="val">R$ '+r0(t.fat)+'<span class="un">'+n0(t.ped)+' pedidos · ticket R$ '+r0(t.ped?t.fat/t.ped:0)+'</span></div></div>'+
+    '<div class="scroll"><div class="tb"><div class="th"><span class="cA">Loja</span><span class="cN">Vendi</span><span class="cN">Pedidos</span><span class="cN">Lucro</span><span class="cN">Parte</span></div>'+
+    (ls.length?ls.map(function(v){var k=mkcod(v.mkt);return '<div class="tr"><div class="cA">'+mpi(k,28)+'<span>'+esc(v.nome)+'<span class="mut" style="display:block;font-size:13px;font-weight:400">'+MKN[k]+'</span></span></div><div class="cN">R$ '+r0(v.fat)+'</div><div class="cN">'+n0(v.ped)+'</div><div class="cN" style="color:var(--pago)">R$ '+r0(v.luc)+'</div><div class="cN">'+pc1(t.fat?v.fat/t.fat*100:0)+'</div></div>'}).join(''):'<p class="sub">Sem vendas confirmadas neste mês ainda.</p>')+
+    '</div></div></section>';
+  h+='<section class="card s4">'+chead('repeat','Devoluções')+'<div><div class="val">'+UNR+r0(est)+'</div><div class="lab" style="margin-top:10px">estornos cobrados em '+mesNome(S.ym).toLowerCase()+'</div></div>'+
+    '<div class="bar"><div class="trk"><b class="g-neg" style="width:'+Math.max(ep,.6).toFixed(1)+'%"></b></div>'+pin(Math.max(ep,3),pc1(ep)+' do que vendi')+'</div>'+
+    '<div class="lab">'+n0((S.est||[]).length)+' casos com reembolso no mês</div></section>';
+  return h;
+}
+
 // ---------- Detalhe do mês: anúncios, contas fixas e extrato ----------
 function telaDetalhe(){
   if(S.vcarregando&&!S.v)return carregando('Detalhe do mês');
