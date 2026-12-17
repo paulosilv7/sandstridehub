@@ -1849,7 +1849,7 @@ async function modalDesp(id){
 (function(){
   var pop=null,cur=null,SV='<svg class="selv" width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
   function fechar(){if(pop){pop.remove();pop=null}if(cur){cur.setAttribute('aria-expanded','false');cur=null}}
-  function sync(b){var s=b._s,o=s.options[s.selectedIndex];b.innerHTML='<span>'+esc(o?o.text:'')+'</span>'+SV;b.classList.toggle('ph',!s.value);b.disabled=s.disabled}
+  function sync(b){var s=b._s,o=s.options[s.selectedIndex],h='<span>'+esc(o?o.text:'')+'</span>'+SV;if(b._h!==h){b._h=h;b.innerHTML=h}b.classList.toggle('ph',!s.value);if(b.disabled!==s.disabled)b.disabled=s.disabled}
   function enh(s){var b=document.createElement('button');b.type='button';b.className='selb';b.setAttribute('aria-haspopup','listbox');b.setAttribute('aria-expanded','false');if(s.getAttribute('aria-label'))b.setAttribute('aria-label',s.getAttribute('aria-label'));b._s=s;s._b=b;s.classList.add('ds-nat');s.tabIndex=-1;s.parentNode.insertBefore(b,s.nextSibling);sync(b)}
   function scan(){Array.prototype.forEach.call(document.querySelectorAll('select.selx'),function(s){if(!s._b||!s._b.isConnected){if(s._b)s._b.remove();enh(s)}else sync(s._b)})}
   function abrir(b){
@@ -1878,7 +1878,7 @@ async function modalDesp(id){
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();var L=Array.prototype.filter.call(pop.querySelectorAll('.seli'),function(x){return !x.hidden}),k=L.indexOf(document.activeElement);k=e.key==='ArrowDown'?Math.min(L.length-1,k+1):Math.max(0,k<0?0:k-1);if(L[k])L[k].focus()}
   },true);
   window.addEventListener('resize',fechar);document.addEventListener('scroll',function(e){if(pop&&!e.target.closest)fechar();else if(pop&&!(e.target.closest&&e.target.closest('.selp')))fechar()},true);
-  function init(){scan();new MutationObserver(function(m){if(m.some(function(x){return x.target.closest&&x.target.closest('.selp')?false:true}))scan()}).observe(document.body,{childList:true,subtree:true})}
+  function init(){scan();new MutationObserver(function(m){if(m.some(function(x){var t=x.target;if(t.nodeType!==1)t=t.parentElement;return !(t&&t.closest&&t.closest('.selp,.selb'))}))scan()}).observe(document.body,{childList:true,subtree:true})}
   if(document.body)init();else document.addEventListener('DOMContentLoaded',init);
 })();
 document.addEventListener('change',function(e){var s=e.target;
