@@ -725,14 +725,14 @@ button.kpi:hover{background:var(--hover)}
 }
 
 .cg{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
-.cg-g{background:var(--elev,#F4F4F2);border-radius:20px;padding:16px 8px 8px}
+.cg-g{background:var(--soft);border-radius:20px;padding:16px 8px 8px}
 .cg-h{display:flex;align-items:center;gap:8px;padding:0 12px}.cg-h h3{margin:0;font-size:15px;font-weight:600}
 .cg-g>.sub{margin:2px 12px 10px}
 .cg-r{display:flex;align-items:center;gap:12px;padding:7px 12px;border-radius:14px;min-width:0}
-.cg-r:hover{background:var(--ativo,#E4E4E1)}
-.cg-n{flex:1 1 150px;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cg-b{flex:0 0 22%;height:8px;border-radius:4px;background:rgba(0,0,0,.07);overflow:hidden}.cg-b i{display:block;height:100%;border-radius:4px;background:#8E8E89}.cg-b i.dst{background:var(--destaque,#2A4FB3)}
-.cg-v{flex:0 0 112px;text-align:right;font-variant-numeric:tabular-nums;font-weight:500}.cg-v.z{color:var(--mut,#63635F);font-weight:400;font-size:13px}
+.cg-r:hover{background:var(--ativo)}
+.cg-n{flex:1 1 150px;min-width:0;font-weight:500;line-height:1.25}
+.cg-b{flex:0 0 22%;height:8px;border-radius:4px;background:var(--ativo);overflow:hidden}.cg-b i{display:block;height:100%;border-radius:4px;background:var(--mut)}.cg-b i.dst{background:var(--destaque,#2A4FB3)}
+.cg-v{flex:0 0 104px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-weight:500}.cg-v.z{color:var(--mut);font-weight:400;font-size:13px}
 .cg-a{display:flex;gap:2px;opacity:.35;transition:opacity .2s}.cg-r:hover .cg-a,.cg-a:focus-within{opacity:1}
 @media(max-width:900px){.cg{grid-template-columns:1fr}.cg-b{display:none}}
 </style></head><body>
@@ -1564,7 +1564,7 @@ function telaCategorias2(){
       (barra?'<span class="cg-b"><i class="'+(k.nome===top?'dst':'')+'" style="width:'+(mx>0?Math.max(v/mx*100,v>0?4:0):0).toFixed(1)+'%"></i></span>':'')+
       '<span class="cg-v'+(v?'':' z')+'">'+(v?'R$ '+bg2(v):'sem gasto')+'</span>'+
       '<span class="cg-a"><button type="button" class="ib" data-ecat="'+k.id+'" aria-label="Editar '+esc(k.nome)+'" title="Editar">'+ic('pencil',15)+'</button><button type="button" class="ib" data-dcat="'+k.id+'" aria-label="Apagar '+esc(k.nome)+'" title="Apagar">'+ic('trash',15)+'</button></span></div>'}
-  function grupo(t,sub,L,barra){return '<div class="cg-g"><div class="cg-h"><h3>'+t+'</h3><span class="tag ex">'+L.length+'</span></div><p class="sub">'+sub+'</p><div class="cg-l">'+L.map(function(k){return lin(k,barra)}).join('')+'</div></div>'}
+  function grupo(t,sub,L,barra){return '<div class="cg-g"><div class="cg-h"><h3>'+t+'</h3><span class="tag neu" style="background:var(--ativo)">'+L.length+'</span></div><p class="sub">'+sub+'</p><div class="cg-l">'+L.map(function(k){return lin(k,barra)}).join('')+'</div></div>'}
   h+='<section class="card"><div class="ch">'+chip('tag','neu',1)+'<h2>Categorias de despesa</h2><div class="sp"></div><span class="sub">Gasto em '+mesNome(S.ym)+'</span><button class="btn sm" data-ncat>'+ic('plus',15)+'Nova categoria</button></div><div class="cg">'+
     grupo('Contam como despesa','Entram no “Sobrou no mês” e em Resultados.',dentro,true)+
     grupo('Ficam fora do resultado','Aparecem em Despesas, mas não pesam no lucro: mercadoria, retirada e transferência.',fora,false)+'</div></section>';
