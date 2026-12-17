@@ -394,7 +394,7 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
       await escalar(conversaId, motivo, simular, true); return { ...saida, decisao: "escalou", motivo };
     }
 
-    // Cliente só agradeceu ou confirmou ("ok", "obrigada", "tá bom"): encerra com cordialidade, sem chamar a equipe.
+    // Cliente só agradeceu ou confirmou ("ok", "obrigada", "tá bom"): responde breve e cordialmente (nunca em silêncio).
     const PALAVRAS_FIM = new Set("ok okay blz beleza certo certinho show top otimo otima perfeito combinado entendi entendido ta bom boa tudo bem de nada valeu vlw obrigado obrigada obrigadao obrigadinha obrigadinho muito brigado brigada grato grata gratidao agradeco agradecida fico no aguardo ate mais abraco abracos deus abencoe e eu que por sim isso mesmo fechado positivo tranquilo td joia legal massa disponha".split(" "));
     const palavras = alvo.replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
     const soAgradece = !!ultimaLoja && !gatilhoAcolher && !/\?/.test(textoNovo) && palavras.length > 0 && palavras.length <= 8
