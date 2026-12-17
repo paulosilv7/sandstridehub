@@ -4,6 +4,7 @@ export const TIPOS = [
   ['compras', 'Pedido para aprovação', 'Quando um pedido ao fornecedor chegar do WhatsApp para você conferir e aprovar.'],
   ['resumo', 'Resumo da manhã', 'Às 8h: as tarefas que vencem hoje e as atrasadas.'],
   ['metas', 'Meta batida', 'Quando a meta do mês ou a meta de lucro do dia é alcançada.'],
+  ['contas', 'Contas para pagar', 'Lembrete das contas fixas marcadas no Financeiro, no horário definido em Configurações do Financeiro.'],
 ];
 
 const b64 = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };

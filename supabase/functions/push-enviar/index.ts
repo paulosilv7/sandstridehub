@@ -43,7 +43,7 @@ const amanhaBR = () => new Date(new Date(hojeBR() + "T12:00:00Z").getTime() + 86
 const quando = (iso: string | null) => !iso ? "" : iso === hojeBR() ? "vence hoje" : iso === amanhaBR() ? "vence amanhã" : `vence dia ${dm(iso)}`;
 
 type Aviso = { titulo: string; corpo: string; url?: string; tag?: string };
-const CAMPO: Record<string, string> = { pendente: "compras", desconhecida: "compras", tarefa: "tarefas", meta: "metas", meta_lucro: "metas", resumo: "resumo" };
+const CAMPO: Record<string, string> = { pendente: "compras", desconhecida: "compras", tarefa: "tarefas", meta: "metas", meta_lucro: "metas", resumo: "resumo", conta: "contas" };
 
 async function enviar(usuarios: string[], aviso: Aviso, tipo: string | null): Promise<number> {
   if (!usuarios.length) return 0;
@@ -162,6 +162,37 @@ async function resumo() {
   }
 }
 
+// Lembrete de conta fixa: Configurações do Financeiro definem quantos dias antes, se avisa no dia e a hora (horário de Brasília).
+// Só avisa contas marcadas com "lembrar" e ainda não pagas no mês; só Paulo e Lucas (quem acessa o Financeiro). Um aviso por conta, vencimento e tipo.
+const FIN_USUARIOS = ["0cd665bf-e4fb-4087-91a7-e5312cbafe6a", "ebccd17d-16d7-46cc-82cd-1622c3fd254d"];
+const diasEntre = (a: string, b: string) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400_000);
+async function contas() {
+  const { data: cfg } = await supabase.from("financeiro_lembrete_config").select("ativo, dias_antes, no_dia, hora").eq("id", 1).maybeSingle();
+  if (!cfg?.ativo) return;
+  const agora = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  if (agora < String(cfg.hora).slice(0, 5)) return; // ainda não chegou a hora; o próximo ciclo tenta de novo
+  const hoje = hojeBR();
+  const { data: cs } = await supabase.from("financeiro_contas_fixas").select("id, nome, dia, valor, variavel").eq("ativa", true).eq("lembrar", true);
+  if (!(cs ?? []).length) return;
+  const y = +hoje.slice(0, 4), m = +hoje.slice(5, 7);
+  const meses = [0, 1].map((i) => { const d = new Date(Date.UTC(y, m - 1 + i, 1)); return { ym: d.toISOString().slice(0, 7), nd: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() }; });
+  for (const c of cs!) {
+    for (const mm of meses) {
+      const venc = `${mm.ym}-${String(Math.min(Number(c.dia), mm.nd)).padStart(2, "0")}`;
+      const dias = diasEntre(hoje, venc);
+      const tipo = dias === 0 && cfg.no_dia ? "dia" : dias > 0 && dias === cfg.dias_antes ? "antes" : null;
+      if (!tipo) continue;
+      const { data: pg } = await supabase.from("financeiro_contas_pagas").select("conta_id").eq("conta_id", c.id).eq("mes", mm.ym + "-01").maybeSingle();
+      if (pg) continue; // já paga
+      if ((await supabase.from("push_enviados").insert({ chave: `conta:${c.id}:${venc}:${tipo}` })).error) continue; // já avisada
+      const v = Number(c.valor ?? 0);
+      const tx = await texto("conta_vencer", { conta: c.nome, quando: dias === 0 ? "vence hoje" : dias === 1 ? "vence amanhã" : `vence dia ${dm(venc)} (em ${dias} dias)`,
+        valor: v > 0 ? (c.variavel ? "cerca de " : "") + dinheiro(v) : "" });
+      await enviar(FIN_USUARIOS, { ...tx, url: SITE + "/financeiro/#despesas", tag: `conta-${c.id}-${venc}` }, "conta");
+    }
+  }
+}
+
 Deno.serve(async (req) => {
   const { data: seg } = await supabase.from("lucro_segredo").select("valor").limit(1).maybeSingle();
   if (!seg?.valor || (req.headers.get("x-lucro-token") ?? "") !== seg.valor) return new Response("não autorizado", { status: 401 });
@@ -176,6 +207,7 @@ Deno.serve(async (req) => {
       else if (c.tipo === "meta") await meta(c);
       else if (c.tipo === "meta_lucro") await metaLucro();
       else if (c.tipo === "resumo") await resumo();
+      else if (c.tipo === "conta") await contas();
       else if (c.tipo === "teste") {
         const n = await enviar([String(c.usuario_id)], { titulo: "Avisos funcionando ✅", corpo: "Este aparelho vai receber os avisos do Sandstride.", tag: "teste" }, null);
         if (!n) await diag("teste: nenhum aparelho inscrito para este usuário");

@@ -154,6 +154,13 @@ button.kpi:hover{background:var(--hover)}
 .lanc{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 .lanc .fld{flex:1 1 140px;min-width:0}.lanc .fld.grow{flex:2 1 220px}.lanc .btn{flex:none}
 .fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--ink2)}
+.lbr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border-radius:16px;background:var(--soft)}
+.lbr .lt{display:flex;flex-direction:column;min-width:0}.lbr .lt b{font-size:14px;font-weight:600}.lbr .lt small{font-size:12px;color:var(--mut)}
+.lbi{display:inline-grid;place-items:center;vertical-align:-2px;margin-left:8px;color:var(--destaque)}
+.nv .lcr{display:flex!important;align-items:center;justify-content:space-between;gap:16px;min-height:48px}.nv .lcr .nm{min-width:0;flex:1}
+.nv .lcl{max-height:300px;overflow-y:auto}
+.nv .lcr .fld,.nv .selb{width:auto}.nv .lcr .selb{min-width:170px}
+.lch{height:42px;border-radius:14px;border:0;background:var(--soft);padding:0 14px;font:inherit;font-size:14px;font-weight:500;color:var(--ink);outline:none;color-scheme:dark light}
 .selb{height:42px;border-radius:14px;border:0;background:var(--soft);padding:0 34px 0 14px;font:inherit;font-size:14px;font-weight:500;color:var(--ink);width:100%;text-align:left;cursor:pointer;display:flex;align-items:center;position:relative;transition:background .15s}
 .selb:hover{background:var(--hover)}.selb>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.selb.ph>span{color:var(--mut);font-weight:400}
 .selb .selv{position:absolute;right:14px;top:50%;margin-top:-4px;color:var(--mut);transition:transform .2s}.selb[aria-expanded="true"] .selv{transform:rotate(180deg)}
@@ -1052,7 +1059,7 @@ function cardDet(c,A){
 // ---------- Visão geral ----------
 function rowConta(c,hj){
   var v=vencIso(c),p=pagaDe(c),late=!p&&v<hj,hoje=!p&&v===hj,cl=late?'late':hoje?'hoje':'',tag=p?'<span class="tag ok">'+nic('check',12)+'Paga em '+ddmm(p.pago_em)+'</span>':late?'<span class="tag late">'+nic('undo',12)+'Atrasada</span>':hoje?'<span class="tag hoje">'+nic('alert',12)+'Vence hoje</span>':(v===addDias(hj,1)?'<span class="tag hoje">'+nic('alert',12)+'Vence amanhã</span>':'');
-  return '<button type="button" class="rw" data-conta="'+c.id+'"><div class="dq '+cl+'">'+v.slice(8)+'<small>'+mes3(v.slice(0,7)).toLowerCase()+'</small></div><div class="g"><div>'+esc(c.nome)+'</div><div class="m">'+esc(c.categoria)+(c.variavel?' · varia':'')+'</div></div><div class="v">R$ '+d2(p?+p.valor_pago:+c.valor)+'</div>'+tag+'</button>';
+  return '<button type="button" class="rw" data-conta="'+c.id+'"><div class="dq '+cl+'">'+v.slice(8)+'<small>'+mes3(v.slice(0,7)).toLowerCase()+'</small></div><div class="g"><div>'+esc(c.nome)+(c.lembrar?'<span class="lbi" title="Lembrete ligado">'+nic('bell',13)+'</span>':'')+'</div><div class="m">'+esc(c.categoria)+(c.variavel?' · varia':'')+'</div></div><div class="v">R$ '+d2(p?+p.valor_pago:+c.valor)+'</div>'+tag+'</button>';
 }
 function cardFixas(C,pagas,hj){
   return '<section class="card s4">'+chead('check','Contas fixas')+'<div><div class="val">'+pagas.length+'<span class="un">de '+C.length+' pagas</span></div></div><div class="dots">'+C.map(function(x){return '<i class="'+(pagaDe(x)?'p':vencIso(x)<hj?'l':'')+'"></i>'}).join('')+'</div><div class="leg"><span><i style="background:var(--f-pos)"></i>Pagas</span><span><i style="background:var(--f-neg)"></i>Atrasadas</span><span><i style="background:var(--soft)"></i>Em aberto</span></div><div class="lab">A pagar no mês: R$ '+r0(sum(C.filter(function(x){return !pagaDe(x)}),function(x){return +x.valor}))+'</div></section>';
@@ -1536,9 +1543,18 @@ function calCorpo(){
 function telaConfig(){
   if(S.vcarregando)return carregando('Configurações');
   var h=head('Configurações');
+  var LC=S.lcfg||{},HRS=String(LC.hora||'09:00').slice(0,5),DA=[[0,'Não avisar antes'],[1,'1 dia antes'],[2,'2 dias antes'],[3,'3 dias antes'],[5,'5 dias antes'],[7,'7 dias antes']],cAt=S.contas.filter(function(x){return x.ativa}),nLem=cAt.filter(function(x){return x.lembrar}).length;
+  var cardLemb='<section class="card"><div class="ch">'+chip('clock','neu',1)+'<h2>Lembretes de contas</h2><div class="sp"></div><span class="tag ex">'+nLem+(nLem===1?' conta':' contas')+'</span></div>'+
+    '<div class="tbl"><div class="tr lcr"><div class="nm"><span>Lembretes ligados</span></div><button type="button" class="tog" data-lcfg-t="ativo" aria-pressed="'+!!LC.ativo+'" aria-label="Lembretes ligados"></button></div>'+
+    '<div class="tr lcr"><div class="nm"><span>Avisar antes do vencimento</span></div><select class="selx lcs" data-lcfg="dias_antes" aria-label="Avisar antes do vencimento">'+DA.map(function(o){return '<option value="'+o[0]+'"'+(+LC.dias_antes===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>'+
+    '<div class="tr lcr"><div class="nm"><span>Avisar também no dia do vencimento</span></div><button type="button" class="tog" data-lcfg-t="no_dia" aria-pressed="'+!!LC.no_dia+'" aria-label="Avisar no dia do vencimento"></button></div>'+
+    '<div class="tr lcr"><div class="nm"><span>Horário do aviso</span></div><input type="time" class="lch" data-lcfg="hora" value="'+HRS+'" aria-label="Horário do aviso"></div></div>'+
+    '<p class="sub av-tit" style="margin:4px 0 0">Contas com lembrete</p><div class="tbl lcl">'+
+    (cAt.length?cAt.map(function(x){return '<div class="tr lcr"><div class="nm"><span class="chip sm neu" style="width:30px;height:30px">'+ic(catI(x.categoria),15)+'</span><span>'+esc(x.nome)+'<small class="mut" style="display:block;font-weight:400">vence dia '+x.dia+'</small></span></div><button type="button" class="tog" data-lemb="'+x.id+'" aria-pressed="'+!!x.lembrar+'" aria-label="Lembrar de pagar '+esc(x.nome)+'"></button></div>'}).join(''):'<p class="sub">Nenhuma conta fixa ativa.</p>')+'</div>'+
+    '<p class="sub">O aviso chega no celular de Paulo e Lucas, só para contas ainda não pagas no mês. Ligue os avisos de contas em Configurações do hub, neste aparelho.</p></section>';
   h+='<div class="g2"><section class="card"><div class="ch">'+chip('tag','neu',1)+'<h2>Categorias de despesa</h2><div class="sp"></div><button class="btn sm" data-ncat>'+ic('plus',15)+'Nova categoria</button></div><div class="tbl" style="--cols:minmax(0,1fr) 120px 120px 80px"><div class="th"><span>Categoria</span><span class="r">Incluso no preço</span><span class="r">Entra no resultado</span><span></span></div>'+
     S.cats.map(function(k){return '<div class="tr"><div class="nm"><span class="chip sm neu" style="width:30px;height:30px">'+ic(catI(k.nome),15)+'</span><span>'+esc(k.nome)+'</span></div><span class="r" data-l="Incluso no preço"><button type="button" class="tog" data-tog="'+k.id+'|incluso_preco" aria-pressed="'+!!k.incluso_preco+'" aria-label="Incluso no preço"></button></span><span class="r" data-l="Entra no resultado"><button type="button" class="tog" data-tog="'+k.id+'|entra_resultado" aria-pressed="'+!!k.entra_resultado+'" aria-label="Entra no resultado"></button></span><span class="r ac2"><button type="button" class="ib" data-ecat="'+k.id+'" aria-label="Editar '+esc(k.nome)+'" title="Editar">'+ic('pencil',15)+'</button><button type="button" class="ib" data-dcat="'+k.id+'" aria-label="Apagar '+esc(k.nome)+'" title="Apagar">'+ic('trash',15)+'</button></span></div>'}).join('')+'</div></section>';
-  h+='<section class="card" style="align-self:start"><div class="ch">'+chip('send','rec',1)+'<h2>Grupo Financeiro no Telegram</h2></div><div class="tbl"><div class="tr" style="grid-template-columns:minmax(0,1fr) auto"><div class="nm"><span>Status</span></div>'+(S.tgOk?pill('pago','check','Grupo ligado'):pill('disp','clock','Aguardando criar o grupo'))+'</div><div class="tr" style="grid-template-columns:minmax(0,1fr) auto"><div class="nm"><span>Aviso de conta fixa</span></div>'+pill('neu','cal','1 dia antes')+'</div><div class="tr" style="grid-template-columns:minmax(0,1fr) auto"><div class="nm"><span>Acesso</span></div>'+pill('neu','lock','Paulo e Lucas')+'</div></div></section></div>';
+  h+='<div style="display:flex;flex-direction:column;gap:16px;align-self:start;min-width:0">'+cardLemb+'<section class="card"><div class="ch">'+chip('send','rec',1)+'<h2>Grupo Financeiro no Telegram</h2></div><div class="tbl"><div class="tr" style="grid-template-columns:minmax(0,1fr) auto"><div class="nm"><span>Status</span></div>'+(S.tgOk?pill('pago','check','Grupo ligado'):pill('disp','clock','Aguardando criar o grupo'))+'</div><div class="tr" style="grid-template-columns:minmax(0,1fr) auto"><div class="nm"><span>Aviso de conta fixa</span></div>'+pill('neu','cal','1 dia antes')+'</div><div class="tr" style="grid-template-columns:minmax(0,1fr) auto"><div class="nm"><span>Acesso</span></div>'+pill('neu','lock','Paulo e Lucas')+'</div></div></section></div></div>';
   return h;
 }
 
@@ -1656,7 +1672,8 @@ async function carregarML(force){
   S.carregando=false;S.atu=false;seguro();
 }
 async function carregarBase(){
-  var B=await Promise.all([SB.from('financeiro_categorias').select('*').order('ordem'),SB.from('financeiro_contas_fixas').select('*').order('dia'),SB.from('lojas').select('id,apelido,marketplace')]);
+  var B=await Promise.all([SB.from('financeiro_categorias').select('*').order('ordem'),SB.from('financeiro_contas_fixas').select('*').order('dia'),SB.from('lojas').select('id,apelido,marketplace'),SB.from('financeiro_lembrete_config').select('*').eq('id',1).maybeSingle()]);
+  S.lcfg=(B[3]&&B[3].data)||{ativo:true,dias_antes:1,no_dia:true,hora:'09:00:00'};
   var c=B[0];if(c.error)throw c.error;S.cats=c.data||[];
   var f=B[1];if(f.error)throw f.error;S.contas=f.data||[];
   var lj=B[2];if(lj.error)throw lj.error;
@@ -1741,11 +1758,36 @@ function modal(t,corpo,botoes){
   });
 }
 function mv(m,n){var e=m.querySelector('[name="'+n+'"]');return e?e.value:''}
+// ---------- Lembrete de pagar conta fixa (aviso no celular; as regras de dia e hora ficam em Configurações) ----------
+function lembRow(on,attr){return '<div class="lbr"><span class="lt"><b>Lembrar de pagar</b><small>Avisa no celular antes do vencimento</small></span><button type="button" class="tog" '+attr+' aria-pressed="'+!!on+'" aria-label="Lembrar de pagar"></button></div>'}
+async function salvarLemb(c,on){
+  var r=await SB.from('financeiro_contas_fixas').update({lembrar:on}).eq('id',c.id);if(r.error)throw r.error;
+  c.lembrar=on;toast(on?'Lembrete ligado: '+c.nome+'.':'Lembrete desligado: '+c.nome+'.');
+}
+async function salvarLcfg(campo,val){
+  var o={id:1,atualizado_em:new Date().toISOString()};o[campo]=val;
+  var r=await SB.from('financeiro_lembrete_config').upsert(o,{onConflict:'id'});if(r.error){console.error(r.error);toast('Não consegui salvar. Tente de novo.');return false}
+  S.lcfg[campo]=val;toast('Lembretes atualizados.');return true;
+}
+document.addEventListener('click',async function(e){
+  var t=e.target.closest&&e.target.closest('[data-lemb]');
+  if(t){var c=S.contas.filter(function(x){return x.id===t.dataset.lemb})[0];if(!c)return;
+    try{await salvarLemb(c,!c.lembrar);render()}catch(x){console.error(x);toast('Não consegui salvar. Tente de novo.')}return}
+  var g=e.target.closest&&e.target.closest('[data-lcfg-t]');
+  if(g){var k=g.dataset.lcfgT;if(await salvarLcfg(k,!S.lcfg[k]))render()}
+});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-lbt]');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true')});
+document.addEventListener('change',async function(e){
+  var el=e.target;if(!el||!el.dataset||!el.dataset.lcfg)return;
+  var k=el.dataset.lcfg,v=k==='dias_antes'?parseInt(el.value,10):el.value;
+  if(k==='hora'&&!/^\d{2}:\d{2}/.test(v))return;
+  if(await salvarLcfg(k,v))render();
+});
 function modalNovaConta(){
-  modal('Nova conta fixa','<label class="fld">Nome<input name="n" placeholder="Ex.: Aluguel"></label><div class="fg"><label class="fld">Dia do vencimento<input name="d" inputmode="numeric" placeholder="30"></label><label class="fld">Valor<input name="v" inputmode="decimal" placeholder="R$ 0,00"></label></div><label class="fld">Categoria'+selCat('','c')+'</label><label class="fld">Tipo de valor<select class="selx" name="t"><option value="f">Fixo</option><option value="v">Varia todo mês</option></select></label>',
+  modal('Nova conta fixa','<label class="fld">Nome<input name="n" placeholder="Ex.: Aluguel"></label><div class="fg"><label class="fld">Dia do vencimento<input name="d" inputmode="numeric" placeholder="30"></label><label class="fld">Valor<input name="v" inputmode="decimal" placeholder="R$ 0,00"></label></div><label class="fld">Categoria'+selCat('','c')+'</label><label class="fld">Tipo de valor<select class="selx" name="t"><option value="f">Fixo</option><option value="v">Varia todo mês</option></select></label>'+lembRow(false,'data-lbt'),
   [{t:'Salvar',fn:async function(m){var n=mv(m,'n').trim(),d=parseInt(mv(m,'d'),10),v=parseBR(mv(m,'v')),c=mv(m,'c');
     if(!n||!(d>=1&&d<=31)||!c){toast('Preencha nome, dia (1 a 31) e categoria.');return false}
-    var r=await SB.from('financeiro_contas_fixas').insert({nome:n,dia:d,valor:v,categoria:c,variavel:mv(m,'t')==='v'});if(r.error)throw r.error;
+    var r=await SB.from('financeiro_contas_fixas').insert({nome:n,dia:d,valor:v,categoria:c,variavel:mv(m,'t')==='v',lembrar:m.querySelector('[data-lbt]').getAttribute('aria-pressed')==='true'});if(r.error)throw r.error;
     toast('Conta fixa criada.');await carregarBase();S.cats.length&&carregarMes(1)}}]);
 }
 function modalConta(id){
@@ -1767,12 +1809,14 @@ function modalConta(id){
   }
   var m=document.createElement('div');m.className='mdl';
   m.innerHTML='<div class="mdl-c mc" role="dialog" aria-label="'+esc(c.nome)+'"><div class="mc-top"><div class="mc-tt"><h3>'+esc(c.nome)+'</h3><div class="mc-meta"><span>'+esc(c.categoria)+'</span>'+st+'</div></div><button type="button" class="mc-x" data-fecha aria-label="Fechar">'+'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'+'</button></div>'+corpo+
+    lembRow(c.lembrar,'data-mc="lembrar"')+
     '<div class="mc-foot"><button type="button" class="btn sec sm" data-mc="editar">'+ic('pencil',14)+'Editar conta</button><button type="button" class="mc-off" data-mc="desativar">Desativar conta</button></div></div>';
   document.body.appendChild(m);
   var armado=false;
   m.addEventListener('click',async function(e){
     if(e.target===m||e.target.closest('[data-fecha]'))return m.remove();
     var b=e.target.closest('[data-mc]');if(!b)return;var a=b.dataset.mc;
+    if(a==='lembrar'){var on2=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on2);try{await salvarLemb(c,on2);render()}catch(x){console.error(x);b.setAttribute('aria-pressed',!on2);toast('Não consegui salvar. Tente de novo.')}return}
     if(a==='editar'){m.remove();return setTimeout(function(){modalEditarConta(c.id)},0)}
     if(a==='desativar'&&!armado){armado=true;b.textContent='Toque de novo para desativar';b.classList.add('on');return}
     b.disabled=true;
@@ -1786,10 +1830,10 @@ function modalConta(id){
 }
 function modalEditarConta(id){
   var c=S.contas.filter(function(x){return x.id===id})[0];if(!c)return;
-  modal('Editar conta fixa','<label class="fld">Nome<input name="n" value="'+esc(c.nome)+'" maxlength="80"></label><div class="fg"><label class="fld">Dia do vencimento<input name="d" inputmode="numeric" value="'+c.dia+'"></label><label class="fld">Valor<input name="v" inputmode="decimal" value="'+NF.format(+c.valor)+'"></label></div><label class="fld">Categoria'+selCat(c.categoria,'c')+'</label><label class="fld">Tipo de valor<select class="selx" name="t"><option value="f"'+(c.variavel?'':' selected')+'>Fixo</option><option value="v"'+(c.variavel?' selected':'')+'>Varia todo mês</option></select></label><p class="sub">Vale para os próximos meses. O que já foi pago continua como está.</p>',
+  modal('Editar conta fixa','<label class="fld">Nome<input name="n" value="'+esc(c.nome)+'" maxlength="80"></label><div class="fg"><label class="fld">Dia do vencimento<input name="d" inputmode="numeric" value="'+c.dia+'"></label><label class="fld">Valor<input name="v" inputmode="decimal" value="'+NF.format(+c.valor)+'"></label></div><label class="fld">Categoria'+selCat(c.categoria,'c')+'</label><label class="fld">Tipo de valor<select class="selx" name="t"><option value="f"'+(c.variavel?'':' selected')+'>Fixo</option><option value="v"'+(c.variavel?' selected':'')+'>Varia todo mês</option></select></label>'+lembRow(c.lembrar,'data-lbt')+'<p class="sub">Vale para os próximos meses. O que já foi pago continua como está.</p>',
   [{t:'Salvar alterações',fn:async function(m){var n=mv(m,'n').trim(),d=parseInt(mv(m,'d'),10),v=parseBR(mv(m,'v')),k=mv(m,'c');
     if(!n||!(d>=1&&d<=31)||!k){toast('Preencha nome, dia (1 a 31) e categoria.');return false}
-    var r=await SB.from('financeiro_contas_fixas').update({nome:n,dia:d,valor:v,categoria:k,variavel:mv(m,'t')==='v'}).eq('id',c.id);if(r.error)throw r.error;
+    var r=await SB.from('financeiro_contas_fixas').update({nome:n,dia:d,valor:v,categoria:k,variavel:mv(m,'t')==='v',lembrar:m.querySelector('[data-lbt]').getAttribute('aria-pressed')==='true'}).eq('id',c.id);if(r.error)throw r.error;
     toast('Conta fixa atualizada.');await carregarBase();carregarMes(1)}}]);
 }
 function modalNovaCat(){
