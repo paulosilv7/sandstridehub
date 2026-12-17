@@ -201,22 +201,30 @@ async function perguntarAoModelo(ctx: any): Promise<{ acao: string; resposta: st
   const antigas = ctx.mensagens.filter((m: any) => !m.nova).map(linha).join("\n") || "(nenhuma)";
   const novasTxt = ctx.mensagens.filter((m: any) => m.nova).map(linha).join("\n") || "(nenhuma)";
   const historico = `HISTÓRICO ANTERIOR (já foi tratado; a loja já respondeu o que era pedido até aqui):\n${antigas}\n\nMENSAGENS NOVAS DO CLIENTE (analise SOMENTE estas, no contexto do histórico):\n${novasTxt}`;
-  const r = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` },
-    signal: AbortSignal.timeout(45_000),
-    body: JSON.stringify({
-      model: MODELO,
-      temperature: 0.3,
-      max_tokens: 400,
-      response_format: { type: "json_schema", json_schema: ESQUEMA },
-      messages: [
-        { role: "system", content: instrucoes(ctx) },
-        { role: "user", content: `BASE DE CONHECIMENTO:\n${base}\n\nDADOS:\n${dados}\n\nCONVERSA:\n${historico}\n\nDecida agora.` },
-      ],
-    }),
-  });
-  const j: any = await r.json().catch(() => ({}));
+  // Tenta de novo quando a OpenAI está sobrecarregada (503/429/500): cliente nunca pode ficar sem resposta por falha momentânea.
+  let r: Response | null = null, j: any = {};
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    r = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` },
+      signal: AbortSignal.timeout(45_000),
+      body: JSON.stringify({
+        model: MODELO,
+        temperature: 0.3,
+        max_tokens: 400,
+        response_format: { type: "json_schema", json_schema: ESQUEMA },
+        messages: [
+          { role: "system", content: instrucoes(ctx) },
+          { role: "user", content: `BASE DE CONHECIMENTO:\n${base}\n\nDADOS:\n${dados}\n\nCONVERSA:\n${historico}\n\nDecida agora.` },
+        ],
+      }),
+    }).catch(() => null);
+    j = r ? await r.json().catch(() => ({})) : {};
+    if (r && r.ok) break;
+    if (r && ![429, 500, 502, 503, 504].includes(r.status)) break;
+    await dormir(2000 * (tentativa + 1));
+  }
+  if (!r) throw new Error("OpenAI sem resposta");
   if (!r.ok) throw new Error(`OpenAI ${r.status}: ${String(j?.error?.message ?? "").slice(0, 200)}`);
   // Guarda o consumo (tokens e custo) para a página de custos da Central.
   if (j?.usage) {
@@ -387,18 +395,11 @@ async function atender(conversaId: string, simular: boolean, textoTeste?: string
     }
 
     // Cliente só agradeceu ou confirmou ("ok", "obrigada", "tá bom"): encerra com cordialidade, sem chamar a equipe.
-    const PALAVRAS_FIM = new Set("ok okay blz beleza certo certinho show top otimo otima perfeito combinado entendi entendido ta bom boa tudo bem de nada valeu vlw obrigado obrigada obrigadao obrigadinha obrigadinho muito brigado brigada grato grata gratidao agradeco agradecida fico no aguardo ate mais abraco abracos deus abencoe e eu que por sim isso mesmo fechado positivo tranquilo td joia legal massa disponha dia tarde noite".split(" "));
+    const PALAVRAS_FIM = new Set("ok okay blz beleza certo certinho show top otimo otima perfeito combinado entendi entendido ta bom boa tudo bem de nada valeu vlw obrigado obrigada obrigadao obrigadinha obrigadinho muito brigado brigada grato grata gratidao agradeco agradecida fico no aguardo ate mais abraco abracos deus abencoe e eu que por sim isso mesmo fechado positivo tranquilo td joia legal massa disponha".split(" "));
     const palavras = alvo.replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
     const soAgradece = !!ultimaLoja && !gatilhoAcolher && !/\?/.test(textoNovo) && palavras.length > 0 && palavras.length <= 8
       && palavras.every((w) => PALAVRAS_FIM.has(w)) && !novas.some((m: any) => Array.isArray(m.anexos) && m.anexos.length);
-    if (soAgradece && /qualquer duvida|a disposicao|e so chamar/.test(norm(String(ultimaLoja?.texto ?? "")))) {
-      // A loja já se despediu: não responde de novo, só tira a conversa das pendentes.
-      if (!simular) {
-        await supabase.from("conversas").update({ aguardando_resposta: false, escalada_motivo: null }).eq("id", conversaId);
-        await registrar(conversaId, "encerrou", "[encerramento] Cliente só agradeceu; conversa encerrada sem nova resposta.", null, false);
-      }
-      return { ...saida, decisao: "encerrou", motivo: "cliente só agradeceu e a loja já tinha se despedido" };
-    }
+    // Regra do Paulo: agradecimento final do cliente também conta como demora se ficar sem resposta. Nunca encerra em silêncio: responde (abaixo).
 
     // 2. Modelo
     const { data: base } = await supabase.from("sandy_conhecimento").select("titulo, texto, escopo").eq("ativo", true);
