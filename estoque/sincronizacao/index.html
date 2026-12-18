@@ -110,6 +110,15 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .sw{width:44px;height:26px;border-radius:999px;background:var(--ativo);position:relative;flex:none;transition:background var(--t-medio)}
 .sw i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--cartao);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform var(--t-medio) var(--ease)}
 .sw.on{background:var(--destaque)}.sw.on i{transform:translateX(18px);background:#fff}
+.ibtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--borda);flex:none;transition:background var(--t-rapido)}
+.ibtn:hover{background:var(--elevado)}.ibtn[aria-expanded="true"]{background:var(--destaque);color:var(--no-destaque);border-color:transparent}
+.rolar{overflow-x:auto}.tab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tab th{font-size:12px;font-weight:500;color:var(--suave);text-align:right;padding:8px 12px;border-bottom:1px solid var(--borda)}
+.tab th:first-child,.tab td:first-child{text-align:left}
+.tab td{padding:12px;text-align:right;border-bottom:1px solid var(--borda);font-size:14px}
+.tab tr:last-child td{border-bottom:0}.tab td.z{color:var(--suave);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--suave) 22%,transparent) 0 2px,transparent 2px 6px)}
+.tab small{color:var(--suave);font-size:11px}
+.chip .mkic{width:16px;height:16px;border-radius:4px;margin-right:6px}.chip.lig{background:color-mix(in srgb,var(--recebido) 13%,transparent);color:var(--recebido)}
 </style>
 </head>
 <body>
@@ -130,7 +139,7 @@ const COR = { 'RUNNING-PRE': ['Preto', '#1A1A1A'], 'RUNNING-ROS': ['Rosa', '#E58
 const MP = { mercado_livre: 'Mercado Livre', shopee: 'Shopee', tiktok_shop: 'TikTok Shop' };
 const dt = (v) => v ? new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '';
 const nomeLoja = (l) => { const [m, ...r] = l.split(' '); return (MP[m] || m) + ' ' + r.join(' '); };
-let D = null, aberto = false;
+let D = null, aberto = false, editando = false;
 const LOGO = { mercado_livre: '../../img/marketplaces/mercadolivre-icone.png', shopee: '../../img/marketplaces/shopee-icone.jpg', tiktok_shop: '../../img/marketplaces/tiktokshop-icone.png' };
 const logo = (m, c = '') => `<img class="mkic ${c}" src="${LOGO[m] || ''}" alt="${MP[m] || m}" title="${MP[m] || m}">`;
 const foto = (f) => f && f.indexOf('sb:') === 0 ? SUPABASE_URL + '/storage/v1/object/public/fotos-estoque/' + encodeURI(f.slice(3)) : '';
@@ -144,14 +153,18 @@ function desenhar() {
   const d = $('#det'); d.hidden = !aberto;
   if (!aberto) return;
   const cores = [...new Set(D.saldo.map((x) => x.codigo))], tams = ['34/35', '36/37', '38/39'];
-  d.innerHTML = `<div class="qcab"><h3>Lojas</h3><span class="suave" style="font-size:12.5px">A chave fica guardada; nada é enviado ainda.</span></div>
-   <ul class="lista">${L.map((l) => `<li><div style="flex-direction:row;align-items:center;gap:12px">${logo(l.marketplace)}<div><b>${esc(l.nome)}</b><span>${l.anuncios} anúncios, ${l.zerados} zerados</span></div></div><button class="sw${l.ligado ? ' on' : ''}" role="switch" aria-checked="${l.ligado}" aria-label="Sincronizar ${esc(l.nome)}" data-id="${l.id}"><i></i></button></li>`).join('')}</ul>
+  const lojasHtml = L.map((l) => `<li><div style="flex-direction:row;align-items:center;gap:12px">${logo(l.marketplace)}<div><b>${esc(l.nome)}</b><span>${l.anuncios} anúncios, ${l.zerados} zerados</span></div></div><button class="sw${l.ligado ? ' on' : ''}" role="switch" aria-checked="${l.ligado}" aria-label="Sincronizar ${esc(l.nome)}" data-id="${l.id}"><i></i></button></li>`).join('');
+  const ativas = L.filter((l) => l.ligado).length;
+  d.innerHTML = `<div class="qcab"><h3>Lojas</h3><span class="suave" style="font-size:13px">${ativas} de ${L.length} ligadas</span>
+     <button class="ibtn" id="lapis" aria-label="Editar lojas" aria-expanded="${editando}" title="Editar lojas"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm10-13 3 3"/></svg></button></div>
+   ${editando ? `<p class="suave" style="font-size:12.5px">A chave fica guardada; nada é enviado ainda.</p><ul class="lista">${lojasHtml}</ul>` : `<div class="lj">${L.map((l) => `<span class="chip ${l.ligado ? 'lig' : ''}">${logo(l.marketplace)}${esc(l.nome)}</span>`).join('')}</div>`}
    <div class="qcab" style="margin-top:var(--e2)"><h3>Variações</h3></div>
-   <div class="tb">${'<span></span>' + tams.map((t) => `<span class="h">${t}</span>`).join('') + cores.map((c) => {
-     const n = D.saldo.find((y) => y.codigo === c).cor;
-     return `<span class="cor">${esc(n)}</span>` + tams.map((t) => { const x = D.saldo.find((y) => y.codigo === c && y.tamanho === t);
-       return x ? `<div class="cel${x.disponivel === 0 ? ' zero' : ''}"><b>${x.disponivel}</b><span>${x.reservado ? 'de ' + x.fisico : 'disponível'}</span></div>` : '<div class="cel"></div>'; }).join(''); }).join('')}</div>
+   <div class="rolar"><table class="tab"><thead><tr><th>Cor</th>${tams.map((t) => `<th>${t}</th>`).join('')}<th>Total</th></tr></thead><tbody>${cores.map((c) => {
+     const n = D.saldo.find((y) => y.codigo === c).cor; let tot = 0;
+     const cel = tams.map((t) => { const x = D.saldo.find((y) => y.codigo === c && y.tamanho === t); if (!x) return '<td>-</td>'; tot += x.disponivel; return `<td class="${x.disponivel === 0 ? 'z' : ''}">${x.disponivel}${x.reservado ? `<small> de ${x.fisico}</small>` : ''}</td>`; }).join('');
+     return `<tr><td>${esc(n)}</td>${cel}<td><b>${tot}</b></td></tr>`; }).join('')}</tbody></table></div>
    ${sem ? `<div class="qcab" style="margin-top:var(--e2)"><h3>Alertas</h3></div><ul class="lista">${D.sem_vinculo.map((x) => `<li><div><b>${esc(x.sku)}</b><span>Pedido sem vínculo: ${x.pedidos} pedido(s), último em ${dt(x.ultimo)}</span></div><span class="tag ate">sem vínculo</span></li>`).join('')}</ul>` : ''}`;
+  $('#lapis').onclick = () => { editando = !editando; desenhar(); };
   d.querySelectorAll('.sw').forEach((b) => b.onclick = async () => {
     const l = D.lojas.find((x) => x.id === b.dataset.id), novo = !l.ligado; l.ligado = novo; desenhar();
     const { error } = await sb.rpc('est_sync_chave', { p_modelo: 'RUNNING', p_loja: l.id, p_ligado: novo });
