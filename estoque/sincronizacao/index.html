@@ -103,6 +103,13 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .chave i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--cartao);box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .alerta{color:var(--atencao-t)}
 @media (max-width:900px){.grade{grid-template-columns:minmax(0,1fr)}}
+.mc .cab{display:flex;align-items:center;gap:var(--e4)}
+.mc .foto{width:64px;height:64px;border-radius:var(--r-g);object-fit:cover;background:#fff;flex:none}
+.mc .lj{display:flex;gap:var(--e2)}
+.mkic{width:20px;height:20px;border-radius:6px;object-fit:cover;display:block;flex:none}
+.sw{width:44px;height:26px;border-radius:999px;background:var(--ativo);position:relative;flex:none;transition:background var(--t-medio)}
+.sw i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--cartao);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform var(--t-medio) var(--ease)}
+.sw.on{background:var(--destaque)}.sw.on i{transform:translateX(18px);background:#fff}
 </style>
 </head>
 <body>
@@ -123,28 +130,38 @@ const COR = { 'RUNNING-PRE': ['Preto', '#1A1A1A'], 'RUNNING-ROS': ['Rosa', '#E58
 const MP = { mercado_livre: 'Mercado Livre', shopee: 'Shopee', tiktok_shop: 'TikTok Shop' };
 const dt = (v) => v ? new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '';
 const nomeLoja = (l) => { const [m, ...r] = l.split(' '); return (MP[m] || m) + ' ' + r.join(' '); };
-let D = null, aberto = null;
-const clsLoja = (m) => m === 'mercado_livre' ? 'mlv' : m === 'shopee' ? 'shp' : 'tkt';
+let D = null, aberto = false;
+const LOGO = { mercado_livre: '../../img/marketplaces/mercadolivre-icone.png', shopee: '../../img/marketplaces/shopee-icone.jpg', tiktok_shop: '../../img/marketplaces/tiktokshop-icone.png' };
+const logo = (m, c = '') => `<img class="mkic ${c}" src="${LOGO[m] || ''}" alt="${MP[m] || m}" title="${MP[m] || m}">`;
+const foto = (f) => f && f.indexOf('sb:') === 0 ? SUPABASE_URL + '/storage/v1/object/public/fotos-estoque/' + encodeURI(f.slice(3)) : '';
 function desenhar() {
-  const lojas = [...new Set(D.anuncios.map((a) => a.loja))];
-  const marks = [...new Set(lojas.map((l) => l.split(' ')[0]))];
-  const sem = D.sem_vinculo.length, zer = D.anuncios.filter((a) => !a.alvo).length;
-  $('#cards').innerHTML = `<button class="mc ent${aberto ? ' on' : ''}" id="cRun"><div><h3>Running</h3><div class="suave">${D.anuncios.length} variações vinculadas</div></div>
-    <div class="st"><div><span>Anúncios</span><b>${D.anuncios.length}</b></div><div><span>Alertas</span><b class="${sem ? 'alerta' : ''}">${sem}</b></div><div><span>Zerariam</span><b>${zer}</b></div></div>
-    <div class="lj">${marks.map((m) => `<span class="chip ${clsLoja(m)}">${MP[m] || m}</span>`).join('')}</div>
-    <span class="chave"><i></i>Desligado (sombra)</span></button>`;
+  const L = D.lojas, tot = L.reduce((a, l) => a + l.anuncios, 0), zer = L.reduce((a, l) => a + l.zerados, 0), sem = D.sem_vinculo.length;
+  const marks = [...new Set(L.map((l) => l.marketplace))];
+  $('#cards').innerHTML = `<button class="mc ent${aberto ? ' on' : ''}" id="cRun"><div class="cab"><img class="foto" src="${foto(D.foto)}" alt=""><div><h3>Running</h3><div class="suave">Daruj</div></div></div>
+    <div class="st"><div><span>Anúncios</span><b>${tot}</b></div><div><span>Zerados</span><b>${zer}</b></div><div><span>Alertas</span><b class="${sem ? 'alerta' : ''}">${sem}</b></div></div>
+    <div class="lj">${marks.map((m) => logo(m)).join('')}</div></button>`;
   $('#cRun').onclick = () => { aberto = !aberto; desenhar(); };
   const d = $('#det'); d.hidden = !aberto;
   if (!aberto) return;
-  const dif = D.anuncios.filter((a) => !a.alvo).slice(0, 40);
-  d.innerHTML = `<div class="qcab"><h3>Running</h3></div>
-   <h3 style="font-size:14px">Alertas</h3><ul class="lista">${D.sem_vinculo.length ? D.sem_vinculo.map((x) => `<li><div><b>${esc(x.sku)}</b><span>Pedido sem vínculo: ${x.pedidos} pedido(s), último em ${dt(x.ultimo)}</span></div><span class="tag ate">sem vínculo</span></li>`).join('') : '<li class="vazio" style="min-height:0">Nenhum alerta.</li>'}</ul>
-   <h3 style="font-size:14px;margin-top:var(--e2)">Anúncios que seriam zerados</h3><ul class="lista">${dif.map((a) => `<li><div><b>${esc(a.sku)}</b><span>${esc(nomeLoja(a.loja))} · ${esc(a.item)}</span></div><span class="tag sai">zeraria</span></li>`).join('') || '<li class="vazio" style="min-height:0">Nenhum.</li>'}</ul>
-   <p class="suave" style="font-size:12.5px">A diferença contra o número publicado em cada loja entra quando a leitura dos marketplaces estiver ligada.</p>`;
+  const cores = [...new Set(D.saldo.map((x) => x.codigo))], tams = ['34/35', '36/37', '38/39'];
+  d.innerHTML = `<div class="qcab"><h3>Lojas</h3><span class="suave" style="font-size:12.5px">A chave fica guardada; nada é enviado ainda.</span></div>
+   <ul class="lista">${L.map((l) => `<li><div style="flex-direction:row;align-items:center;gap:12px">${logo(l.marketplace)}<div><b>${esc(l.nome)}</b><span>${l.anuncios} anúncios, ${l.zerados} zerados</span></div></div><button class="sw${l.ligado ? ' on' : ''}" role="switch" aria-checked="${l.ligado}" aria-label="Sincronizar ${esc(l.nome)}" data-id="${l.id}"><i></i></button></li>`).join('')}</ul>
+   <div class="qcab" style="margin-top:var(--e2)"><h3>Variações</h3></div>
+   <div class="tb">${'<span></span>' + tams.map((t) => `<span class="h">${t}</span>`).join('') + cores.map((c) => {
+     const n = D.saldo.find((y) => y.codigo === c).cor;
+     return `<span class="cor">${esc(n)}</span>` + tams.map((t) => { const x = D.saldo.find((y) => y.codigo === c && y.tamanho === t);
+       return x ? `<div class="cel${x.disponivel === 0 ? ' zero' : ''}"><b>${x.disponivel}</b><span>${x.reservado ? 'de ' + x.fisico : 'disponível'}</span></div>` : '<div class="cel"></div>'; }).join(''); }).join('')}</div>
+   ${sem ? `<div class="qcab" style="margin-top:var(--e2)"><h3>Alertas</h3></div><ul class="lista">${D.sem_vinculo.map((x) => `<li><div><b>${esc(x.sku)}</b><span>Pedido sem vínculo: ${x.pedidos} pedido(s), último em ${dt(x.ultimo)}</span></div><span class="tag ate">sem vínculo</span></li>`).join('')}</ul>` : ''}`;
+  d.querySelectorAll('.sw').forEach((b) => b.onclick = async () => {
+    const l = D.lojas.find((x) => x.id === b.dataset.id), novo = !l.ligado; l.ligado = novo; desenhar();
+    const { error } = await sb.rpc('est_sync_chave', { p_modelo: 'RUNNING', p_loja: l.id, p_ligado: novo });
+    if (error) { l.ligado = !novo; desenhar(); alert('Não consegui salvar: ' + error.message); }
+  });
 }
 async function carregar() {
   const { data, error } = await sb.rpc('est_sombra_painel');
   if (error) { $('#cards').textContent = 'Não consegui carregar: ' + error.message; return; }
+  if (aberto && D) { const m = Object.fromEntries(D.lojas.map((l) => [l.id, l.ligado])); data.lojas.forEach((l) => { if (l.id in m) l.ligado = m[l.id]; }); }
   D = data; desenhar();
 }
 (async () => {
