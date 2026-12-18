@@ -737,6 +737,15 @@ button.kpi:hover{background:var(--hover)}
 .cg-a{display:flex;gap:2px;opacity:.35;transition:opacity .2s}.cg-r:hover .cg-a,.cg-a:focus-within{opacity:1}
 @media(max-width:900px){.cg{grid-template-columns:1fr}.cg-b{display:none}}
 .fpre{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+
+.dflt{display:grid;grid-template-columns:minmax(190px,1.1fr) minmax(150px,.8fr) minmax(150px,.8fr) minmax(220px,1.6fr);gap:12px 14px;align-items:start}
+.dflt .fld{min-width:0}.dflt .grow{min-width:0}
+.dflt input[type=date],.dflt input[type=search],.dflt .selb{height:46px}
+.dflt .fpre{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dflt .fpre .btn.sm{height:34px;padding:0 15px;font-size:13px}
+.dflt .fpre .btn.sm:not(.sec){background:#2A4FB3;color:#fff}
+.dflt .fpre .fclr{margin-left:auto;background:transparent;color:var(--mut)}
+@media(max-width:900px){.dflt{grid-template-columns:1fr 1fr}.dflt .grow{grid-column:1/-1}}
 </style></head><body>
 <div id="app"></div><div id="ctip" hidden></div><div id="toast" role="status" hidden></div>
 <script type="module">
@@ -1445,7 +1454,7 @@ function telaDespesas2(){
   h+=rsPasso(3,'O que já saiu em '+nm,brlh(c.desp)+(c.fora>0?' · e R$ '+r0(c.fora)+' fora do resultado':''));
   h+='<section class="card">'+chead('list',(S.fde||S.fate)?'Lançamentos '+(S.fde?'de '+ddmm(S.fde)+'/'+S.fde.slice(0,4):'até')+(S.fate?' até '+ddmm(S.fate)+'/'+S.fate.slice(0,4):' em diante'):'Lançamentos de '+nm)+
     '<div class="dflt"><label class="fld">Categoria<select class="selx" data-fcat aria-label="Filtrar por categoria"><option value="">Todas as categorias</option>'+catsOrd().map(function(k){return '<option value="'+esc(k.nome)+'"'+(S.fcat===k.nome?' selected':'')+'>'+esc(k.nome)+'</option>'}).join('')+'</select></label>'+
-    '<label class="fld">De<input type="date" data-fde value="'+esc(S.fde||'')+'" aria-label="Data inicial"></label><label class="fld">Até<input type="date" data-fate value="'+esc(S.fate||'')+'" aria-label="Data final"></label><div class="fpre">'+[['3','3 meses'],['6','6 meses'],['ano','Este ano']].map(function(a){var iv=presetIntv(a[0]),on=S.fde===iv[0]&&S.fate===iv[1];return '<button type="button" class="btn sm'+(on?'':' sec')+'" data-fpre="'+a[0]+'">'+a[1]+'</button>'}).join('')+'</div><label class="fld grow">Buscar<input type="search" data-fq value="'+esc(S.fq||'')+'" placeholder="Nome da despesa, ex.: aluguel" autocomplete="off"></label>'+(S.fcat||S.fq||S.fde||S.fate?'<button type="button" class="btn sm" data-fclr>Limpar filtros</button>':'')+'</div>'+
+    '<label class="fld">De<input type="date" data-fde value="'+esc(S.fde||'')+'" aria-label="Data inicial"></label><label class="fld">Até<input type="date" data-fate value="'+esc(S.fate||'')+'" aria-label="Data final"></label><label class="fld grow">Buscar<input type="search" data-fq value="'+esc(S.fq||'')+'" placeholder="Nome da despesa, ex.: aluguel" autocomplete="off"></label>'+'<div class="fpre">'+[['3','3 meses'],['6','6 meses'],['ano','Este ano']].map(function(a){var iv=presetIntv(a[0]),on=S.fde===iv[0]&&S.fate===iv[1];return '<button type="button" class="btn sm'+(on?'':' sec')+'" data-fpre="'+a[0]+'">'+a[1]+'</button>'}).join('')+(S.fcat||S.fq||S.fde||S.fate?'<button type="button" class="btn sm sec fclr" data-fclr>Limpar filtros</button>':'')+'</div>'+'</div>'+
     '<div class="scroll"><div class="tb"><div class="th"><span class="cA">Descrição</span><span class="cN">Pago em</span><span class="cN">Categoria</span><span class="cN">Comprovante</span><span class="cN">Valor</span></div><div id="dlist">'+corpoDesp2()+'</div></div></div></section>';
   return h+'</div>';
 }
