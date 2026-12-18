@@ -121,6 +121,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .chip .mkic{width:16px;height:16px;border-radius:4px;margin-right:6px}.chip.lig{background:color-mix(in srgb,var(--recebido) 13%,transparent);color:var(--recebido)}
 .mc.off .foto,.mc.off .st,.mc.off .lj{opacity:.45}
 .mc{cursor:pointer}.sw:disabled{opacity:.4;cursor:default}
+.mc .rod{display:flex;align-items:center;justify-content:space-between;gap:var(--e3)}
+.sw.peq{width:36px;height:20px}.sw.peq i{width:14px;height:14px;left:3px;top:3px}.sw.peq.on i{transform:translateX(16px)}
 </style>
 </head>
 <body>
@@ -148,9 +150,9 @@ const foto = (f) => f && f.indexOf('sb:') === 0 ? SUPABASE_URL + '/storage/v1/ob
 function desenhar() {
   const L = D.lojas, tot = L.reduce((a, l) => a + l.anuncios, 0), zer = L.reduce((a, l) => a + l.zerados, 0), sem = D.sem_vinculo.length;
   const marks = [...new Set(L.map((l) => l.marketplace))];
-  $('#cards').innerHTML = `<div class="mc ent${aberto ? ' on' : ''}${D.ligado ? '' : ' off'}" id="cRun" role="button" tabindex="0"><div class="cab"><img class="foto" src="${foto(D.foto)}" alt=""><div style="flex:1;min-width:0"><h3>Running</h3><div class="suave">${D.ligado ? 'Daruj' : 'Sincronização desligada'}</div></div><button class="sw${D.ligado ? ' on' : ''}" id="swGeral" role="switch" aria-checked="${D.ligado}" aria-label="Sincronização do Running"><i></i></button></div>
+  $('#cards').innerHTML = `<div class="mc ent${aberto ? ' on' : ''}${D.ligado ? '' : ' off'}" id="cRun" role="button" tabindex="0"><div class="cab"><img class="foto" src="${foto(D.foto)}" alt=""><div style="flex:1;min-width:0"><h3>Running</h3><div class="suave">${D.ligado ? 'Daruj' : 'Sincronização desligada'}</div></div></div>
     <div class="st"><div><span>Anúncios</span><b>${tot}</b></div><div><span>Zerados</span><b>${zer}</b></div><div><span>Alertas</span><b class="${sem ? 'alerta' : ''}">${sem}</b></div></div>
-    <div class="lj">${marks.map((m) => logo(m)).join('')}</div></div>`;
+    <div class="rod"><div class="lj">${marks.map((m) => logo(m)).join('')}</div><button class="sw peq${D.ligado ? ' on' : ''}" id="swGeral" role="switch" aria-checked="${D.ligado}" aria-label="Sincronização do Running"><i></i></button></div></div>`;
   $('#cRun').onclick = () => { aberto = !aberto; desenhar(); };
   $('#cRun').onkeydown = (e) => { if (e.target.id === 'cRun' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); aberto = !aberto; desenhar(); } };
   $('#swGeral').onclick = async (e) => {
