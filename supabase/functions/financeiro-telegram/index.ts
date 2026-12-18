@@ -48,7 +48,7 @@ function base64(bytes: Uint8Array): string {
   return btoa(s);
 }
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 // O valor da conta fixa é só uma previsão: aceita até 40% de diferença, desde que só UMA conta da lista caiba.
 const perto = (lista: any[], valor: number) => { const ok = lista.filter((c: any) => Math.abs(+c.valor - valor) <= +c.valor * 0.4); return ok.length === 1 ? ok[0] : null; };
 
@@ -127,7 +127,11 @@ async function processar(u: any) {
   const e2e = String(l.id_transacao ?? "").trim() || null;
   let repetido: any = null;
   if (e2e) { const { data: x } = await supabase.from("financeiro_comprovantes").select("id,valor,favorecido").eq("e2e_id", e2e).neq("estado", "descartado").limit(1).maybeSingle(); repetido = x; }
-  if (!repetido && data) { const { data: x } = await supabase.from("financeiro_comprovantes").select("id,valor,favorecido").eq("valor", valor).eq("data_pagamento", data).ilike("favorecido", String(l.favorecido ?? "").slice(0, 12) + "%").neq("estado", "descartado").limit(1).maybeSingle(); repetido = x; }
+  // Mesmo valor, data e favorecido só é repetido se não houver sinal de que são pagamentos diferentes:
+  // códigos Pix diferentes, ou mensagens da equipe diferentes ("Darf II" x "Darf I"). A mensagem manda.
+  const legN = norm(legenda);
+  const difere = (c: any) => !!(e2e && c.e2e_id && e2e !== c.e2e_id) || (!!legN && norm(String(c.legenda ?? "")) !== legN);
+  if (!repetido && data) { const { data: xs } = await supabase.from("financeiro_comprovantes").select("id,valor,favorecido,e2e_id,legenda").eq("valor", valor).eq("data_pagamento", data).ilike("favorecido", String(l.favorecido ?? "").slice(0, 12) + "%").neq("estado", "descartado").limit(20); repetido = (xs ?? []).find((c: any) => !difere(c)) ?? null; }
 
   // casa com conta fixa do mês ainda não paga
   let conta: any = null, liga = "";
