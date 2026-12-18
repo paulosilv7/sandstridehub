@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sincronização de estoque · Sandstride</title>
+<link rel="icon" type="image/png" href="../../favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
+<meta name="theme-color" content="#EDEDEC">
+<script>try{var t=localStorage.getItem("sandstride-tema");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="../../css/shell.css">
+<style>
+/* Sincronização de estoque: segue o Briefing de design v2. Sólido é fato, listrado é o que ainda não foi enviado. Só leitura. */
+:root{
+  --fundo:#EDEDEC; --cartao:#FFFFFF; --elevado:#F4F4F2; --ativo:#E4E4E1; --borda:rgba(26,26,26,.10);
+  --texto:#1A1A1A; --suave:#63635F; --destaque:#2A4FB3; --no-destaque:#FFFFFF; --foco:#2F6BEA;
+  --palco:#121212; --palco-2:#1F1F1F; --palco-3:#2F2F2F; --palco-texto:#FFFFFF; --palco-suave:#9C9C9C; --palco-borda:rgba(255,255,255,.10);
+  --recebido:#1F9D57; --areceber:#2F6BEA; --atencao:#B0730A; --saida:#D8433D;
+  --atencao-t:#8A5A00; --saida-t:#C2332E;
+  --fonte:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --e1:4px; --e2:8px; --e3:12px; --e4:16px; --e5:20px; --e6:24px; --e8:32px; --e12:48px;
+  --r-m:12px; --r-g:16px; --r-painel:24px; --r-pilula:999px;
+  --ease:cubic-bezier(.2,.7,.2,1); --t-rapido:120ms; --t-medio:200ms; --t-entrada:400ms; --t-numero:1000ms;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --fundo:#0A0A0A; --cartao:#161616; --elevado:#1F1F1F; --ativo:#2F2F2F; --borda:rgba(255,255,255,.09);
+  --texto:#FFFFFF; --suave:#9A9A9A; --foco:#6E9BFF; --palco:#000000;
+  --recebido:#5CD08A; --areceber:#6E9BFF; --atencao:#F2B544; --saida:#F0605A; --atencao-t:#F2B544; --saida-t:#F0605A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font-family:var(--fonte);font-size:14px;line-height:1.5;color:var(--texto);background:var(--fundo);min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:left}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--foco);outline-offset:2px}
+h1,h2,h3{font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:16px}
+.suave{color:var(--suave)}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{display:flex;flex-direction:column;gap:var(--e4);max-width:1180px;margin:0 auto;padding:var(--e8) var(--e8) var(--e12)}
+.topo{display:flex;align-items:center;gap:var(--e3) var(--e4);flex-wrap:wrap;margin-bottom:var(--e2)}
+.topo h1{font-size:26px;line-height:1.2}.topo .sp{flex:1}
+.card{background:var(--cartao);border-radius:var(--r-painel);padding:var(--e6);display:flex;flex-direction:column;gap:var(--e4);min-width:0}
+.card.escuro{background:var(--palco);color:var(--palco-texto);border:1px solid var(--palco-borda)}
+.card.escuro .suave{color:var(--palco-suave)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e4)}
+.g21{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--e4)}
+.qcab{display:flex;align-items:center;gap:var(--e3);min-height:32px;flex-wrap:wrap}
+.qcab h3{flex:1 1 140px;min-width:0}
+.ico{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--elevado);flex:none}
+.escuro .ico{background:var(--palco-2)}
+.valor{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.v-palco{font-size:clamp(48px,6vw,72px)}.v-quadro{font-size:32px}
+.tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:var(--r-pilula);font-size:12px;font-weight:500;white-space:nowrap;background:var(--elevado)}
+.tag svg.i{width:14px;height:14px}
+.tag.rec{color:var(--recebido);background:color-mix(in srgb,var(--recebido) 13%,transparent)}
+.tag.ate{color:var(--atencao-t);background:color-mix(in srgb,var(--atencao) 15%,transparent)}
+.tag.sai{color:var(--saida-t);background:color-mix(in srgb,var(--saida) 13%,transparent)}
+.tag.est{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--suave) 22%,transparent) 0 2px,transparent 2px 6px);color:var(--suave);border:1px solid var(--borda)}
+.escuro .tag.est{color:var(--palco-suave);border-color:var(--palco-borda);background:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 2px,transparent 2px 6px)}
+.seg{position:relative;display:inline-flex;background:var(--elevado);border-radius:var(--r-pilula);padding:4px;max-width:100%;overflow-x:auto}
+.seg button{position:relative;z-index:1;height:32px;padding:0 14px;border-radius:var(--r-pilula);font-size:13px;font-weight:500;color:var(--suave);white-space:nowrap;transition:color var(--t-medio),background var(--t-medio)}
+.seg button.on{color:var(--no-destaque);background:var(--destaque)}
+.meta-l{height:4px;border-radius:2px;background:var(--palco-3);overflow:hidden}
+.meta-l b{display:block;height:100%;background:#fff;border-radius:2px;transition:width var(--t-numero) var(--ease)}
+.hach{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--suave) 45%,transparent) 0 2px,transparent 2px 6px)}
+/* saldo */
+.tb{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:var(--e2) var(--e3);align-items:center}
+.tb .h{font-size:12px;color:var(--suave);text-align:center}
+.tb .cor{display:flex;align-items:center;gap:var(--e2);font-weight:500;font-size:13.5px}
+.tb .cor i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.cel{height:56px;border-radius:var(--r-m);background:var(--elevado);display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;line-height:1.2}
+.cel b{font-size:18px;font-weight:600}.cel span{font-size:11px;color:var(--suave)}
+.cel.zero{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--suave) 22%,transparent) 0 2px,transparent 2px 6px)}
+/* listas */
+.lista{list-style:none;padding:0;display:flex;flex-direction:column}
+.lista li{display:flex;align-items:center;gap:var(--e3);min-height:48px;padding:6px var(--e2);margin:0 calc(var(--e2)*-1);border-radius:var(--r-m);font-size:13.5px;transition:background var(--t-rapido)}
+.lista li:hover{background:var(--elevado)}
+.lista li div{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.lista li div b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lista li div span{font-size:12px;color:var(--suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lista li .n{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mais{align-self:flex-start;height:36px;padding:0 18px;border-radius:var(--r-pilula);border:1px solid var(--borda);font-weight:500;font-size:13px}
+.mais:hover{background:var(--elevado)}
+.vazio{color:var(--suave);font-size:13.5px;padding:var(--e3) 0}
+.ent{opacity:0;transform:translateY(8px);animation:ent var(--t-entrada) var(--ease) forwards}
+@keyframes ent{to{opacity:1;transform:none}}
+@media (max-width:900px){.g3,.g21{grid-template-columns:minmax(0,1fr)}.wrap{padding:var(--e4) var(--e4) 96px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:100ms!important}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app">
+  <div class="topo">
+    <h1>Sincronização de estoque</h1><span class="sp"></span>
+    <div class="seg" id="lojas" role="tablist" aria-label="Loja"></div>
+  </div>
+  <div class="card escuro ent" id="palco">
+    <div class="qcab"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M3 8 12 3l9 5v8l-9 5-9-5V8Zm0 0 9 5 9-5M12 13v8"/></svg></span><h3>Running · pares disponíveis</h3><span class="tag est">modo sombra</span></div>
+    <div><div class="valor v-palco" id="pDisp">0</div><div class="suave" style="margin-top:var(--e2)" id="pSub">Carregando…</div></div>
+    <div class="meta-l"><b id="pBarra" style="width:0"></b></div>
+  </div>
+  <div class="g3">
+    <div class="card ent" style="grid-column:span 2;animation-delay:60ms">
+      <div class="qcab"><span class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><h3>Saldo por cor e numeração</h3></div>
+      <div class="tb" id="saldo"></div>
+    </div>
+    <div class="card ent" style="animation-delay:120ms">
+      <div class="qcab"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></span><h3>Pedidos sem vínculo</h3></div>
+      <div><div class="valor v-quadro" id="semN">0</div><div class="suave" style="font-size:13px;margin-top:var(--e2)">SKUs de Running que o sistema não reconhece (30 dias)</div></div>
+      <ul class="lista" id="semL"></ul>
+    </div>
+  </div>
+  <div class="g21">
+    <div class="card ent" style="animation-delay:180ms">
+      <div class="qcab"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><h3>Anúncios</h3><span class="tag est" id="aTag"></span></div>
+      <ul class="lista" id="anuncios"></ul>
+      <button class="mais" id="mais" hidden>Mostrar mais</button>
+    </div>
+    <div class="card ent" style="animation-delay:240ms">
+      <div class="qcab"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><h3>Atividade</h3></div>
+      <ul class="lista" id="ativ"></ul>
+    </div>
+  </div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { SUPABASE_URL, SUPABASE_KEY } from '../../js/config.js';
+import { montarShell } from '../../js/shell.js';
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COR = { 'RUNNING-PRE': ['Preto', '#1A1A1A'], 'RUNNING-ROS': ['Rosa', '#E58AB0'], 'RUNNING-ROX': ['Roxo', '#7A4FBF'], 'RUNNING-VRD': ['Verde', '#2E9E6B'] };
+const MP = { mercado_livre: 'Mercado Livre', shopee: 'Shopee', tiktok_shop: 'TikTok Shop' };
+const dt = (v) => v ? new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '';
+const nomeLoja = (l) => { const [m, ...r] = l.split(' '); return (MP[m] || m) + ' ' + r.join(' '); };
+let D = null, filtro = 'todas', limite = 30;
+
+function contar(el, ate) {
+  if (reduz || ate === 0) { el.textContent = ate; return; }
+  const t0 = performance.now(), dur = 1000;
+  const f = (t) => { const p = Math.min(1, (t - t0) / dur); el.textContent = Math.round(ate * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+const doFiltro = (a) => filtro === 'todas' || a.loja.startsWith(filtro);
+
+function desenhar(primeira) {
+  const s = D.saldo;
+  const disp = s.reduce((a, x) => a + x.disponivel, 0), fis = s.reduce((a, x) => a + x.fisico, 0), res = s.reduce((a, x) => a + x.reservado, 0);
+  if (primeira) contar($('#pDisp'), disp); else $('#pDisp').textContent = disp;
+  $('#pSub').textContent = `${fis} pares na prateleira, ${res} reservados por pedidos pagos. Nada é enviado aos marketplaces. Acompanhando desde ${dt(D.inicio)}.`;
+  $('#pBarra').style.width = fis ? Math.round(disp / fis * 100) + '%' : '0';
+  const cores = [...new Set(s.map((x) => x.codigo))], tams = ['34/35', '36/37', '38/39'];
+  $('#saldo').innerHTML = '<span></span>' + tams.map((t) => `<span class="h">${t}</span>`).join('') + cores.map((c) => {
+    const [n, hex] = COR[c] || [c, '#888'];
+    return `<span class="cor"><i style="background:${hex};border:1px solid var(--borda)"></i>${n}</span>` + tams.map((t) => {
+      const x = s.find((y) => y.codigo === c && y.tamanho === t);
+      return x ? `<div class="cel${x.disponivel === 0 ? ' zero' : ''}"><b>${x.disponivel}</b><span>${x.reservado ? 'de ' + x.fisico + ', ' + x.reservado + ' res.' : 'na prateleira ' + x.fisico}</span></div>` : '<div class="cel"></div>';
+    }).join('');
+  }).join('');
+  $('#semN').textContent = D.sem_vinculo.length;
+  $('#semL').innerHTML = D.sem_vinculo.length ? D.sem_vinculo.slice(0, 5).map((x) => `<li><div><b>${esc(x.sku)}</b><span>${x.pedidos} pedido(s), último em ${dt(x.ultimo)}</span></div></li>`).join('') : '<li class="vazio" style="min-height:0">Tudo reconhecido.</li>';
+  const lista = D.anuncios.filter(doFiltro);
+  $('#aTag').textContent = lista.length + ' variações';
+  $('#anuncios').innerHTML = lista.slice(0, limite).map((a) => {
+    const ativo = ['active', 'NORMAL', 'ACTIVATE'].includes(a.status);
+    return `<li><div><b>${esc(a.sku)}</b><span>${esc(nomeLoja(a.loja))} · ${esc(a.item)}${ativo ? '' : ' · fora do ar'}</span></div><span class="tag ${a.alvo ? 'rec' : 'sai'}">${a.alvo ? 'mostraria ' + a.alvo : 'zeraria'}</span></li>`;
+  }).join('') || '<li class="vazio" style="min-height:0">Nenhum anúncio nesta loja.</li>';
+  $('#mais').hidden = lista.length <= limite;
+  const ev = [...D.log.map((x) => ({ q: x.quando, t: `${x.sku}: ${x.alvo_antes} para ${x.alvo}`, s: nomeLoja(x.loja), tag: 'ate', r: 'mudaria' })),
+    ...D.vendas.map((x) => ({ q: x.pago_em, t: `Venda: ${x.sku}`, s: `${x.pares} par(es) reservado(s)`, tag: 'rec', r: 'venda' }))].sort((a, b) => new Date(b.q) - new Date(a.q)).slice(0, 12);
+  $('#ativ').innerHTML = ev.length ? ev.map((e) => `<li><div><b>${esc(e.t)}</b><span>${esc(e.s)} · ${dt(e.q)}</span></div><span class="tag ${e.tag}">${e.r}</span></li>`).join('') : '<li class="vazio" style="min-height:0">Ainda sem movimento desde o início. Quando houver venda ou baixa, aparece aqui.</li>';
+}
+function filtros() {
+  const ops = [['todas', 'Todas'], ['mercado_livre', 'Mercado Livre'], ['shopee', 'Shopee'], ['tiktok_shop', 'TikTok Shop']];
+  $('#lojas').innerHTML = ops.map(([k, n]) => `<button role="tab" data-k="${k}" class="${k === filtro ? 'on' : ''}">${n}</button>`).join('');
+  $('#lojas').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; filtro = b.dataset.k; limite = 30; filtros(); desenhar(false); };
+}
+async function carregar(primeira) {
+  const { data, error } = await sb.rpc('est_sombra_painel');
+  if (error) { $('#pSub').textContent = 'Não consegui carregar: ' + error.message; return; }
+  D = data; desenhar(primeira);
+}
+$('#mais').onclick = () => { limite += 30; desenhar(false); };
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (!data?.session?.user) { location.replace('../../?next=' + encodeURIComponent(location.pathname)); return; }
+  const sub = (rotulo, d, href, ativo) => ({ rotulo, d, ao: () => { if (!ativo) location.href = href; }, ativo: () => !!ativo });
+  const ic = { estoque: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>', sinc: '<path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2M18 2v4h-4M6 22v-4h4"/>' };
+  montarShell({ ativo: 'estoque', raiz: '../../', subs: [sub('Estoque', ic.estoque, '../', false), sub('Sincronização', ic.sinc, '#', true)] }).catch((e) => console.error('menu lateral', e));
+  filtros(); await carregar(true);
+  setInterval(() => carregar(false), 60000);
+})();
+</script>
+</body>
+</html>
