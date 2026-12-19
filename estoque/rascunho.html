@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Estoque · rascunho · Sandstride</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<script>
+// tema gravado no <html> desde o início (briefing: peças fixas não podem ficar brancas no escuro)
+(function () { try { var t = localStorage.getItem('sandstride-tema'); if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); } })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../css/sistema.css">
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--fundo);color:var(--texto);font:400 14px/1.45 var(--fonte);font-variant-numeric:tabular-nums}
+  button,input{font:inherit;color:inherit}
+  .pg{max-width:1180px;margin:0 auto;padding:var(--e6) max(16px,env(safe-area-inset-right)) calc(var(--e12) + 72px) max(16px,env(safe-area-inset-left))}
+  @media(min-width:1000px){.pg{padding-top:var(--e8);padding-bottom:var(--e12)}}
+
+  /* cabeçalho da página */
+  .topo{display:flex;align-items:center;gap:var(--e3);margin-bottom:var(--e5);flex-wrap:wrap}
+  .topo h1{margin:0;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.3px;flex:1 1 auto}
+  .topo .sub{display:block;font-size:12px;font-weight:400;color:var(--suave);letter-spacing:0;margin-top:2px}
+  .acoes{display:flex;gap:var(--e2);align-items:center}
+  .ic{width:40px;height:40px;border-radius:var(--r-pilula);border:0;background:var(--cartao);display:grid;place-items:center;cursor:pointer;transition:background var(--t-rapido) var(--ease),transform var(--t-rapido) var(--ease)}
+  .ic:hover{background:var(--ativo)} .ic:active{transform:scale(.94)}
+  .ic svg,.btn svg,.tag svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .btn{height:40px;padding:0 var(--e4);border-radius:var(--r-pilula);border:0;background:var(--texto);color:var(--fundo);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:var(--e2);cursor:pointer;transition:transform var(--t-rapido) var(--ease),opacity var(--t-rapido)}
+  .btn:active{transform:scale(.97)} .btn.sec{background:var(--cartao);color:var(--texto)} .btn.sec:hover{background:var(--ativo)}
+
+  /* palco + métricas */
+  .cena{display:grid;gap:var(--e4);grid-template-columns:1fr;margin-bottom:var(--e4)}
+  @media(min-width:1000px){.cena{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}}
+  .palco{background:var(--palco);color:#fff;border-radius:var(--r-painel);padding:var(--e6);display:flex;flex-direction:column;gap:var(--e5);min-width:0}
+  .palco .rot{font-size:13px;font-weight:500;color:#9A9A9A;display:flex;align-items:center;gap:var(--e2)}
+  .palco .num{font-size:clamp(56px,9vw,72px);line-height:1;font-weight:600;letter-spacing:-2px}
+  .palco .num small{font-size:16px;font-weight:400;color:#9A9A9A;letter-spacing:0;margin-left:var(--e2)}
+  .marcas{display:flex;flex-direction:column;gap:var(--e3)}
+  .marca{display:grid;grid-template-columns:96px 1fr auto;gap:var(--e3);align-items:center;font-size:13px}
+  .marca .barra{height:8px;border-radius:var(--r-pilula);background:#2A2A2A;overflow:hidden}
+  .marca .barra i{display:block;height:100%;width:0;border-radius:inherit;background:#6B6B6B;transition:width 900ms var(--ease)}
+  .marca.foco .barra i{background:var(--destaque-claro)} .marca span:first-child{color:#CFCFCF}
+  .marca b{font-weight:600;min-width:44px;text-align:right}
+
+  .tams{display:grid;grid-template-columns:repeat(10,1fr);gap:var(--e2);align-items:end;height:120px;margin-top:auto;padding-top:var(--e4)}
+  .tams div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:var(--e1);height:100%;min-width:0}
+  .tams i{display:block;width:100%;max-width:28px;height:0;border-radius:var(--r-pilula);background:#3A3A3A;transition:height 500ms var(--ease)}
+  .tams .foco i{background:var(--destaque-claro)} .tams span{font-size:12px;color:#9A9A9A} .tams .foco span{color:#fff}
+  .lado{display:grid;gap:var(--e4);grid-template-columns:1fr 1fr;align-content:start}
+  .quadro{background:var(--cartao);border-radius:var(--r-painel);padding:var(--e5);min-width:0}
+  @media(min-width:1000px){.quadro{padding:var(--e6)}}
+  .met .cab{display:flex;align-items:center;gap:var(--e2);font-size:13px;font-weight:500;color:var(--suave);margin-bottom:var(--e3)}
+  .circ{width:32px;height:32px;border-radius:var(--r-pilula);background:var(--elevado);display:grid;place-items:center;flex:none}
+  .circ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  .met .n{font-size:32px;line-height:36px;font-weight:600;letter-spacing:-.5px}
+  .met .leg{font-size:12px;color:var(--suave);margin-top:var(--e1)}
+  .atencao{grid-column:1/-1;background:var(--palco);color:#fff}
+  [data-theme=light] .atencao{background:#121212}
+  .atencao h2{margin:0 0 var(--e3);font-size:16px;font-weight:600;display:flex;align-items:center;gap:var(--e2)}
+  .falta{display:flex;flex-direction:column;gap:var(--e1)}
+  .falta button{display:grid;grid-template-columns:1fr auto;gap:var(--e3);align-items:center;text-align:left;background:transparent;border:0;border-radius:var(--r-m);padding:var(--e2) var(--e3);margin:0 calc(var(--e3)*-1);cursor:pointer;color:#fff;transition:background var(--t-rapido) var(--ease)}
+  .falta button:hover{background:#242424}
+  .falta b{font-weight:500;font-size:14px;display:block} .falta small{font-size:12px;color:#9A9A9A}
+  .falta .tam{display:flex;gap:var(--e1);flex-wrap:wrap;justify-content:flex-end}
+  .falta .tam i{font-style:normal;font-size:12px;font-weight:600;min-width:28px;height:24px;border-radius:var(--r-p);display:grid;place-items:center;background:repeating-linear-gradient(135deg,rgba(255,255,255,.38) 0 2px,transparent 2px 6px);color:#fff}
+
+  /* tags */
+  .tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 var(--e2);border-radius:var(--r-pilula);font-size:12px;font-weight:500;white-space:nowrap}
+  .tag svg{width:14px;height:14px}
+  .tag.at{color:var(--atencao-t);background:color-mix(in srgb,var(--atencao) 13%,transparent)}
+  .tag.sa{color:var(--saida-t);background:color-mix(in srgb,var(--saida) 13%,transparent)}
+  .tag.ex{color:var(--suave);background:var(--elevado)}
+  .tag.ex::before{content:"";width:14px;height:10px;border-radius:3px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--suave) 55%,transparent) 0 2px,transparent 2px 5px)}
+
+  /* barra de ferramentas */
+  .ferr{display:flex;gap:var(--e3);align-items:center;flex-wrap:wrap;margin:var(--e6) 0 var(--e4)}
+  .busca{flex:1 1 260px;min-width:0;height:44px;border-radius:var(--r-g);background:var(--cartao);display:flex;align-items:center;gap:var(--e2);padding:0 var(--e4);transition:box-shadow var(--t-rapido) var(--ease)}
+  .busca:focus-within{box-shadow:0 0 0 2px var(--foco)}
+  .busca svg{width:18px;height:18px;fill:none;stroke:var(--suave);stroke-width:1.75;stroke-linecap:round;flex:none}
+  .busca input{flex:1;min-width:0;border:0;background:transparent;outline:0;height:100%;font-size:14px}
+  .busca input::placeholder{color:var(--suave)}
+  .pilulas{position:relative;display:inline-flex;padding:4px;background:var(--cartao);border-radius:var(--r-pilula);isolation:isolate}
+  .pilulas .seg{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:var(--r-pilula);background:var(--destaque);z-index:-1;transition:transform var(--t-medio) var(--ease),width var(--t-medio) var(--ease)}
+  .pilulas button{height:36px;padding:0 var(--e4);border:0;border-radius:var(--r-pilula);background:transparent;font-size:13px;font-weight:500;color:var(--suave);cursor:pointer;transition:color var(--t-medio) var(--ease);white-space:nowrap}
+  .pilulas button[aria-pressed=true]{color:var(--no-destaque)}
+
+  /* modelos */
+  .modelos{display:grid;gap:var(--e4);grid-template-columns:1fr}
+  @media(min-width:1000px){.modelos{grid-template-columns:1fr 1fr}}
+  .mod .cab{display:flex;align-items:center;gap:var(--e3);margin-bottom:var(--e4)}
+  .mod .cab .nome{flex:1;min-width:0} .mod .cab small{display:block;font-size:12px;color:var(--suave)}
+  .mod .cab h3{margin:0;font-size:16px;line-height:22px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mod .tot{text-align:right} .mod .tot b{font-size:32px;line-height:36px;font-weight:600;letter-spacing:-.5px;display:block}
+  .mod .tot span{font-size:12px;color:var(--suave)}
+  .cor{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:var(--r-g);padding:var(--e3);margin:0 calc(var(--e3)*-1);width:calc(100% + var(--e6));cursor:pointer;transition:background var(--t-rapido) var(--ease)}
+  .cor:hover{background:var(--elevado)}
+  .cor .l{display:flex;align-items:center;gap:var(--e3);margin-bottom:var(--e3)}
+  .cor .bolinha{width:24px;height:24px;border-radius:var(--r-pilula);flex:none;box-shadow:inset 0 0 0 1px var(--borda)}
+  .cor .l b{font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cor .l span{font-size:12px;color:var(--suave)}
+  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:var(--e1)}
+  .cel{height:48px;border-radius:var(--r-m);background:var(--elevado);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.15}
+  .cel span{font-size:12px;color:var(--suave)} .cel b{font-size:14px;font-weight:600}
+  .cel.zero{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--suave) 45%,transparent) 0 2px,transparent 2px 6px)}
+  .cel.zero span{color:var(--texto);font-weight:500;background:var(--cartao);border-radius:var(--r-p);padding:0 6px}
+  .cel.baixo b{color:var(--atencao-t)}
+  .vazio{text-align:center;color:var(--suave);padding:var(--e12) 0}
+
+  /* menu do celular em pílula (o hub troca por montarShell) */
+  .pil{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:flex;gap:var(--e1);padding:6px;border-radius:var(--r-pilula);background:var(--lateral);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .pil a{height:44px;min-width:44px;border-radius:var(--r-pilula);display:flex;align-items:center;justify-content:center;gap:var(--e2);color:#CFCFCF;background:#2A2A2A;text-decoration:none;font-size:13px;font-weight:500;padding:0 var(--e3)}
+  .pil a.on{background:var(--destaque);color:#fff;padding:0 var(--e4)} .pil svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  @media(min-width:1000px){.pil{display:none}}
+
+  /* movimento: preparar, revelar, assentar */
+  .entra{opacity:0;transform:translateY(8px);animation:sobe var(--t-entrada) var(--ease) forwards;animation-delay:calc(var(--i,0)*60ms)}
+  @keyframes sobe{to{opacity:1;transform:none}}
+  .assenta{animation:pulso 400ms var(--ease)}
+  @keyframes pulso{40%{transform:scale(1.03)}}
+  @media(prefers-reduced-motion:reduce){.entra{animation-duration:.01ms;animation-delay:0ms}.pilulas .seg,.marca .barra i{transition-duration:100ms}.assenta{animation:none}}
+</style>
+</head>
+<body>
+<main class="pg">
+  <header class="topo entra" style="--i:0">
+    <h1>Estoque<span class="sub" id="atual">Atualizado hoje às 18:30 <span class="tag ex" style="margin-left:6px">exemplo</span></span></h1>
+    <div class="acoes">
+      <button class="ic" type="button" aria-label="Atualizar quantidades" title="Atualizar"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+      <button class="btn sec" type="button"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar</button>
+      <button class="btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Cadastrar produto</button>
+    </div>
+  </header>
+
+  <section class="cena">
+    <div class="palco entra" style="--i:1">
+      <div class="rot">Pares em estoque</div>
+      <div class="num"><span id="total">0</span><small>pares</small></div>
+      <div class="marcas" id="marcas" aria-label="Pares por marca"></div>
+      <div class="tams" id="tams" aria-label="Pares por tamanho"></div>
+    </div>
+    <div class="lado">
+      <div class="quadro met entra" style="--i:2"><div class="cab"><span class="circ"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg></span>Modelos e cores</div><div class="n" id="mCores">0</div><div class="leg" id="mModelos"></div></div>
+      <div class="quadro met entra" style="--i:3"><div class="cab"><span class="circ"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg></span>Tamanhos zerados</div><div class="n" id="mZero">0</div><div class="leg">listrados nas grades</div></div>
+      <div class="quadro atencao entra" style="--i:4">
+        <h2><span class="circ" style="background:#242424"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg></span>Pedem reposição</h2>
+        <div class="falta" id="falta"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ferr entra" style="--i:5">
+    <label class="busca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><input id="busca" type="search" placeholder="Buscar marca, modelo ou cor" autocomplete="off"></label>
+    <div class="pilulas" id="filtros" role="group" aria-label="Filtro"><span class="seg"></span>
+      <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+      <button type="button" data-f="zerados" aria-pressed="false">Com zerado</button>
+      <button type="button" data-f="sem" aria-pressed="false">Sem estoque</button>
+    </div>
+  </div>
+
+  <section class="modelos" id="modelos"></section>
+</main>
+
+<nav class="pil" aria-label="Atalhos">
+  <a href="../" aria-label="Central"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+  <a class="on" href="#" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>Estoque</a>
+  <a href="sincronizacao/" aria-label="Sincronização"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2M18 2v4h-4M6 22v-4h4"/></svg></a>
+</nav>
+
+<script>
+// Dados de exemplo (o rascunho não lê o banco). Na versão real vêm de iniciar() da página atual.
+var G = [34,35,36,37,38,39,40,41,42,43];
+var P = [
+  {marca:'Nike', produto:'Air Max 90', cor:'Branco', hex:'#ffffff', q:[0,2,5,8,7,6,4,2,1,0]},
+  {marca:'Nike', produto:'Air Max 90', cor:'Preto', hex:'#1f1f1f', q:[1,3,6,9,8,7,5,3,2,1]},
+  {marca:'Nike', produto:'Air Max 90', cor:'Cinza', hex:'#9a9a9a', q:[0,0,2,4,3,3,2,1,0,0]},
+  {marca:'Nike', produto:'Dunk Low', cor:'Verde', hex:'#3f9a4b', q:[2,4,5,6,5,4,3,2,1,1]},
+  {marca:'Nike', produto:'Dunk Low', cor:'Azul', hex:'#2f5fd0', q:[0,1,1,2,2,1,1,0,0,0]},
+  {marca:'Adidas', produto:'Campus', cor:'Caramelo', hex:'#b9773a', q:[3,5,7,9,8,6,5,3,2,1]},
+  {marca:'Adidas', produto:'Campus', cor:'Rosa', hex:'#ef8fb6', q:[4,6,8,7,5,3,1,0,0,0]},
+  {marca:'Adidas', produto:'Samba', cor:'Bege', hex:'#e3d2b4', q:[0,0,0,0,0,0,0,0,0,0]},
+  {marca:'Adidas', produto:'Samba', cor:'Preto', hex:'#1f1f1f', q:[1,2,4,6,6,5,4,2,1,0]},
+  {marca:'Vans', produto:'Old Skool', cor:'Preto', hex:'#1f1f1f', q:[2,3,5,5,4,3,2,1,1,0]}
+];
+var $ = function (s) { return document.querySelector(s); };
+var reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var soma = function (a) { return a.reduce(function (s, x) { return s + x; }, 0); };
+var fmt = function (n) { return n.toLocaleString('pt-BR'); };
+var filtro = 'todos';
+
+function contar(el, alvo, ms, depois) {
+  if (reduz) { el.textContent = fmt(alvo); if (depois) depois(); return; }
+  var t0 = performance.now();
+  (function passo(t) {
+    var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); // desacelera no fim
+    el.textContent = fmt(Math.round(alvo * e));
+    if (k < 1) requestAnimationFrame(passo); else if (depois) depois();
+  })(t0);
+}
+
+function palco() {
+  var total = soma(P.map(function (p) { return soma(p.q); }));
+  var zer = 0; P.forEach(function (p) { p.q.forEach(function (x) { if (!x) zer++; }); });
+  var por = {}; P.forEach(function (p) { por[p.marca] = (por[p.marca] || 0) + soma(p.q); });
+  var ordem = Object.keys(por).sort(function (a, b) { return por[b] - por[a]; }), max = por[ordem[0]];
+  $('#marcas').innerHTML = ordem.map(function (m, i) { return '<div class="marca' + (i === 0 ? ' foco' : '') + '"><span>' + m + '</span><div class="barra"><i data-w="' + (por[m] / max * 100) + '"></i></div><b>' + fmt(por[m]) + '</b></div>'; }).join('');
+  contar($('#total'), total, 1000, function () { $('#total').parentNode.classList.add('assenta'); });
+  contar($('#mCores'), P.length, 700);
+  contar($('#mZero'), zer, 700);
+  $('#mModelos').textContent = new Set(P.map(function (p) { return p.marca + p.produto; })).size + ' modelos';
+  var ps = G.map(function (_, i) { return P.reduce(function (s, p) { return s + p.q[i]; }, 0); }), pmax = Math.max.apply(null, ps);
+  $('#tams').innerHTML = ps.map(function (v, i) { return '<div' + (v === pmax ? ' class="foco"' : '') + ' title="' + fmt(v) + ' pares no ' + G[i] + '"><i data-h="' + (v / pmax * 100) + '"></i><span>' + G[i] + '</span></div>'; }).join('');
+  document.querySelectorAll('.tams i').forEach(function (i, k) { setTimeout(function () { i.style.height = Math.max(6, i.dataset.h * 0.8) + 'px'; }, reduz ? 0 : k * 30 + 300); });
+  setTimeout(function () { document.querySelectorAll('.marca .barra i').forEach(function (i, k) { setTimeout(function () { i.style.width = i.dataset.w + '%'; }, reduz ? 0 : k * 30 + 200); }); }, 50);
+  // quem pede reposição: cores com tamanho zerado e ainda com estoque (o que dá para repor), mais zerados primeiro
+  var f = P.map(function (p) { return {p: p, z: p.q.map(function (x, i) { return x ? null : G[i]; }).filter(Boolean)}; })
+    .filter(function (x) { return x.z.length && soma(x.p.q) > 0; }).sort(function (a, b) { return b.z.length - a.z.length; }).slice(0, 3);
+  $('#falta').innerHTML = f.map(function (x) { return '<button type="button"><span><b>' + x.p.produto + ' · ' + x.p.cor + '</b><small>' + x.p.marca + ' · ' + x.z.length + ' tamanhos zerados</small></span><span class="tam">' + x.z.slice(0, 5).map(function (t) { return '<i>' + t + '</i>'; }).join('') + '</span></button>'; }).join('');
+}
+
+function lista() {
+  var termo = $('#busca').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  var vis = P.filter(function (p) {
+    var alvo = (p.marca + ' ' + p.produto + ' ' + p.cor).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (termo && alvo.indexOf(termo) < 0) return false;
+    if (filtro === 'zerados') return p.q.some(function (x) { return !x; });
+    if (filtro === 'sem') return soma(p.q) === 0;
+    return true;
+  });
+  var gr = {}; vis.forEach(function (p) { (gr[p.marca + '|' + p.produto] = gr[p.marca + '|' + p.produto] || []).push(p); });
+  var chaves = Object.keys(gr).sort();
+  $('#modelos').innerHTML = chaves.length ? chaves.map(function (k, n) {
+    var cs = gr[k], tot = cs.reduce(function (s, p) { return s + soma(p.q); }, 0);
+    var sem = tot === 0;
+    return '<article class="quadro mod entra" style="--i:' + Math.min(n, 8) + '"><div class="cab"><div class="nome"><small>' + cs[0].marca + '</small><h3>' + cs[0].produto + '</h3></div>' +
+      (sem ? '<span class="tag sa"><svg viewBox="0 0 24 24"><path d="M12 5v9M12 18v.5"/></svg>Sem estoque</span>' : '') +
+      '<div class="tot"><b>' + fmt(tot) + '</b><span>' + (tot === 1 ? 'par' : 'pares') + '</span></div></div>' +
+      cs.map(function (p) {
+        return '<button type="button" class="cor"><div class="l"><span class="bolinha" style="background:' + p.hex + '"></span><b>' + p.cor + '</b><span>' + fmt(soma(p.q)) + ' pares</span></div><div class="grade">' +
+          p.q.map(function (x, i) { return '<div class="cel' + (x ? (x <= 1 ? ' baixo' : '') : ' zero') + '" title="Tamanho ' + G[i] + ': ' + (x || 'zerado') + '"><span>' + G[i] + '</span>' + (x ? '<b>' + x + '</b>' : '') + '</div>'; }).join('') + '</div></button>';
+      }).join('') + '</article>';
+  }).join('') : '<div class="vazio">Nenhum produto encontrado</div>';
+}
+
+function pilula() {
+  var box = $('#filtros'), on = box.querySelector('[aria-pressed=true]'), seg = box.querySelector('.seg');
+  seg.style.width = on.offsetWidth + 'px'; seg.style.transform = 'translateX(' + (on.offsetLeft - 4) + 'px)';
+}
+$('#filtros').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  filtro = b.dataset.f; pilula(); lista();
+});
+$('#busca').addEventListener('input', lista);
+addEventListener('resize', pilula);
+palco(); lista();
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(pilula); pilula();
+</script>
+</body>
+</html>
