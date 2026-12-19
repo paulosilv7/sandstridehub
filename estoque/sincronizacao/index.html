@@ -127,7 +127,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 </head>
 <body>
 <main class="wrap" id="app">
-  <div class="topo"><h1>Sincronização</h1><span class="sp"></span><span class="tag est">modo sombra: nada é enviado</span></div>
+  <div class="topo"><h1>Sincronização</h1><span class="sp"></span><span class="tag rec">envio automático ativo</span></div>
   <div class="grade" id="cards"></div>
   <section class="card ent" id="det" hidden></section>
 </main>
@@ -143,49 +143,56 @@ const COR = { 'RUNNING-PRE': ['Preto', '#1A1A1A'], 'RUNNING-ROS': ['Rosa', '#E58
 const MP = { mercado_livre: 'Mercado Livre', shopee: 'Shopee', tiktok_shop: 'TikTok Shop' };
 const dt = (v) => v ? new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '';
 const nomeLoja = (l) => { const [m, ...r] = l.split(' '); return (MP[m] || m) + ' ' + r.join(' '); };
-let D = null, aberto = false, editando = false, swPend = false;
+let D = [], aberto = null, editando = false;
 const LOGO = { mercado_livre: '../../img/marketplaces/mercadolivre-icone.png', shopee: '../../img/marketplaces/shopee-icone.jpg', tiktok_shop: '../../img/marketplaces/tiktokshop-icone.png' };
 const logo = (m, c = '') => `<img class="mkic ${c}" src="${LOGO[m] || ''}" alt="${MP[m] || m}" title="${MP[m] || m}">`;
 const foto = (f) => f && f.indexOf('sb:') === 0 ? SUPABASE_URL + '/storage/v1/object/public/fotos-estoque/' + encodeURI(f.slice(3)) : '';
+const cardId = (m) => 'c' + m;
+const tamKey = (t) => parseInt(t, 10) || 0;
 function desenhar() {
-  const L = D.lojas, tot = L.reduce((a, l) => a + l.anuncios, 0), zer = L.reduce((a, l) => a + l.zerados, 0), sem = D.sem_vinculo.length;
-  const marks = [...new Set(L.map((l) => l.marketplace))];
-  $('#cards').innerHTML = `<div class="mc ent${aberto ? ' on' : ''}${D.ligado ? '' : ' off'}" id="cRun" role="button" tabindex="0"><div class="cab"><img class="foto" src="${foto(D.foto)}" alt=""><div style="flex:1;min-width:0"><h3>Running</h3><div class="suave">${D.ligado ? 'Daruj' : 'Sincronização desligada'}</div></div></div>
+  $('#cards').innerHTML = D.map((M) => {
+    const L = M.lojas, tot = L.reduce((x, l) => x + l.anuncios, 0), zer = L.reduce((x, l) => x + l.zerados, 0), sem = M.sem_vinculo.length;
+    const marks = [...new Set(L.map((l) => l.marketplace))];
+    return `<div class="mc ent${aberto === M.modelo ? ' on' : ''}${M.ligado ? '' : ' off'}" id="${cardId(M.modelo)}" data-m="${M.modelo}" role="button" tabindex="0"><div class="cab"><img class="foto" src="${foto(M.foto)}" alt=""><div style="flex:1;min-width:0"><h3>${esc(M.nome)}</h3><div class="suave">${M.ligado ? 'Sincronização ligada' : 'Sincronização desligada'}</div></div></div>
     <div class="st"><div><span>Anúncios</span><b>${tot}</b></div><div><span>Zerados</span><b>${zer}</b></div><div><span>Alertas</span><b class="${sem ? 'alerta' : ''}">${sem}</b></div></div>
-    <div class="rod"><div class="lj">${marks.map((m) => logo(m)).join('')}</div><button class="sw peq${D.ligado ? ' on' : ''}" id="swGeral" role="switch" aria-checked="${D.ligado}" aria-label="Sincronização do Running"><i></i></button></div></div>`;
-  $('#cRun').onclick = () => { aberto = !aberto; desenhar(); };
-  $('#cRun').onkeydown = (e) => { if (e.target.id === 'cRun' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); aberto = !aberto; desenhar(); } };
-  $('#swGeral').onclick = async (e) => {
-    e.stopPropagation(); const novo = !D.ligado; D.ligado = novo; desenhar();
-    const { error } = await sb.rpc('est_sync_modelo_chave', { p_modelo: 'RUNNING', p_ligado: novo });
-    if (error) { D.ligado = !novo; desenhar(); alert('Não consegui salvar: ' + error.message); }
-  };
-  const d = $('#det'); d.hidden = !aberto;
-  if (!aberto) return;
-  const cores = [...new Set(D.saldo.map((x) => x.codigo))], tams = ['34/35', '36/37', '38/39'];
-  const lojasHtml = L.map((l) => `<li><div style="flex-direction:row;align-items:center;gap:12px">${logo(l.marketplace)}<div><b>${esc(l.nome)}</b><span>${l.anuncios} anúncios, ${l.zerados} zerados</span></div></div><button class="sw${l.ligado ? ' on' : ''}" role="switch" aria-checked="${l.ligado}" aria-label="Sincronizar ${esc(l.nome)}" data-id="${l.id}"${D.ligado ? '' : ' disabled'}><i></i></button></li>`).join('');
-  const ativas = D.ligado ? L.filter((l) => l.ligado).length : 0;
-  d.innerHTML = `<div class="qcab"><h3>Lojas</h3><span class="suave" style="font-size:13px">${ativas} de ${L.length} ligadas</span>
+    <div class="rod"><div class="lj">${marks.map((m) => logo(m)).join('')}</div><button class="sw peq${M.ligado ? ' on' : ''}" data-geral="${M.modelo}" role="switch" aria-checked="${M.ligado}" aria-label="Sincronização do ${esc(M.nome)}"><i></i></button></div></div>`;
+  }).join('');
+  const alterna = (m) => { aberto = aberto === m ? null : m; editando = false; desenhar(); };
+  document.querySelectorAll('#cards .mc').forEach((c) => {
+    c.onclick = () => alterna(c.dataset.m);
+    c.onkeydown = (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alterna(c.dataset.m); } };
+  });
+  document.querySelectorAll('[data-geral]').forEach((b) => b.onclick = async (e) => {
+    e.stopPropagation(); const M = D.find((x) => x.modelo === b.dataset.geral), novo = !M.ligado; M.ligado = novo; desenhar();
+    const { error } = await sb.rpc('est_sync_modelo_chave', { p_modelo: M.modelo, p_ligado: novo });
+    if (error) { M.ligado = !novo; desenhar(); alert('Não consegui salvar: ' + error.message); }
+  });
+  const d = $('#det'), M = D.find((x) => x.modelo === aberto); d.hidden = !M;
+  if (!M) return;
+  const L = M.lojas, sem = M.sem_vinculo.length;
+  const cores = [...new Set(M.saldo.map((x) => x.codigo))], tams = [...new Set(M.saldo.map((x) => x.tamanho))].sort((x, y) => tamKey(x) - tamKey(y));
+  const lojasHtml = L.map((l) => `<li><div style="flex-direction:row;align-items:center;gap:12px">${logo(l.marketplace)}<div><b>${esc(l.nome)}</b><span>${l.anuncios} anúncios, ${l.zerados} zerados</span></div></div><button class="sw${l.ligado ? ' on' : ''}" role="switch" aria-checked="${l.ligado}" aria-label="Sincronizar ${esc(l.nome)}" data-id="${l.id}"${M.ligado ? '' : ' disabled'}><i></i></button></li>`).join('');
+  const ativas = M.ligado ? L.filter((l) => l.ligado).length : 0;
+  d.innerHTML = `<div class="qcab"><h3>${esc(M.nome)}: lojas</h3><span class="suave" style="font-size:13px">${ativas} de ${L.length} ligadas</span>
      <button class="ibtn" id="lapis" aria-label="Editar lojas" aria-expanded="${editando}" title="Editar lojas"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm10-13 3 3"/></svg></button></div>
-   ${editando ? `<p class="suave" style="font-size:12.5px">A chave fica guardada; nada é enviado ainda.</p><ul class="lista">${lojasHtml}</ul>` : `<div class="lj">${L.map((l) => `<span class="chip ${l.ligado && D.ligado ? 'lig' : ''}">${logo(l.marketplace)}${esc(l.nome)}</span>`).join('')}</div>`}
+   ${editando ? `<ul class="lista">${lojasHtml}</ul>` : `<div class="lj">${L.map((l) => `<span class="chip ${l.ligado && M.ligado ? 'lig' : ''}">${logo(l.marketplace)}${esc(l.nome)}</span>`).join('')}</div>`}
    <div class="qcab" style="margin-top:var(--e2)"><h3>Variações</h3></div>
-   <div class="rolar"><table class="tab"><thead><tr><th>Cor</th>${tams.map((t) => `<th>${t}</th>`).join('')}<th>Total</th></tr></thead><tbody>${cores.map((c) => {
-     const n = D.saldo.find((y) => y.codigo === c).cor; let tot = 0;
-     const cel = tams.map((t) => { const x = D.saldo.find((y) => y.codigo === c && y.tamanho === t); if (!x) return '<td>-</td>'; tot += x.disponivel; return `<td class="${x.disponivel === 0 ? 'z' : ''}">${x.disponivel}${x.reservado ? `<small> de ${x.fisico}</small>` : ''}</td>`; }).join('');
+   <div class="rolar"><table class="tab"><thead><tr><th>Cor</th>${tams.map((t) => `<th>${esc(t)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${cores.map((c) => {
+     const n = M.saldo.find((y) => y.codigo === c).cor; let tot = 0;
+     const cel = tams.map((t) => { const x = M.saldo.find((y) => y.codigo === c && y.tamanho === t); if (!x) return '<td>-</td>'; tot += x.disponivel; return `<td class="${x.disponivel === 0 ? 'z' : ''}">${x.disponivel}${x.reservado ? `<small> de ${x.fisico}</small>` : ''}</td>`; }).join('');
      return `<tr><td>${esc(n)}</td>${cel}<td><b>${tot}</b></td></tr>`; }).join('')}</tbody></table></div>
-   ${sem ? `<div class="qcab" style="margin-top:var(--e2)"><h3>Alertas</h3></div><ul class="lista">${D.sem_vinculo.map((x) => `<li><div><b>${esc(x.sku)}</b><span>Pedido sem vínculo: ${x.pedidos} pedido(s), último em ${dt(x.ultimo)}</span></div><span class="tag ate">sem vínculo</span></li>`).join('')}</ul>` : ''}`;
+   ${sem ? `<div class="qcab" style="margin-top:var(--e2)"><h3>Alertas</h3></div><ul class="lista">${M.sem_vinculo.map((x) => `<li><div><b>${esc(x.sku)}</b><span>Pedido sem vínculo: ${x.pedidos} pedido(s), último em ${dt(x.ultimo)}</span></div><span class="tag ate">sem vínculo</span></li>`).join('')}</ul>` : ''}`;
   $('#lapis').onclick = () => { editando = !editando; desenhar(); };
   d.querySelectorAll('.sw').forEach((b) => b.onclick = async () => {
-    const l = D.lojas.find((x) => x.id === b.dataset.id), novo = !l.ligado; l.ligado = novo; desenhar();
-    const { error } = await sb.rpc('est_sync_chave', { p_modelo: 'RUNNING', p_loja: l.id, p_ligado: novo });
+    const l = L.find((x) => x.id === b.dataset.id), novo = !l.ligado; l.ligado = novo; desenhar();
+    const { error } = await sb.rpc('est_sync_chave', { p_modelo: M.modelo, p_loja: l.id, p_ligado: novo });
     if (error) { l.ligado = !novo; desenhar(); alert('Não consegui salvar: ' + error.message); }
   });
 }
 async function carregar() {
-  const { data, error } = await sb.rpc('est_sombra_painel');
+  const { data, error } = await sb.rpc('est_sync_painel');
   if (error) { $('#cards').textContent = 'Não consegui carregar: ' + error.message; return; }
-  if (D) D.ligado = D.ligado; if (aberto && D) { const m = Object.fromEntries(D.lojas.map((l) => [l.id, l.ligado])); data.lojas.forEach((l) => { if (l.id in m) l.ligado = m[l.id]; }); }
-  if (D && swPend) data.ligado = D.ligado;
+  data.forEach((M) => { const o = D.find((x) => x.modelo === M.modelo); if (o && aberto === M.modelo) M.lojas.forEach((l) => { const ol = o.lojas.find((z) => z.id === l.id); if (ol) l.ligado = ol.ligado; }); });
   D = data; desenhar();
 }
 (async () => {
