@@ -200,7 +200,7 @@ function palco(totais) {
   const total = totais && totais.pares != null ? totais.pares : soma(P.map((p) => soma(p.qtds)));
   let zer = 0; P.forEach((p) => (p.qtds || []).forEach((q) => { if (!q) zer++; }));
   const porMarca = {}, porModelo = {};
-  P.forEach((p) => { const t = soma(p.qtds); porMarca[p.marca || 'Outros'] = (porMarca[p.marca || 'Outros'] || 0) + t; const k = (p.marca ? p.marca + ' ' : '') + p.produto; porModelo[k] = (porModelo[k] || 0) + t; });
+  P.forEach((p) => { const t = soma(p.qtds); porMarca[p.marca || 'Outros'] = (porMarca[p.marca || 'Outros'] || 0) + t; const k = p.produto; porModelo[k] = (porModelo[k] || 0) + t; });
   const ord = (o) => Object.keys(o).map((k) => [k, o[k]]).sort((a, b) => b[1] - a[1]);
   barras('#marcas', ord(porMarca).slice(0, 5));
   barras('#tops', ord(porModelo).slice(0, 5));
