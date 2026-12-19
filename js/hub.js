@@ -15,7 +15,7 @@ const IC = {
   check: '<path d="M5 12.500 10 17 19 7"/>',
 };
 const svg = (d, t = 18) => `<svg class="i" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const logo = () => '<img class="logo-a" src="img/sandstride-escuro.png" alt="Sandstride"><img class="logo-b" src="img/sandstride.png" alt="">';
+const logo = () => '<img class="logo-a" src="img/sandstride-vertical-escuro.png" alt="Sandstride"><img class="logo-b" src="img/sandstride-vertical.png" alt="">';
 const msgIcone = (tipo) => svg(tipo === 'ok' ? IC.check : IC.alerta);
 let user = null, eu = null;
 const proximo = new URLSearchParams(location.search).get('next');

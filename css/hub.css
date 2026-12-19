@@ -71,7 +71,7 @@ input[type=checkbox]:checked::after{content:"";width:10px;height:5px;border-left
 /* login */
 .login{min-height:100dvh;display:grid;place-items:center;padding:var(--e4)}
 .login-card{background:var(--cartao);border-radius:var(--r-painel);padding:var(--e8);width:min(100%,400px);display:flex;flex-direction:column;gap:var(--e4)}
-.login-card img{height:26px;width:auto;align-self:center}
+.login-card img{height:96px;width:auto;align-self:center;margin-bottom:var(--e2)}
 .login-card .titulo{text-align:center;display:flex;flex-direction:column;gap:var(--e1)}
 .campo{display:flex;flex-direction:column;gap:6px}
 .rot{font-size:13px;font-weight:500;color:var(--suave)}
