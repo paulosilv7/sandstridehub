@@ -3108,7 +3108,11 @@ function aviso(titulo, texto) {
   // "Cadastrar produto" agora é um botão na tela Estoque (btnCadastrarEst), não um item do submenu
   montarShell({ ativo: 'estoque', raiz: '../', subs }).catch((e) => console.error('menu lateral', e));
   window.__iniciarEstoque();
-  if (new URLSearchParams(location.search).get('aba') === 'historico') { document.getElementById('abaHistorico').click(); }
+  { // ao abrir pelo menu, a página começa na aba Estoque (a aba Lançar contagem está oculta); com ?codigo= segue o fluxo de lançar
+    const q = new URLSearchParams(location.search), aba = q.get('aba');
+    if (aba === 'historico') document.getElementById('abaHistorico').click();
+    else if (!q.get('codigo') && aba !== 'lancar') document.getElementById('abaEstoque').click();
+  }
 })();
 
 
