@@ -199,7 +199,7 @@ button.kpi:hover{background:var(--hover)}
 #ctip .b{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:2px 0 4px}
 #ctip .row{display:flex;justify-content:space-between;gap:18px;color:#D8DAE0}
 #ctip .row span:first-child{color:var(--on-p2)}
-#toast{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:84px;background:var(--palco);color:#fff;border-radius:14px;padding:10px 18px;font-size:13px;font-weight:600;max-width:calc(100vw - 40px)}
+#toast{position:fixed;z-index:300;left:50%;transform:translateX(-50%);bottom:84px;background:var(--palco);color:#fff;border-radius:14px;padding:10px 18px;font-size:13px;font-weight:600;max-width:calc(100vw - 40px)}
 .mdl{position:fixed;inset:0;background:rgba(20,22,26,.55);display:grid;place-items:center;z-index:200;padding:16px}
 .mdl-c{background:#fff;border-radius:28px;padding:24px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .mdl-c h3{font-size:20px;font-weight:600;letter-spacing:-.02em}
@@ -1321,8 +1321,7 @@ async function confirmarComp(id,el){
   if(!cat)return toast('Escolha a categoria.');
   var nmDig=(((box.querySelector('[data-nm]')||{}).value||'').trim());if(!cid){var cn=contaPorNome(nmDig)||contaPorNome(x.favorecido);if(cn)cid=cn.id}
   var c=cid?S.contas.filter(function(k){return k.id===cid})[0]:null,dt=(box.querySelector('[data-dt]')||{}).value||x.data_pagamento||hojeSP(),sm=box.querySelector('[data-sm]'),mes=c?((sm&&sm.value)||mesConta(c,dt))+'-01':null;
-  el.disabled=true;
-  try{
+  await Molas.salvar(el,async function(){
     var de=await SB.from('financeiro_despesas').insert({data:dt,descricao:c?c.nome:(((box.querySelector('[data-nm]')||{}).value||'').trim()||x.favorecido||x.descricao||'Comprovante'),valor:+x.valor,categoria:cat,origem:'comprovante',comprovante_path:x.arquivo_path,conta_fixa_id:cid,mes_conta:mes,criado_por:S.uid}).select('id').single();if(de.error)throw de.error;
     if(c){try{await sincConta(cid,mes)}catch(e1){await SB.from('financeiro_despesas').delete().eq('id',de.data.id);throw e1}}
     var up=await SB.from('financeiro_comprovantes').update({estado:'confirmado',despesa_id:de.data.id,categoria_sugerida:cat,conta_fixa_id:cid}).eq('id',id);if(up.error)throw up.error;
@@ -1330,8 +1329,7 @@ async function confirmarComp(id,el){
     var termo=normT(x.favorecido);
     if(termo.length>=4){await SB.from('financeiro_regras').upsert({termo:termo,categoria:cat,origem:'confirmacao'},{onConflict:'termo'})}
     toast('Despesa lançada'+(c?' e '+c.nome+' marcada como paga.':'.'));
-    carregarMes(1);
-  }catch(e){console.error(e);toast('Não consegui lançar. Tente de novo.');el.disabled=false}
+  },{ok:'Lançada',carregando:'Lançando…',erro:'Não consegui lançar. Tente de novo.',aviso:toast,depois:function(){carregarMes(1)}});
 }
 async function liberarComp(id,el){
   var x=(S.comp||[]).filter(function(c){return c.id===id})[0];if(!x)return;
@@ -1797,8 +1795,9 @@ function modal(t,corpo,botoes){
   m.addEventListener('click',async function(e){
     if(e.target===m||e.target.closest('[data-fecha]'))return m.remove();
     var b=e.target.closest('[data-ac]');if(!b)return;
-    b.disabled=true;
-    try{var ok1=await botoes[+b.dataset.ac].fn(m);if(ok1!==false)m.remove()}catch(x){console.error(x);toast('Não consegui salvar. Tente de novo.');b.disabled=false}
+    var bt=botoes[+b.dataset.ac],tl=String(bt.t||'');
+    var okT=/^Apagar|^Excluir/i.test(tl)?'Apagado':/^Criar|^Adicionar|^Nova/i.test(tl)?'Criado':/^Salvar/i.test(tl)?'Salvo':'Feito';
+    Molas.salvar(b,function(){return bt.fn(m)},{alvo:m,ok:okT,carregando:okT==='Apagado'?'Apagando…':'Salvando…',aviso:toast});
   });
 }
 function mv(m,n){var e=m.querySelector('[name="'+n+'"]');return e?e.value:''}
@@ -1831,6 +1830,7 @@ function modalNovaConta(){
   modal('Nova conta fixa','<label class="fld">Nome<input name="n" placeholder="Ex.: Aluguel"></label><div class="fg"><label class="fld">Dia do vencimento<input name="d" inputmode="numeric" placeholder="30"></label><label class="fld">Valor<input name="v" inputmode="decimal" placeholder="R$ 0,00"></label></div><label class="fld">Categoria'+selCat('','c')+'</label><label class="fld">Tipo de valor<select class="selx" name="t"><option value="f">Fixo</option><option value="v">Varia todo mês</option></select></label>'+lembRow(false,'data-lbt'),
   [{t:'Salvar',fn:async function(m){var n=mv(m,'n').trim(),d=parseInt(mv(m,'d'),10),v=parseBR(mv(m,'v')),c=mv(m,'c');
     if(!n||!(d>=1&&d<=31)||!c){toast('Preencha nome, dia (1 a 31) e categoria.');return false}
+    if(!isFinite(v)||v<0){toast('Informe o valor da conta (pode ser uma estimativa).');return false}
     var r=await SB.from('financeiro_contas_fixas').insert({nome:n,dia:d,valor:v,categoria:c,variavel:mv(m,'t')==='v',lembrar:m.querySelector('[data-lbt]').getAttribute('aria-pressed')==='true'});if(r.error)throw r.error;
     toast('Conta fixa criada.');await carregarBase();S.cats.length&&carregarMes(1)}}]);
 }
@@ -1863,13 +1863,11 @@ function modalConta(id){
     if(a==='lembrar'){var on2=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on2);try{await salvarLemb(c,on2);render()}catch(x){console.error(x);b.setAttribute('aria-pressed',!on2);toast('Não consegui salvar. Tente de novo.')}return}
     if(a==='editar'){m.remove();return setTimeout(function(){modalEditarConta(c.id)},0)}
     if(a==='desativar'&&!armado){armado=true;b.textContent='Toque de novo para desativar';b.classList.add('on');return}
-    b.disabled=true;
-    try{
-      if(a==='pagar'){if(await pagar(m)===false){b.disabled=false;return}}
+    Molas.salvar(b,async function(){
+      if(a==='pagar'){if(await pagar(m)===false)return false}
       else if(a==='desfazer')await desfazer();
       else if(a==='desativar'){var r=await SB.from('financeiro_contas_fixas').update({ativa:false}).eq('id',c.id);if(r.error)throw r.error;toast('Conta desativada.');await carregarBase();carregarMes(1)}
-      m.remove();
-    }catch(x){console.error(x);toast('Não consegui salvar. Tente de novo.');b.disabled=false}
+    },{alvo:m,ok:a==='pagar'?'Paga':a==='desfazer'?'Desfeito':'Desativada',carregando:a==='pagar'?'Pagando…':'Salvando…',aviso:toast});
   });
 }
 function modalEditarConta(id){
@@ -1976,8 +1974,7 @@ document.addEventListener('submit',async function(e){
   if(e.target.id!=='fLanc')return;e.preventDefault();
   var f=e.target,v=parseBR(f.v.value),btn=f.querySelector('button[type=submit]');
   if(!(v>0)||!f.c.value||!f.d.value)return toast('Preencha data, valor e categoria.');
-  btn.disabled=true;
-  try{
+  await Molas.salvar(btn,async function(){
     var path=null,arq=f.arq.files[0];
     if(arq){path=S.uid+'/'+Date.now()+'-'+arq.name.replace(/[^\w.\-]+/g,'_');var up=await SB.storage.from('financeiro-comprovantes').upload(path,arq);if(up.error)throw up.error}
     var cm=contaPorNome(f.t.value),mesm=cm?mesConta(cm,f.d.value)+'-01':null;
@@ -1986,8 +1983,7 @@ document.addEventListener('submit',async function(e){
     if(cm)await sincConta(cm.id,mesm);
     toast(cm?'Despesa lançada e ligada à conta fixa '+cm.nome+'.':'Despesa lançada.');
     if(f.d.value.slice(0,7)!==S.ym){S.ym=f.d.value.slice(0,7)}
-    S.lancar=false;carregarMes(1);
-  }catch(x){console.error(x);toast('Não consegui lançar. Tente de novo.');btn.disabled=false}
+  },{ok:'Lançada',carregando:'Lançando…',erro:'Não consegui lançar. Tente de novo.',aviso:toast,depois:function(){S.lancar=false;carregarMes(1)}});
 });
 document.addEventListener('change',function(e){if(e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-fcat')){S.fcat=e.target.value;seguro()}});
 // Filtro de datas só do extrato de Despesas: vazio = o mês escolhido lá em cima.

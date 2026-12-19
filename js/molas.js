@@ -65,6 +65,7 @@ export function onda(texto) {
 // O tempo de "carregando" é o da ação real. Volta ao estado parado 1,8 s depois do sucesso.
 export function botaoAcao(btn, { ok = 'Salvo', carregando = 'Salvando…' } = {}) {
   const rot = btn.textContent.trim();
+  const cs0 = getComputedStyle(btn), fundo0 = cs0.backgroundColor, cor0 = cs0.color;
   btn.classList.add('ba-b');
   btn.innerHTML = '<span class="ba-r"></span><span class="ba-anel" aria-hidden="true"><i></i></span><span class="ba-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg><b></b></span><span class="ba-sr" role="status"></span>';
   const r = btn.querySelector('.ba-r'), anel = btn.querySelector('.ba-anel'), okEl = btn.querySelector('.ba-ok'), tique = okEl.querySelector('path'), sr = btn.querySelector('.ba-sr');
@@ -86,8 +87,8 @@ export function botaoAcao(btn, { ok = 'Salvo', carregando = 'Salvando…' } = {}
       if (estado === 'parado' && parada(W) && parada(R)) { btn.style.width = ''; btn.style.background = ''; btn.style.color = ''; r.style.opacity = r.style.transform = ''; anel.style.opacity = okEl.style.opacity = '0'; return; }
       const g = limitar(G.x, 0, 1);
       btn.style.width = W.x.toFixed(1) + 'px';
-      btn.style.background = `color-mix(in srgb, var(--recebido) ${(g * 100).toFixed(0)}%, ${getComputedStyle(btn).getPropertyValue('--ba-fundo') || 'var(--texto)'})`;
-      btn.style.color = `color-mix(in srgb, #fff ${(g * 100).toFixed(0)}%, var(--cartao))`;
+      btn.style.background = `color-mix(in srgb, var(--recebido, #1F9D57) ${(g * 100).toFixed(0)}%, ${fundo0})`;
+      btn.style.color = `color-mix(in srgb, #fff ${(g * 100).toFixed(0)}%, ${cor0})`;
       r.style.opacity = limitar(R.x, 0, 1); r.style.transform = `translateY(${((1 - limitar(R.x, 0, 1)) * -14).toFixed(1)}px)`;
       anel.style.opacity = limitar(A.x, 0, 1); anel.style.transform = `scale(${(0.6 + 0.4 * limitar(A.x, 0, 1.2)).toFixed(3)})`;
       okEl.style.opacity = limitar(O.x, 0, 1); okEl.style.transform = `translateY(${((1 - limitar(O.x, 0, 1)) * 14).toFixed(1)}px)`;
@@ -114,4 +115,26 @@ export function botaoAcao(btn, { ok = 'Salvo', carregando = 'Salvando…' } = {}
   };
 }
 
-if (typeof window !== 'undefined') window.Molas = { S, ajustar, passo, limitar, parada, depois, cancelar, registrar, acordar, pilula, onda, botaoAcao };
+// Fecha uma janela com animação (some e encolhe de leve) e a remove do DOM.
+export function fechaJanela(el) {
+  if (!el || !el.isConnected) return Promise.resolve();
+  el.classList.add('saindo');
+  return new Promise((res) => setTimeout(() => { el.remove(); res(); }, reduz() ? 0 : 200));
+}
+// Botão de salvar de qualquer tela: carregando → ✓ verde → a janela (alvo) fecha sozinha.
+// fn devolve false quando não deu certo (validação) e não precisa tratar erro: se lançar erro, o botão volta e avisa.
+// Uso: Molas.salvar(botao, async () => { ...; }, { alvo: janela, ok: 'Salvo', carregando: 'Salvando…' })
+export async function salvar(btn, fn, { alvo = null, ok = 'Salvo', carregando = 'Salvando…', erro = 'Não consegui salvar. Tente de novo.', aviso = null, depois: aposOk = null } = {}) {
+  if (!btn) { try { return (await fn()) !== false; } catch (e) { console.error(e); return false; } }
+  const ba = btn._ba || (btn._ba = botaoAcao(btn, { ok, carregando }));
+  let falhou = false;
+  const certo = await ba.rodar(async () => {
+    try { return (await fn()) !== false; }
+    catch (e) { console.error(e); falhou = true; return false; }
+  });
+  if (falhou) { btn.classList.add('ba-erro'); setTimeout(() => btn.classList.remove('ba-erro'), 500); const av = aviso || window.toast; if (typeof av === 'function') try { av(erro); } catch (e) { /* tela sem toast */ } }
+  if (certo) { await new Promise((res) => setTimeout(res, 550)); if (alvo) await fechaJanela(alvo); if (aposOk) aposOk(); }
+  return certo;
+}
+
+if (typeof window !== 'undefined') window.Molas = { S, ajustar, passo, limitar, parada, depois, cancelar, registrar, acordar, pilula, onda, botaoAcao, salvar, fechaJanela };
