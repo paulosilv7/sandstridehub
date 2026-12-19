@@ -1070,7 +1070,11 @@ window.FOTO_PREVIA = null;
         produtos = r.produtos;
         estoqueAtualizadoEm = Date.now();
         mostrarTotais(r.totais);
-        if (codigo) abrirProduto(codigo); else irParaInicio();
+        var inicial = window.__abaInicial; window.__abaInicial = null; // aba pedida ao abrir (usada só na primeira carga)
+        if (codigo) abrirProduto(codigo);
+        else if (inicial === 'estoque') abrirEstoque();
+        else if (inicial === 'historico') abrirHistorico();
+        else irParaInicio();
       })
       .withFailureHandler(function (e) {
         var msg = (e && e.message) ? e.message : String(e);
@@ -3107,12 +3111,12 @@ function aviso(titulo, texto) {
   subs.push(sub('abaHistorico', 'Histórico', ic.historico));
   // "Cadastrar produto" agora é um botão na tela Estoque (btnCadastrarEst), não um item do submenu
   montarShell({ ativo: 'estoque', raiz: '../', subs }).catch((e) => console.error('menu lateral', e));
-  window.__iniciarEstoque();
-  { // ao abrir pelo menu, a página começa na aba Estoque (a aba Lançar contagem está oculta); com ?codigo= segue o fluxo de lançar
+  { // ao abrir pelo menu a página começa na aba Estoque (Lançar contagem está oculta); com ?codigo= segue o fluxo de lançar.
+    // A aba é aplicada quando os dados terminam de carregar (iniciar), senão a tela inicial a sobrescreve.
     const q = new URLSearchParams(location.search), aba = q.get('aba');
-    if (aba === 'historico') document.getElementById('abaHistorico').click();
-    else if (!q.get('codigo') && aba !== 'lancar') document.getElementById('abaEstoque').click();
+    window.__abaInicial = aba === 'historico' ? 'historico' : (aba === 'lancar' || q.get('codigo')) ? null : 'estoque';
   }
+  window.__iniciarEstoque();
 })();
 
 
