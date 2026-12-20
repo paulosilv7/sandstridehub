@@ -113,6 +113,14 @@ async function opcoesML(caso: any, tk: string) {
   }
   return { aberto: pode && motivos.length > 0, fechado_ml: fechado, resolucao: c.j?.resolution ?? null, situacao: String(c.j?.status ?? ""), pode_aceitar: ac.includes("return_review_ok") || ac.includes("return_review_unified_ok"), motivos, acoes: ac };
 }
+// Ação de revisão: o ML migrou para /marketplace/v2 (corpo é um objeto). Tenta o caminho novo e, só se der 404, o antigo (corpo em lista).
+async function revisarML(caso: any, tk: string, acao: "fail" | "ok", corpo?: { reason: string; message: string; attachments: string[] }): Promise<Res> {
+  const id = caso.solicitacao_id;
+  const novo = await ml("POST", `/marketplace/v2/claims/${id}/actions/return-review-${acao}`, tk, corpo ? { json: corpo } : {});
+  if (novo.ok || novo.status !== 404) return novo;
+  const antigo = await ml("POST", `/post-purchase/v1/claims/${id}/actions/return-review-${acao}`, tk, corpo ? { json: [corpo] } : {});
+  return antigo.ok ? antigo : { ...antigo, erro: `${antigo.erro} | caminho novo: ${novo.erro}`.slice(0, 300) };
+}
 async function contestarML(caso: any, tk: string, motivo: any, texto: string, fotos: { blob: Blob; nome: string; mime: string }[]): Promise<Res & { fotos: number }> {
   const nomes: string[] = [];
   for (const f of fotos) {
@@ -121,10 +129,10 @@ async function contestarML(caso: any, tk: string, motivo: any, texto: string, fo
     if (up.ok && up.j?.file_name) nomes.push(String(up.j.file_name));
   }
   if (motivo.exige_fotos && !nomes.length) return { ok: false, status: 0, j: null, erro: "Não consegui enviar as fotos para o Mercado Livre.", fotos: 0 };
-  const r = await ml("POST", `/post-purchase/v1/claims/${caso.solicitacao_id}/actions/return-review-fail`, tk, { json: [{ reason: motivo.id, message: texto.slice(0, 2000), attachments: nomes }] });
+  const r = await revisarML(caso, tk, "fail", { reason: motivo.id, message: texto.slice(0, 2000), attachments: nomes });
   return { ...r, fotos: nomes.length };
 }
-async function aceitarML(caso: any, tk: string): Promise<Res> { return await ml("POST", `/post-purchase/v1/claims/${caso.solicitacao_id}/actions/return-review-ok`, tk); }
+async function aceitarML(caso: any, tk: string): Promise<Res> { return await revisarML(caso, tk, "ok"); }
 
 // ================= TikTok Shop =================
 const TT = "https://open-api.tiktokglobalshop.com", TT_AUTH = "https://auth.tiktok-shops.com", TT_PADRAO = "6lo1ttda2b1bf";
