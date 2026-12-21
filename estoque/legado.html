@@ -1426,6 +1426,28 @@ window.FOTO_PREVIA = null;
         caixa.appendChild(bloco);
       });
     });
+
+    // vendas e cancelamentos lançados sozinhos pela sincronização, com o pedido
+    var autos = dia.lancamentos.filter(function (g) { return g.origem === 'venda_auto' || g.origem === 'estorno_auto'; }).sort(function (x, y) { return y.quando - x.quando; });
+    if (autos.length) {
+      var capa = document.createElement('div'); capa.className = 'marca'; capa.textContent = 'Vendas e cancelamentos automáticos';
+      caixa.appendChild(capa);
+      autos.forEach(function (g) {
+        g.itens.forEach(function (it) {
+          var dif = it.depois - it.antes;
+          var bl = document.createElement('div'); bl.className = 'rel-cor';
+          var tp = document.createElement('div'); tp.className = 'rel-topo';
+          tp.appendChild(bolaCor(g.cor));
+          var nm = document.createElement('b'); nm.textContent = g.produto + ' ' + g.cor + ' · ' + it.tamanho; tp.appendChild(nm);
+          tp.appendChild(etiquetaDelta(dif));
+          bl.appendChild(tp);
+          var info = document.createElement('div'); info.className = 'rel-igual';
+          info.textContent = hora(g.quando) + ' · ' + (g.detalhe || '') + ' · ' + it.antes + ' para ' + it.depois;
+          bl.appendChild(info);
+          caixa.appendChild(bl);
+        });
+      });
+    }
     mostrar('telaHistorico');
   }
 

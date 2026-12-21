@@ -194,6 +194,7 @@ function desenhar() {
      <button class="ibtn" id="lapis" aria-label="Editar lojas" aria-expanded="${editando}" title="Editar lojas"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm10-13 3 3"/></svg></button><button class="ibtn" id="fechar" aria-label="Fechar" title="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
    ${editando ? `<ul class="lista">${lojasHtml}</ul>` : `<div class="lj">${L.map((l) => `<span class="chip ${l.ligado && M.ligado ? 'lig' : ''}">${logo(l.marketplace)}${esc(l.nome)}</span>`).join('')}</div>`}
    ${M.casados_aplica ? `<div class="qcab" style="margin-top:var(--e2)"><div style="flex:1;min-width:0"><h3>Números casados</h3><span class="suave" style="font-size:13px">Tamanhos vizinhos (38/39, 40/41, 42/43) dividem o mesmo saldo nos anúncios.</span></div><button class="sw peq${M.casados ? ' on' : ''}" data-casados="1" role="switch" aria-checked="${M.casados}" aria-label="Números casados"><i></i></button></div>` : ''}
+   <div class="qcab" style="margin-top:var(--e2)"><div style="flex:1;min-width:0"><h3>Baixa automática da venda</h3><span class="suave" style="font-size:13px">Pedido pago tira o par do estoque na hora e aparece no histórico com o número do pedido. Com isto ligado, a equipe não dá mais baixa manual de venda neste modelo.</span></div><button class="sw peq${M.baixa_auto ? ' on' : ''}" data-baixa="1" role="switch" aria-checked="${!!M.baixa_auto}" aria-label="Baixa automática da venda"><i></i></button></div>
    <div class="qcab" style="margin-top:var(--e2)"><h3>Variações</h3></div>
    <div class="rolar"><table class="tab"><thead><tr><th>Cor</th>${tams.map((t) => `<th>${esc(t)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${cores.map((c) => {
      const n = M.saldo.find((y) => y.codigo === c).cor; let tot = 0;
@@ -204,6 +205,14 @@ function desenhar() {
   if (!modalAberto) { modalAberto = true; $('#fechar').focus(); }
   $('#fechar').onclick = fechar;
   $('#lapis').onclick = () => { editando = !editando; desenhar(); };
+  const bb = d.querySelector('[data-baixa]');
+  if (bb) bb.onclick = async () => {
+    const novo = !M.baixa_auto;
+    if (novo && !confirm('Ligar a baixa automática de ' + M.nome + '?\n\nA partir de agora cada pedido pago tira o par do estoque sozinho. A equipe deve parar de dar baixa manual das vendas deste modelo, senão o par é baixado duas vezes.')) return;
+    M.baixa_auto = novo; desenhar();
+    const { error } = await sb.rpc('est_sync_baixa_auto', { p_modelo: M.modelo, p_ligado: novo });
+    if (error) { M.baixa_auto = !novo; desenhar(); alert('Não consegui salvar: ' + error.message); } else carregar();
+  };
   const bc = d.querySelector('[data-casados]');
   if (bc) bc.onclick = async () => {
     const novo = !M.casados; M.casados = novo; desenhar();
