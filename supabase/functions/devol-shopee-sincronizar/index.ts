@@ -165,27 +165,33 @@ async function registrar(loja: any, r: any, resumo: any, explorar: boolean, c: {
   if (explorar && !resumo.amostra) resumo.amostra = { campos_prazo: { due_date: r.due_date, seller: r.return_seller_due_date, ship: r.return_ship_due_date, logistica: r.logistics_status } };
 }
 
-async function sincronizarLoja(loja: any, explorar: boolean, inicio: number): Promise<any> {
+// Lê as listas de todas as lojas (rápido) e só depois registra: primeiro as devoluções NOVAS de todas as lojas,
+// depois as já conhecidas (que pedem consulta de detalhe e demoram). Antes, uma loja com muitas devoluções
+// gastava o tempo todo nas conhecidas e as novas ficavam sem entrar (ex.: Creation Heaven, 334 na lista).
+async function coletarLoja(loja: any): Promise<any> {
   const resumo: any = { loja: loja.apelido, novos: 0, mudaram: 0, lidos: 0 };
   const c = await credenciais(loja.id);
-  if (!c) { resumo.erro = "conexão precisa ser refeita"; return resumo; }
+  if (!c) { resumo.erro = "conexão precisa ser refeita"; return { loja, resumo, c: null, cache: new Map(), itens: [] }; }
   const cache = await carregarCache(loja.id);
   const agora = Math.floor(Date.now() / 1000);
+  const itens: any[] = [];
   for (let j = 0; j < 3; j++) {
     const fim = agora - j * 15 * 86400, ini = fim - 15 * 86400 + 60;
-    for (let pag = 0; pag < 10 && Date.now() - inicio < 100_000; pag++) {
+    for (let pag = 0; pag < 10; pag++) {
       let d: any;
       try { d = await chamar("/api/v2/returns/get_return_list", c.token, c.shopId, { page_no: String(pag), page_size: "50", update_time_from: String(ini), update_time_to: String(fim) }); }
-      catch (e) { resumo.erro_busca = (e as Error).message.slice(0, 250); return resumo; }
+      catch (e) { resumo.erro_busca = (e as Error).message.slice(0, 250); break; }
       const lista: any[] = d?.return ?? d?.returns ?? [];
-      for (const r of lista) {
-        try { await registrar(loja, r, resumo, explorar, c, cache); resumo.lidos++; }
-        catch (e) { resumo.erro_registro = (e as Error).message.slice(0, 250); }
-      }
+      for (const r of lista) itens.push(r);
       if (!d?.more || !lista.length) break;
     }
   }
-  return resumo;
+  return { loja, resumo, c, cache, itens };
+}
+
+async function registrarGrupo(g: any, explorar: boolean, r: any) {
+  try { await registrar(g.loja, r, g.resumo, explorar, g.c, g.cache); g.resumo.lidos++; }
+  catch (e) { g.resumo.erro_registro = (e as Error).message.slice(0, 250); }
 }
 
 async function chaveLigada(chave: string): Promise<boolean> {
@@ -199,7 +205,14 @@ async function executar(explorar: boolean) {
   try {
     if (await chaveLigada("kill_switch")) { await diag("kill_switch ligado: leitura não executada"); return; }
     const { data: lojas } = await supabase.from("lojas").select("id, apelido").eq("marketplace", "shopee").eq("ativa", true);
-    for (const l of lojas ?? []) resultados.push(await sincronizarLoja(l, explorar, inicio));
+    const grupos: any[] = [];
+    for (const l of lojas ?? []) grupos.push(await coletarLoja(l));
+    for (const g of grupos) if (g.c) for (const r of g.itens) if (!g.cache.has(String(r.return_sn))) await registrarGrupo(g, explorar, r);
+    const conhecidos: { g: any; r: any }[] = [];
+    for (const g of grupos) if (g.c) for (const r of g.itens) if (g.cache.has(String(r.return_sn))) conhecidos.push({ g, r });
+    conhecidos.sort((x, y) => Number(y.r.update_time ?? 0) - Number(x.r.update_time ?? 0));
+    for (const { g, r } of conhecidos) { if (Date.now() - inicio > 100_000) break; await registrarGrupo(g, explorar, r); }
+    for (const g of grupos) resultados.push(g.resumo);
     await supabase.from("devol_config").upsert({ chave: "ultima_leitura_shopee", valor: new Date().toISOString(), descricao: "Última leitura de devoluções da Shopee", atualizado_em: new Date().toISOString() });
   } catch (e) { await diag(`erro: ${e instanceof Error ? e.message : String(e)}`); }
   if (explorar || resultados.some((r) => r.erro || r.erro_busca)) await diag(`resultado: ${JSON.stringify(resultados)}`);
