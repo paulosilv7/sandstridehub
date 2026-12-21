@@ -10,6 +10,8 @@
 // v13: a leitura da etiqueta captura a linha 'Ref. ID' como tipo ref_id (envio da venda); a rotina devol-ml-achar usa esse número para achar o pedido e ligar o lote.
 // v14: a etiqueta é lida em alta resolução (3 primeiras fotos) e o Ref ID (11 dígitos) é conferido por uma segunda leitura dígito a dígito; se divergir, os dois ficam com confiança média.
 // v15: o rastreio reverso ganha uma segunda leitura especializada, caractere por caractere; o resultado especializado substitui a leitura genérica para a busca do caso.
+// v26: a etiqueta passa a ler a linha do ITEM (tipo sku: modelo | cor | tamanho) e deixa de ler CEP (é o da loja); usada para confirmar pedido sugerido por Ref ID aproximado.
+// v25: a etiqueta também lê o CEP do remetente (tipo cep) e, se nada mais achar o caso, liga por CEP (+ nome) marcando 'confirmar'.
 // v22: a Sandy recebe as FOTOS DE REFERÊNCIA do catálogo (est_produtos) do modelo e da cor de cada item do pedido e compara o que voltou com elas, em vez de depender só da descrição em texto.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -21,7 +23,7 @@ const BUCKET = "devol-provas";
 const OPENAI = Deno.env.get("OPENAI_API_KEY") ?? "";
 const MODELO = Deno.env.get("DEVOL_SANDY_MODELO") ?? "gpt-4.1";
 const MAX_FOTOS = 6;
-const ETIQUETA_V = 6;
+const ETIQUETA_V = 8;
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
 
 // Nomes da equipe/loja: aparecem na etiqueta como destinatário e nunca podem identificar o cliente.
@@ -71,8 +73,8 @@ const S_ETIQUETA = {
       legivel: { type: "boolean", description: "true se há etiqueta ou documento com texto legível nas fotos" },
       identificadores: { type: "array", items: { type: "object", additionalProperties: false, required: ["tipo", "valor", "confianca"],
         properties: {
-          tipo: { type: "string", enum: ["ref_id", "pedido", "rastreio", "solicitacao", "nome", "outro"] },
-          valor: { type: "string", description: "Exatamente como está impresso, sem inventar dígitos. Para tipo nome: SOMENTE o nome completo da pessoa no campo REMETENTE (quem envia o pacote de volta, o cliente). Nunca o destinatário." },
+          tipo: { type: "string", enum: ["ref_id", "pedido", "rastreio", "solicitacao", "nome", "sku", "outro"] },
+          valor: { type: "string", description: "Exatamente como está impresso, sem inventar dígitos. Para tipo sku: a linha do ITEM impressa na parte de baixo da etiqueta (ex.: '2PR RMAX90_PCL | VERDE + PRETO/BRANCO | 43' ou 'WMAX_WBX | Caramelo | 40'), exatamente como impressa. Para tipo nome: SOMENTE o nome completo da pessoa no campo REMETENTE (quem envia o pacote de volta, o cliente). Nunca o destinatário." },
           confianca: { type: "string", enum: ["alta", "media", "baixa"] },
         } } },
     },
@@ -288,7 +290,7 @@ async function processar(rec: any) {
       if (ident.length) resumo.etiqueta_reaproveitada = true;
       else if (imagens.length) {
         const et = await perguntar("devolucao_etiqueta", S_ETIQUETA, [
-          { role: "system", content: "Você lê etiquetas de devolução de marketplaces. Transcreva SOMENTE o que está impresso e legível nas fotos: números (ref_id, pedido, rastreio, solicitação). REGRA PRINCIPAL: nas etiquetas do Mercado Livre há uma linha escrita Ref. ID: seguida de um número de 11 dígitos (perto do topo, abaixo do endereço do remetente). Transcreva esse número SEMPRE, com tipo ref_id, dígito por dígito. O número impresso logo abaixo do código de barras é o rastreio. CEP, IP, códigos de rota (SJP1, XPE1, SMG10) e datas NÃO são pedido: não transcreva. Transcreva também o NOME do CLIENTE (tipo nome). Atenção: numa etiqueta de devolução, o CLIENTE é quem aparece no campo REMETENTE (quem está enviando o pacote de volta). O campo DESTINATÁRIO é a loja que recebe: NUNCA transcreva o destinatário como nome. Os nomes Paulo Silva, Lucas Felix (Félix), Lucima Felix (Félix) e Sandstride são da loja e jamais devem ser transcritos como nome. Se não houver remetente legível, não inclua nenhum nome. Se não estiver legível, não inclua. Nunca complete nem invente dígitos ou letras." },
+          { role: "system", content: "Você lê etiquetas de devolução de marketplaces. Transcreva SOMENTE o que está impresso e legível nas fotos: números (ref_id, pedido, rastreio, solicitação). REGRA PRINCIPAL: nas etiquetas do Mercado Livre há uma linha escrita Ref. ID: seguida de um número de 11 dígitos (perto do topo, abaixo do endereço do remetente). Transcreva esse número SEMPRE, com tipo ref_id, dígito por dígito. O número impresso logo abaixo do código de barras é o rastreio. IP, códigos de rota (SJP1, XPE1, SMG10) e datas NÃO são pedido: não transcreva. O CEP da etiqueta é o da loja (destinatário): não transcreva. Transcreva a linha do item impressa embaixo (SKU | cor | tamanho) com tipo sku, mesmo se estiver parcialmente coberta, sem inventar o que não se lê. Transcreva também o NOME do CLIENTE (tipo nome). Atenção: numa etiqueta de devolução, o CLIENTE é quem aparece no campo REMETENTE (quem está enviando o pacote de volta). O campo DESTINATÁRIO é a loja que recebe: NUNCA transcreva o destinatário como nome. Os nomes Paulo Silva, Lucas Felix (Félix), Lucima Felix (Félix) e Sandstride são da loja e jamais devem ser transcritos como nome. Se não houver remetente legível, não inclua nenhum nome. Se não estiver legível, não inclua. Nunca complete nem invente dígitos ou letras." },
           { role: "user", content: [{ type: "text", text: "Leia os identificadores e o nome do REMETENTE (cliente) das etiquetas e documentos nestas fotos." }, ...imagensEtq] },
         ], 450);
         ident = (et.identificadores ?? []).map((i: any) => ({ tipo: i.tipo, valor: i.valor, confianca: i.confianca }));
@@ -338,15 +340,28 @@ async function processar(rec: any) {
         if (i.confianca !== "alta") continue;
         const v = String(i.valor ?? "").trim();
         if (i.tipo === "nome") { if (v.length >= 8) nomes.push(v); continue; }
+        if (i.tipo === "sku" || i.tipo === "cep") continue;
         if (v.length >= 5) { nums.push(v, v.replace(/^#/, ""), v.replace(/\D/g, "")); }
       }
       res = await achar(nums, nomes);
       if (res.n === 1) origemId = `etiqueta lida pela Sandy (${res.por})`;
+      if (!res.n) {
+        // último recurso: CEP do remetente impresso na etiqueta (com o nome, quando houver)
+        const ceps = ident.filter((i: any) => i.tipo === "cep" && i.confianca !== "baixa").map((i: any) => String(i.valor ?? "").replace(/\D/g, "")).filter((v: string) => v.length === 8);
+        if (ceps.length) {
+          const { data: dc } = await supabase.rpc("devol_achar_caso_cep", { p_ceps: ceps, p_nomes: nomes });
+          const rc: any = Array.isArray(dc) ? dc[0] : dc;
+          if (rc?.n === 1) {
+            const { data: c2 } = await supabase.from("devol_casos").select(colunas).eq("id", rc.caso_id).maybeSingle();
+            if (c2) { res = { n: 1, caso: c2, por: rc.por }; origemId = `etiqueta lida pela Sandy (${rc.por}; confirmar)`; resumo.passos.push("ligado pelo CEP do remetente: confirmar"); resumo.ligacao_por_cep = true; }
+          } else if (rc?.n > 1) res = { n: rc.n };
+        }
+      }
     }
     if (res.n === 1) caso = res.caso;
     else resumo.passos.push(res.n > 1 ? `${res.n} casos com esses dados: identificação manual` : (nums.length || nomes.length ? "nenhum caso com esses dados" : "sem número legível ou informado"));
     if (!caso) return resumo;
-    await supabase.from("devol_recebimentos").update({ caso_id: caso.id, identificacao: "identificado", fonte_identificacao: origemId || "número exato", loja_id: caso.loja_id }).eq("id", rec.id);
+    await supabase.from("devol_recebimentos").update({ caso_id: caso.id, identificacao: "identificado", fonte_identificacao: origemId || "número exato", loja_id: caso.loja_id, ...(resumo.ligacao_por_cep ? { ligacao_aproximada: true, ligacao_detalhe: "Ligado pelo CEP do remetente da etiqueta; confirmar" } : {}) }).eq("id", rec.id);
     await supabase.from("devol_anexos").update({ caso_id: caso.id }).eq("recebimento_id", rec.id);
   }
   resumo.identificado = { caso: caso.id, fonte: origemId };
