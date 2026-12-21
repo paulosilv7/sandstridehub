@@ -238,6 +238,13 @@ button.met:hover{background:var(--hover)}
 .lote-lido summary{font-size:12px;color:var(--mut);cursor:pointer;width:max-content}
 .lote-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .lote .btn svg{width:16px;height:16px;flex:none}
+.sel{width:28px;height:28px;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--line2);background:transparent;display:inline-flex;align-items:center;justify-content:center;color:transparent;flex:none;cursor:pointer;transition:background .2s cubic-bezier(.2,.7,.2,1)}
+.sel svg{width:16px;height:16px}
+.sel[aria-pressed="true"]{background:var(--ink);color:var(--card);box-shadow:none}
+.lote.marcado{box-shadow:inset 0 0 0 1.5px var(--line2)}
+.lote-barra{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:4px 4px 0}
+.lote-barra .conta{font-size:13px;color:var(--mut)}
+.lote-barra .btn{height:32px;font-size:13px}
 .lote-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:16px;border-top:1px solid var(--line)}
 .lote-ligar{display:contents}
 .lote-ligar summary{list-style:none;cursor:pointer}.lote-ligar summary::-webkit-details-marker{display:none}
@@ -1305,7 +1312,7 @@ function loteHtml(x){
   var fl=(x._fotos||[]).filter(function(c){return S.orfUrls&&S.orfUrls[c];});
   var fotos=fl.length?'<span class="lote-fotos">'+fl.map(function(c,i){var u=S.orfUrls[c],ut=(S.orfThumb&&S.orfThumb[c])||u;return '<a href="'+u+'" class="'+(i?'':'g')+'" data-foto="orf'+x.id+'" data-src="'+u+'" aria-label="Ampliar a foto '+(i+1)+' do lote"><img src="'+ut+'" alt="Foto '+(i+1)+' do lote"></a>';}).join('')+'</span>':'<span class="tag">'+tico('file')+' sem foto</span>';
   var quando=new Date(x.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às')+(x.descricao_equipe?' · '+x.descricao_equipe:'');
-  var topo='<span class="lote-topo">'+(g&&g.pedido?'<span class="tag">'+tico('check')+' Pedido provável</span>':'<span class="tag">'+tico('alert')+' Sem pedido</span>')+(d>=2?'<span class="tag'+(d>pz?' warn':'')+'">'+tico(d>pz?'alert':'clock')+' há '+d+' dias'+(d>pz?' · passou do prazo':'')+'</span>':'')+'<span class="quando">'+esc(quando)+'</span></span>';
+  var topo='<span class="lote-topo"><button type="button" class="sel" data-a="selLote" data-v="'+x.id+'" role="checkbox" aria-checked="'+(S.selLotes[x.id]?'true':'false')+'" aria-pressed="'+(S.selLotes[x.id]?'true':'false')+'" aria-label="Selecionar este pacote">'+tico('check')+'</button>'+(g&&g.pedido?'<span class="tag">'+tico('check')+' Pedido provável</span>':'<span class="tag">'+tico('alert')+' Sem pedido</span>')+(d>=2?'<span class="tag'+(d>pz?' warn':'')+'">'+tico(d>pz?'alert':'clock')+' há '+d+' dias'+(d>pz?' · passou do prazo':'')+'</span>':'')+'<span class="quando">'+esc(quando)+'</span></span>';
   var cod;
   if(g&&g.pedido){
     var sit=SIT_PED[g.situacao]||g.situacao||'';
@@ -1317,12 +1324,13 @@ function loteHtml(x){
   var lido=((x.analise_resumo&&x.analise_resumo.etiqueta)||[]).filter(function(e){return e.confianca==='alta';});
   var lidoH=lido.length?'<details class="lote-lido"><summary>O que a Sandy leu na etiqueta ('+lido.length+')</summary><span class="lote-chips">'+lido.map(function(e){return cop(e.valor,true).replace('<span>','<span>'+esc((TIPO_LIDO[e.tipo]||e.tipo)+': ')+'');}).join('')+'</span></details>':'';
   var acoes='<span class="lote-acoes"><button type="button" class="btn" data-a="encerrarLote" data-v="'+x.id+'">'+tico('check')+' Encerrar pacote</button><details class="lote-ligar"><summary class="btn ghost">Ligar a um caso</summary><span class="campo"><input id="lg-'+x.id+'" class="inp" type="text" data-in="lg" data-k="'+x.id+'" value="'+esc(S.ligar[x.id]||'')+'" placeholder="Pedido ou solicitação" autocomplete="off" aria-label="Número do pedido para ligar a este lote"><button type="button" class="btn" data-a="ligarLote" data-v="'+x.id+'">Ligar</button></span></details></span>';
-  return '<div class="lote">'+fotos+'<span class="lote-corpo">'+topo+cod+lidoH+acoes+'</span></div>';
+  return '<div class="lote'+(S.selLotes[x.id]?' marcado':'')+'" data-lote="'+x.id+'">'+fotos+'<span class="lote-corpo">'+topo+cod+lidoH+acoes+'</span></div>';
 }
 function orfaosHtml(){
-  var l=S.orfaos||[];S.ligar=S.ligar||{};
+  var l=S.orfaos||[];S.ligar=S.ligar||{};S.selLotes=S.selLotes||{};
+  Object.keys(S.selLotes).forEach(function(k){if(!l.some(function(x){return x.id===k;}))delete S.selLotes[k];});
   if(!l.length)return '';
-  return '<section class="card" style="gap:12px"><details><summary class="sech" style="cursor:pointer">Pacotes sem identificação ('+l.length+')</summary><div style="margin-top:16px;display:flex;flex-direction:column;gap:16px">'+painelLotesHtml()+'<p class="sub">Fotos guardadas e seguras, mas ainda sem um caso com esses números. A Sandy tenta ligar sozinha a cada 10 minutos. Se você achar a devolução, digite o pedido ou a solicitação e ligue; se o pacote não precisa de nada, tire da fila.</p>'+l.map(loteHtml).join('')+'</div></details></section>';
+  return '<section class="card" style="gap:12px"><details><summary class="sech" style="cursor:pointer">Pacotes sem identificação ('+l.length+')</summary><div style="margin-top:16px;display:flex;flex-direction:column;gap:16px">'+painelLotesHtml()+'<p class="sub">Fotos guardadas e seguras, mas ainda sem um caso com esses números. A Sandy tenta ligar sozinha a cada 10 minutos. Se você achar a devolução, digite o pedido ou a solicitação e ligue; se o pacote não precisa de nada, tire da fila.</p><div class="lote-barra" id="lote-barra"><button type="button" class="btn ghost sm" data-a="selTodos">Selecionar todos</button><span class="conta" id="lote-conta"></span><button type="button" class="btn sm" data-a="encerrarSel" id="lote-enc" hidden>Encerrar selecionados</button></div>'+l.map(loteHtml).join('')+'</div></details></section>';
 }
 
 function detalhe(){
@@ -1767,6 +1775,36 @@ async function decidirCasoJa(id,acao,instrucao){
   finally{S.decidindo=false;}
 }
 
+function selAtualiza(){
+  S.selLotes=S.selLotes||{};
+  var ids=Object.keys(S.selLotes).filter(function(k){return S.selLotes[k];}),tot=(S.orfaos||[]).length;
+  document.querySelectorAll('.lote[data-lote]').forEach(function(el){var on=!!S.selLotes[el.getAttribute('data-lote')];el.classList.toggle('marcado',on);var b=el.querySelector('.sel');if(b){b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-checked',on?'true':'false');}});
+  var c=document.getElementById('lote-conta'),e=document.getElementById('lote-enc'),t=document.querySelector('[data-a="selTodos"]');
+  if(c)c.textContent=ids.length?ids.length+' de '+tot+' selecionados':'';
+  if(e){e.hidden=!ids.length;e.textContent='Encerrar '+ids.length+(ids.length===1?' pacote':' pacotes');}
+  if(t)t.textContent=ids.length===tot&&tot?'Limpar seleção':'Selecionar todos';
+}
+function selLote(id){S.selLotes=S.selLotes||{};if(S.selLotes[id])delete S.selLotes[id];else S.selLotes[id]=true;selAtualiza();}
+function selTodos(){
+  S.selLotes=S.selLotes||{};var ls=S.orfaos||[],todos=ls.length&&ls.every(function(x){return S.selLotes[x.id];});
+  S.selLotes={};if(!todos)ls.forEach(function(x){S.selLotes[x.id]=true;});selAtualiza();
+}
+async function encerrarSel(){
+  var ids=Object.keys(S.selLotes||{}).filter(function(k){return S.selLotes[k];});if(!ids.length)return;
+  var bt='<div class="row" style="gap:10px;justify-content:flex-end;margin-top:14px"><button type="button" class="btn ghost" data-r="0">Cancelar</button><button type="button" class="btn" data-r="1">Encerrar '+ids.length+(ids.length===1?' pacote':' pacotes')+'</button></div>';
+  modalMk('<h3>Encerrar '+ids.length+(ids.length===1?' pacote?':' pacotes?')+'</h3><p>Eles são dados como concluídos, saem da fila e ficam em "Pacotes devolvidos". As fotos são apagadas depois de alguns dias.</p>'+bt,async function(b,m,fim){
+    await Molas.salvar(b,async function(){
+      var erros=0;
+      for(var i=0;i<ids.length;i++){
+        var l=(S.orfaos||[]).filter(function(x){return x.id===ids[i];})[0],g=l&&l.analise_resumo&&l.analise_resumo.sugestao_pedido,ped=g&&g.pedido;
+        var x=await SB.rpc('devol_dispensar_lote',{p_rec:ids[i],p_motivo:ped?'Encerrado pela equipe: pedido '+ped+' sem devolução aberta':'Encerrado pela equipe (sem devolução para conferir)'});
+        if(x.error)erros++;else delete S.selLotes[ids[i]];
+      }
+      if(erros){toast(erros+' não puderam ser encerrados.');return false;}
+      toast(ids.length+(ids.length===1?' pacote encerrado.':' pacotes encerrados.'));
+    },{alvo:m,ok:'Encerrados',carregando:'Encerrando…',aviso:toast,depois:function(){fim();carregarLotes();}});
+  });
+}
 function copiarCodigo(btn,v){
   var ok=function(){if(btn){btn.classList.add('ok');var sp=btn.querySelector('span');var t=sp?sp.textContent:'';toast('Copiado: '+v);setTimeout(function(){btn.classList.remove('ok');},1200);}else toast('Copiado: '+v);};
   var tx=String(v);
@@ -2012,6 +2050,9 @@ document.addEventListener('click',function(e){
   else if(a==='enviarLote'){enviarLote();}
   else if(a==='ligarLote'){ligarLote(v);}
   else if(a==='encerrarLote'){encerrarLote(v);}
+  else if(a==='selLote'){selLote(v);}
+  else if(a==='selTodos'){selTodos();}
+  else if(a==='encerrarSel'){encerrarSel();}
   else if(a==='copiar'){copiarCodigo(t,v);}
   else if(a==='chave'){trocarChave(v);}
   else if(a==='regraMk'){S.regraMk=v;render(true,false);}
