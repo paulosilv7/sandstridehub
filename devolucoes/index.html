@@ -1055,11 +1055,13 @@ function hojeHtml(){
   var t=S.casos,ch=t.filter(function(c){return c.etapa==='chegou'&&!c.arq;}),ag=t.filter(function(c){return c.st===3;}).length,ac=t.filter(function(c){return !c.arq&&(c.st===4||c.st===5);}).length;
   var pr=ch.filter(function(c){return !c.semPrazo;}).sort(function(a,b){return a.prazo-b.prazo;})[0];
   var hoje=ch.filter(function(c){return !c.semPrazo&&c.prazo<=24;}).length;
-  var bloco=function(n,tit,sub,btn,go,quente){return '<div class="box" style="gap:6px;flex:1 1 260px;'+(quente&&n>0?'border-left:3px solid var(--warn,#E0A100)':'')+'"><span class="sub">'+tit+'</span><b style="font-size:34px;line-height:1.1">'+n+'</b><span class="sub">'+sub+'</span>'+(n>0?'<button type="button" class="btn" style="margin-top:6px;align-self:flex-start" data-a="go" data-v="'+go+'">'+btn+'</button>':'')+'</div>';};
-  return '<section class="card" style="gap:14px" aria-label="O que fazer agora"><h2 class="sech">O que fazer agora</h2><div class="row" style="gap:12px;align-items:stretch">'+
-    bloco(ch.length,'1. Registrar pacotes que chegaram','Chegaram no galpão e ainda não têm fotos.'+(hoje?' <b>'+pl(hoje,'vence','vencem')+' em até 24 h.</b>':(pr?' O primeiro vence em '+(pr.prazo<=0?'poucas horas':Math.ceil(pr.prazo/24)+' dia(s)')+'.':'')),'Receber lote','receber',true)+
-    bloco(ag,'2. Decidir','Casos prontos esperando o seu aceite ou a sua contestação.','Ver aprovações','aprov',true)+
-    bloco(ac,'3. Só acompanhar','Já estão com o marketplace. Não precisa fazer nada.','Ver acompanhamento','acomp',false)+
+  /* quadro de Métrica do briefing: ícone em círculo, número de 32 px, texto de apoio, uma ação */
+  var bloco=function(ic,cls,tit,n,sub,tag,btn,go){return '<div class="met"><div class="mh">'+ci(ic,cls)+'<span class="k">'+tit+'</span></div><div class="mv" data-n="'+n+'">'+n+'</div><div class="ms" style="display:block">'+sub+'</div>'+(tag||'')+(n>0?'<button type="button" class="btn" style="align-self:flex-start;margin-top:4px" data-a="go" data-v="'+go+'">'+btn+'</button>':'')+'</div>';};
+  var tagUrg=hoje?'<span class="tag bad" style="align-self:flex-start">'+tico('alert')+pl(hoje,'vence','vencem')+' em até 24 h</span>':(pr?'<span class="tag mute" style="align-self:flex-start">'+tico('clock')+'Primeiro vence em '+(pr.prazo<=0?'poucas horas':Math.ceil(pr.prazo/24)+' dia(s)')+'</span>':'');
+  return '<section aria-label="O que fazer agora"><h2 class="sech" style="margin:0 0 16px">O que fazer agora</h2><div class="mets">'+
+    bloco('box','att','1. Registrar pacotes que chegaram',ch.length,'Chegaram no galpão e ainda não têm fotos.',tagUrg,'Receber lote','receber')+
+    bloco('check','pos','2. Decidir',ag,'Casos prontos esperando o seu aceite ou a sua contestação.','','Ver aprovações','aprov')+
+    bloco('truck','rec','3. Só acompanhar',ac,'Já estão com o marketplace. Não precisa fazer nada.','','Ver acompanhamento','acomp')+
   '</div></section>';
 }
 function home(){
