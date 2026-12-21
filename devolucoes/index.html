@@ -369,6 +369,18 @@ button.met:hover{background:var(--hover)}
 .cam-bot{position:relative;margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px 16px 32px;background:linear-gradient(transparent,#000a)}
 .cam-tira{display:flex;gap:8px;max-width:100%;overflow-x:auto;min-height:48px}
 .cam-tira img{width:48px;height:48px;object-fit:cover;border-radius:12px;flex:none;box-shadow:0 0 0 1px #fff4}
+.cam-fila{display:flex;gap:12px;max-width:100%;overflow-x:auto;min-height:0}
+.cam-fila:empty{display:none}
+.cam-lote{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;width:64px;color:#fff;font-size:12px;font-weight:500;text-align:center}
+.cam-lote img{width:48px;height:48px;object-fit:cover;border-radius:12px;box-shadow:0 0 0 1px #fff4}
+.cam-lote .b{position:absolute;top:-4px;right:4px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#121212;color:#fff}
+.cam-lote .b svg{width:12px;height:12px}
+.cam-lote .b.ok{color:#5CD08A}.cam-lote .b.at{color:#F2B544}.cam-lote .b.er{color:#F0605A}
+.cam-lote .b i{width:10px;height:10px;border:2px solid #fff5;border-top-color:#fff;border-radius:50%;animation:gira .9s linear infinite}
+.cam-lote.er{cursor:pointer}
+.cam-env{height:40px;border-radius:20px;background:#fff;color:#1A1A1A;font-weight:600;font-size:13px;padding:0 24px;transition:opacity 120ms var(--ease)}
+.cam-env[hidden]{display:none}
+.cam-env:hover{opacity:.85}
 .cam-obt{width:72px;height:72px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 6px #fff;transition:transform 120ms var(--ease)}
 .cam-obt:active{transform:scale(.92)}
 .cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
@@ -693,17 +705,13 @@ async function prepararArquivo(f){
   var ext=(file.name.match(/\.[a-z0-9]{2,5}$/i)||[f.video?'.mp4':'.jpg'])[0].toLowerCase();
   return {blob:file,mime:file.type||'application/octet-stream',ext:ext,hash:hex(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))};
 }
-async function enviarLote(){
-  var L=S.lote;if(L.enviando||!L.fotos.length||L.enviado)return;
-  for(var k=0;k<L.fotos.length;k++){if(L.fotos[k].video&&L.fotos[k].file.size>50*1048576){toast('O vídeo "'+L.fotos[k].name+'" passa de 50 MB. Envie um mais curto.');return;}}
-  L.enviando=true;render(true,false);
-  try{
+/* grava o lote (registro + fotos + miniaturas) e devolve o id; usado pelo formulário e pela câmera rápida */
+async function subirLote(fotos,desc,rastreio,pedido){
     var recId=crypto.randomUUID();
-    var desc=(L.chips.join(', ')+(L.texto.trim()?(L.chips.length?' — ':'')+L.texto.trim():'')).trim();
-    var r1=await SB.from('devol_recebimentos').insert({id:recId,descricao_equipe:desc||null,rastreio:L.rastreio.trim()||null,pedido_lido:L.pedido.trim()||null});
+    var r1=await SB.from('devol_recebimentos').insert({id:recId,descricao_equipe:desc||null,rastreio:String(rastreio||'').trim()||null,pedido_lido:String(pedido||'').trim()||null});
     if(r1.error)throw r1.error;
-    for(var i=0;i<L.fotos.length;i++){
-      var f=L.fotos[i],arq=await prepararArquivo(f);
+    for(var i=0;i<fotos.length;i++){
+      var f=fotos[i],arq=await prepararArquivo(f);
       var caminho='recebimentos/'+recId+'/'+(i+1)+'-'+crypto.randomUUID().slice(0,8)+arq.ext;
       var up=await SB.storage.from('devol-provas').upload(caminho,arq.blob,{contentType:arq.mime,upsert:false,cacheControl:'31536000'});
       if(up.error)throw up.error;
@@ -711,6 +719,15 @@ async function enviarLote(){
       var r2=await SB.from('devol_anexos').insert({recebimento_id:recId,caminho:caminho,tipo:f.video?'video':'foto',mime:arq.mime,bytes:arq.blob.size,sha256:arq.hash});
       if(r2.error)throw r2.error;
     }
+  return recId;
+}
+async function enviarLote(){
+  var L=S.lote;if(L.enviando||!L.fotos.length||L.enviado)return;
+  for(var k=0;k<L.fotos.length;k++){if(L.fotos[k].video&&L.fotos[k].file.size>50*1048576){toast('O vídeo "'+L.fotos[k].name+'" passa de 50 MB. Envie um mais curto.');return;}}
+  L.enviando=true;render(true,false);
+  try{
+    var desc=(L.chips.join(', ')+(L.texto.trim()?(L.chips.length?' — ':'')+L.texto.trim():'')).trim();
+    await subirLote(L.fotos,desc,L.rastreio,L.pedido);
     L.fotos.forEach(function(f){try{URL.revokeObjectURL(f.url);}catch(e){}});
     S.lote={fotos:[],chips:[],texto:'',rastreio:'',pedido:'',enviando:false,enviado:true,msg:''};
     toast('Lote recebido e arquivado.');carregarLotes();
@@ -910,16 +927,59 @@ function toastDesfazer(m,desfazer){
   tt=setTimeout(function(){t.hidden=true;},10000);
 }
 /* câmera contínua: abre uma vez, cada toque no obturador guarda uma foto no lote; Concluir fecha. Sem câmera ou sem permissão, cai na câmera simples do aparelho. */
+/* câmera contínua do lote. Cada toque no obturador guarda uma foto. "Completo e enviar" lança o pedido na hora (em segundo plano) e a câmera segue aberta para o próximo; "Concluir" leva as fotos ao formulário (para os casos com problema).
+   S.fila guarda os lotes enviados pela câmera e o estado de cada um: enviando, enviado, pedido identificado, pedido provável, sem pedido ou falhou. */
+S.fila=S.fila||[];
+var filaTimer=null;
+function camEl(){return document.querySelector('.cam');}
+function filaHtml(){
+  var TXT={env:'Enviando',ok:'Enviado',id:'Pedido ok',ap:'Pedido provável',sem:'Sem pedido',er:'Falhou · tocar'};
+  return S.fila.map(function(j,i){
+    var b=j.est==='env'?'<span class="b"><i></i></span>':(j.est==='ok'||j.est==='id'?'<span class="b ok">'+tico('check')+'</span>':(j.est==='er'?'<span class="b er">'+tico('alert')+'</span>':'<span class="b at">'+tico('alert')+'</span>'));
+    return '<div class="cam-lote'+(j.est==='er'?' er':'')+'" data-cam="lote" data-j="'+i+'" role="'+(j.est==='er'?'button':'img')+'" aria-label="Lote '+(i+1)+': '+TXT[j.est]+'"><img src="'+j.thumb+'" alt="">'+b+'<span>'+TXT[j.est]+'</span></div>';
+  }).join('');
+}
+function filaDesenhar(){var ov=camEl();if(!ov)return;var f=ov.querySelector('.cam-fila');if(f){f.innerHTML=filaHtml();f.scrollLeft=f.scrollWidth;}}
+function filaAcompanhar(){
+  if(filaTimer)return;
+  filaTimer=setInterval(async function(){
+    var pend=S.fila.filter(function(j){return j.est==='ok'&&j.rec;});
+    if(!pend.length){clearInterval(filaTimer);filaTimer=null;return;}
+    for(var k=0;k<pend.length;k++){
+      var j=pend[k];
+      try{
+        var r=await SB.from('devol_recebimentos').select('caso_id,analise,analise_erro,ligacao_aproximada').eq('id',j.rec).maybeSingle();
+        if(r.error||!r.data)continue;
+        var d=r.data;
+        if(d.analise==='concluida'||d.analise_erro){j.est=d.caso_id?(d.ligacao_aproximada?'ap':'id'):'sem';if(j.est==='sem'||j.est==='ap'){if(navigator.vibrate)navigator.vibrate([40,60,40]);}}
+        else if(Date.now()-j.t0>600000){j.est='sem';}
+      }catch(e){}
+    }
+    filaDesenhar();carregarLotes();
+  },6000);
+}
+async function enviarRapido(j){
+  j.est='env';filaDesenhar();
+  try{
+    j.rec=await subirLote(j.fotos,'Completo','','');
+    j.est='ok';j.t0=Date.now();
+    j.fotos.slice(1).forEach(function(f){try{URL.revokeObjectURL(f.url);}catch(e){}});
+    if(navigator.vibrate)navigator.vibrate(40);
+    filaAcompanhar();
+  }catch(e){j.est='er';toast('Não consegui enviar este lote: '+((e&&e.message)||'erro')+'. Toque nele para tentar de novo.');}
+  filaDesenhar();
+}
 function abrirCamera(){
   var md=navigator.mediaDevices;
   if(!md||!md.getUserMedia||!window.isSecureContext){var f=document.getElementById('f-camera');if(f)f.click();return;}
-  var ov=document.createElement('div'),st=null,n0=S.lote.fotos.length;
+  var ov=document.createElement('div'),st=null,n0=S.lote.fotos.length,enviadosAgora=0;
   ov.className='cam';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Câmera do lote');
-  ov.innerHTML='<video class="cam-v" autoplay playsinline muted></video><div class="cam-flash"></div><div class="cam-top"><span class="cam-dica"></span><button type="button" class="cam-fim" data-cam="fim">Concluir</button></div><div class="cam-bot"><div class="cam-tira"></div><button type="button" class="cam-obt" data-cam="tirar" aria-label="Tirar foto"></button></div>';
+  ov.innerHTML='<video class="cam-v" autoplay playsinline muted></video><div class="cam-flash"></div><div class="cam-top"><span class="cam-dica"></span><button type="button" class="cam-fim" data-cam="fim">Concluir</button></div><div class="cam-bot"><div class="cam-fila"></div><div class="cam-tira"></div><button type="button" class="cam-env" data-cam="enviar" hidden>Completo e enviar</button><button type="button" class="cam-obt" data-cam="tirar" aria-label="Tirar foto"></button></div>';
   document.body.appendChild(ov);
-  var v=ov.querySelector('video'),dica=ov.querySelector('.cam-dica'),tira=ov.querySelector('.cam-tira'),fl=ov.querySelector('.cam-flash');
-  function texto(){var n=S.lote.fotos.length-n0;dica.textContent=n===0?'1ª foto: a ETIQUETA, de perto e sem reflexo':(n===1?'Agora as fotos do produto · 1 foto tirada':'Fotos do produto · '+n+' fotos tiradas');}
-  function fechar(){if(st)st.getTracks().forEach(function(t){t.stop();});document.removeEventListener('keydown',tecla);ov.remove();S.lote.enviado=false;var n=S.lote.fotos.length-n0;if(n>0)toast(n+(n===1?' foto adicionada ao lote.':' fotos adicionadas ao lote.'));render(true,false);}
+  var v=ov.querySelector('video'),dica=ov.querySelector('.cam-dica'),tira=ov.querySelector('.cam-tira'),fl=ov.querySelector('.cam-flash'),env=ov.querySelector('.cam-env');
+  function atuais(){return S.lote.fotos.slice(n0);}
+  function texto(){var n=atuais().length;dica.textContent=n===0?(enviadosAgora?'Lote enviado ✓ · próximo: 1ª foto, a ETIQUETA':'1ª foto: a ETIQUETA, de perto e sem reflexo'):(n===1?'Agora as fotos do produto · 1 foto tirada':'Fotos do produto · '+n+' fotos tiradas');env.hidden=n<2;}
+  function fechar(){if(st)st.getTracks().forEach(function(t){t.stop();});document.removeEventListener('keydown',tecla);ov.remove();S.lote.enviado=false;var n=atuais().length;if(n>0)toast(n+(n===1?' foto adicionada ao lote.':' fotos adicionadas ao lote.'));else if(enviadosAgora)toast(enviadosAgora+(enviadosAgora===1?' lote enviado pela câmera.':' lotes enviados pela câmera.'));render(true,false);}
   function tecla(e){if(e.key==='Escape')fechar();}
   function tirar(){
     var w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;
@@ -929,15 +989,28 @@ function abrirCamera(){
       if(!b)return;
       var f=new File([b],'camera-'+Date.now()+'.jpg',{type:'image/jpeg'}),u=URL.createObjectURL(f);
       S.lote.fotos.push({file:f,video:false,name:f.name,url:u});
-      var im=new Image();im.src=u;im.alt='Foto '+(S.lote.fotos.length-n0)+' tirada';tira.appendChild(im);tira.scrollLeft=tira.scrollWidth;
+      var im=new Image();im.src=u;im.alt='Foto '+atuais().length+' tirada';tira.appendChild(im);tira.scrollLeft=tira.scrollWidth;
       fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
       if(navigator.vibrate)navigator.vibrate(25);
       texto();
     },'image/jpeg',0.9);
   }
-  ov.addEventListener('click',function(e){var b=e.target.closest('[data-cam]');if(!b)return;if(b.getAttribute('data-cam')==='tirar')tirar();else fechar();});
+  function enviar(){
+    var fs=atuais();if(fs.length<2)return;
+    S.lote.fotos.splice(n0,fs.length);
+    var j={fotos:fs,thumb:fs[0].url,est:'env',rec:null,t0:0};
+    S.fila.push(j);enviadosAgora++;
+    tira.innerHTML='';texto();filaDesenhar();
+    enviarRapido(j);
+  }
+  ov.addEventListener('click',function(e){
+    var b=e.target.closest('[data-cam]');if(!b)return;var a=b.getAttribute('data-cam');
+    if(a==='tirar')tirar();else if(a==='enviar')enviar();
+    else if(a==='lote'){var j=S.fila[+b.getAttribute('data-j')];if(j&&j.est==='er')enviarRapido(j);}
+    else fechar();
+  });
   document.addEventListener('keydown',tecla);
-  texto();
+  texto();filaDesenhar();
   md.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}},audio:false}).then(function(s){
     st=s;v.srcObject=s;
   }).catch(function(){
@@ -1167,7 +1240,7 @@ function receber(){
     '<div><h2 class="sech">1. Fotos do lote</h2><div class="box" style="margin-top:12px;gap:4px;border-left:3px solid var(--warn,#E0A100)"><b>Regra: a 1ª foto é sempre a ETIQUETA</b><span class="sub">Foto de perto, sem reflexo, com o <b>Ref. ID</b> (11 números, no alto da etiqueta) e o código de barras legíveis. É por ela que o sistema liga o lote ao caso. Depois tire as fotos do produto.</span></div><div class="slots" style="margin-top:16px">'+slots+'</div>'+
     '<div class="row fotos" style="margin-top:16px"><button type="button" class="btn" data-a="camera">'+ico('receber',18)+'Tirar fotos</button><button type="button" class="btn" data-a="abrir" data-v="f-galeria">'+ico('receber',18)+'Escolher da galeria</button><button type="button" class="btn ghost" data-a="limpar">Limpar</button></div>'+
     '<input id="f-galeria" class="vh" type="file" accept="image/*,video/*" multiple data-in="arquivos" tabindex="-1" aria-label="Escolher fotos da galeria"><input id="f-camera" class="vh" type="file" accept="image/*" capture="environment" data-in="arquivos" tabindex="-1" aria-label="Abrir a câmera">'+
-    '<p class="sub" style="margin-top:12px">A câmera fica aberta: tire todas as fotos em sequência e toque em Concluir. Para economizar espaço, a foto é reduzida no celular (até 2000 px) antes de subir; o arquivo guardado tem o SHA-256 registrado. Vídeos vão sem alteração (até 50 MB).</p></div>'+
+    '<p class="sub" style="margin-top:12px">A câmera fica aberta: tire as fotos do pedido e toque em Completo e enviar. Se tiver problema, toque em Concluir. Para economizar espaço, a foto é reduzida no celular (até 2000 px) antes de subir; o arquivo guardado tem o SHA-256 registrado. Vídeos vão sem alteração (até 50 MB).</p></div>'+
     '<div><h2 class="sech">2. Conferência rápida</h2><div class="row" style="margin-top:16px;gap:8px">'+chips+'</div></div>'+
     '<div class="row" style="align-items:flex-start;gap:16px"><label class="field" style="flex:2 1 280px"><span>Descrição (guardada como você escrever)</span><textarea id="f-texto" rows="3" data-in="texto" placeholder="Ex.: Completo">'+esc(L.texto)+'</textarea></label><label class="field" style="flex:1 1 200px"><span>Pedido (se souber)</span><input id="f-pedido" type="text" data-in="pedido" value="'+esc(L.pedido)+'" placeholder="Número do pedido" autocomplete="off"></label><label class="field" style="flex:1 1 200px"><span>Rastreio (opcional)</span><input id="f-rastreio" type="text" data-in="rastreio" value="'+esc(L.rastreio)+'" placeholder="Se estiver legível" autocomplete="off"></label></div>'+
     '<div class="row" style="gap:16px"><button type="button" class="btn lg'+(podeEnv?'':' off')+'" data-a="enviarLote">'+(L.enviando?'Enviando…':'Enviar lote')+'</button><span class="sub">'+dica+'</span></div></section>'+

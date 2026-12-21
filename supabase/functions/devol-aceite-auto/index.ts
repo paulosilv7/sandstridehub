@@ -1,4 +1,5 @@
-// Aceite automático de devoluções simples do Mercado Livre (arrependimento, produto voltou completo e sem sujeira).
+// Aceite automático de devoluções simples do Mercado Livre (arrependimento do cliente, em qualquer motivo PDD de devol_motivos_ml.cliente_arrependido, produto voltou completo e sem sujeira).
+// v5 (21/12): saiu o bloqueio "risco alto" (risco de CONTESTAR alto é justamente o motivo de aceitar, e bloqueava todos os casos corretos); motivos de arrependimento ampliados além do PDD9939.
 // Só roda com devol_config.aceite_auto_ativo = 'true'. Sem limite diário (decisão do dono, 19/12/2026). Kill switch e envio_real valem.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -27,10 +28,13 @@ Deno.serve(async (req) => {
     if (conf.aceite_auto_ativo !== "true") return J({ ok: false, m: "aceite automático desligado" }, 423);
     if (conf.kill_switch === "true" || conf.envio_real !== "true") return J({ ok: false, m: "envio real desligado" }, 423);
   }
+  const { data: ma } = await admin.from("devol_motivos_ml").select("codigo").eq("cliente_arrependido", true).like("codigo", "PDD%");
+  const MOTIVOS_ARREP = (ma ?? []).map((m: any) => m.codigo);
+  if (!MOTIVOS_ARREP.length) return J({ ok: false, m: "sem motivos de arrependimento cadastrados" }, 500);
   const { data: lojas } = await admin.from("lojas").select("id").eq("marketplace", "mercado_livre");
   const lojaIds = (lojas ?? []).map((l: any) => l.id);
   const { data: casos } = await admin.from("devol_casos").select("id, loja_id, solicitacao_id, status, pedido, motivo_original, acoes_loja")
-    .in("loja_id", lojaIds).is("arquivado_em", null).eq("motivo_original", "PDD9939")
+    .in("loja_id", lojaIds).is("arquivado_em", null).in("motivo_original", MOTIVOS_ARREP)
     .in("status", ["NOVO", "AGUARDANDO_ANALISE", "AGUARDANDO_PROVAS", "EM_ANALISE", "ENCERRADO"]).contains("acoes_loja", ["return_review_ok"]).limit(200);
   const out: any[] = [];
   for (const c of casos ?? []) {
@@ -48,8 +52,9 @@ Deno.serve(async (req) => {
       if (String(v.confianca) !== "alta") return "confiança não é alta";
       if (String(v.confere_pedido) !== "confere") return "a Sandy não confirmou sozinha que o que voltou bate com o pedido";
       if (v.loja_enviou_errado === true || v.loja_enviou_errado === "true") return "loja enviou errado";
-      if (String(v.risco) === "alto") return "risco alto";
-      if (Array.isArray(rel.alertas) && rel.alertas.length) return "há alertas";
+      // alertas só sobre tamanho não visível ou detalhes internos/acessórios não bloqueiam (nas fotos não dá para ler tamanho); qualquer outro alerta bloqueia
+      const graves = (Array.isArray(rel.alertas) ? rel.alertas : []).map((x: any) => String(x)).filter((x: string) => !/tamanho|acess[óo]rio|detalhes internos|etiqueta de tamanho/i.test(x));
+      if (graves.length) return "há alerta: " + graves[0].slice(0, 90);
       return "";
     })();
     if (bloqueio) { out.push({ pedido: c.pedido, r: `não: ${bloqueio}` }); continue; }
