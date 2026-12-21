@@ -962,10 +962,11 @@ async function enviarRapido(j){
   j.est='env';filaDesenhar();
   try{
     j.rec=await subirLote(j.fotos,'Completo','','');
-    j.est='ok';j.t0=Date.now();
-    j.fotos.slice(1).forEach(function(f){try{URL.revokeObjectURL(f.url);}catch(e){}});
+    j.est='ok';
     if(navigator.vibrate)navigator.vibrate(40);
-    filaAcompanhar();
+    filaDesenhar();
+    /* confirma por 1,5 s e sai da câmera, para não amontoar pedidos; a identificação acompanha em Receber lote */
+    setTimeout(function(){S.fila=S.fila.filter(function(x){return x!==j;});j.fotos.forEach(function(f){try{URL.revokeObjectURL(f.url);}catch(e){}});filaDesenhar();carregarLotes();},1500);
   }catch(e){j.est='er';toast('Não consegui enviar este lote: '+((e&&e.message)||'erro')+'. Toque nele para tentar de novo.');}
   filaDesenhar();
 }
