@@ -687,6 +687,7 @@ async function carregarLotes(){
     S.orfThumb={};
     if(caminhos.length){var su=await assinar(caminhos.concat(caminhos.map(function(c){return c+'.t.jpg';})));caminhos.forEach(function(c){S.orfUrls[c]=su[c]||null;if(su[c+'.t.jpg'])S.orfThumb[c]=su[c+'.t.jpg'];});garantirMiniaturas(caminhos.filter(function(c){return S.orfUrls[c]&&!S.orfThumb[c];}).map(function(c){return {caminho:c,url:S.orfUrls[c]};}));}
   }catch(e){S.orfaos=S.orfaos||[];}
+  try{var pn=await SB.rpc('devol_lotes_painel');S.painelLotes=pn.data||null;}catch(e){S.painelLotes=S.painelLotes||null;}
   try{var dv=await SB.from('devol_recebimentos').select('id,criado_em,dispensado_em,dispensado_motivo').not('dispensado_em','is',null).order('dispensado_em',{ascending:false}).limit(30);S.devolvidos=dv.data||[];}catch(e){S.devolvidos=S.devolvidos||[];}
   if(S.tela==='receber')render(true,false);
 }
@@ -1260,6 +1261,24 @@ function sugPedidoHtml(x){
   var conf=g.item_confere?'o item da etiqueta confere':(g.diferenca?'número lido difere em '+g.diferenca+' dígito'+(g.diferenca>1?'s':''):'');
   return '<span class="sub" style="font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag mute">'+tico('check')+' Pedido provável</span><b>'+esc(g.pedido)+'</b>'+(sit?' · '+esc(sit):'')+(env?' · '+esc(env):'')+(g.itens?' · '+esc(g.itens):'')+(conf?' · '+esc(conf):'')+'</span><span class="sub" style="font-size:12px">Sem reclamação aberta para esse pedido: confira a etiqueta antes de dispensar o pacote.</span>';
 }
+/* medição da fila de pacotes sem pedido: quantos, há quanto tempo, o que a Sandy resolveu e o prazo */
+function painelLotesHtml(){
+  var p=S.painelLotes;if(!p)return '';
+  var tx=p.recebidos_7d?Math.round(100*p.ligados_7d/p.recebidos_7d):0;
+  function c(rot,n,cls,ic){return '<span class="tag'+(cls?' '+cls:'')+'">'+tico(ic||'box')+' '+n+' '+rot+'</span>';}
+  var enc=(p.encerrados_7d_cancelado||0)+(p.encerrados_7d_prazo||0)+(p.encerrados_7d_transportadora||0);
+  return '<div style="display:flex;flex-direction:column;gap:8px"><span class="sub" style="font-size:12px">Fila agora</span><span class="row" style="gap:8px;flex-wrap:wrap">'+
+    c('até 1 dia',p.ate_1_dia,'','clock')+c('de 2 a '+p.prazo_dias+' dias',p.dois_a_prazo,'','clock')+(p.vencidos?c('passaram de '+p.prazo_dias+' dias',p.vencidos,'warn','alert'):c('vencidos',0,'good','check'))+
+    c('com pedido provável',p.com_pedido_provavel,'info','check')+(p.sem_leitura?c('sem número legível',p.sem_leitura,'','alert'):'')+(p.aguardando_leitura?c('aguardando a Sandy ler',p.aguardando_leitura,'','cpu'):'')+
+    '</span><span class="sub" style="font-size:12px">Últimos 7 dias</span><span class="row" style="gap:8px;flex-wrap:wrap">'+
+    c('recebidos',p.recebidos_7d,'','box')+c('ligados a um caso ('+tx+'%)',p.ligados_7d,'good','check')+c('encerrados, sem trabalho para a equipe',enc,'','check')+
+    '</span><span class="sub" style="font-size:12px">Encerrados: '+p.encerrados_7d_transportadora+' voltaram pela transportadora, '+p.encerrados_7d_cancelado+' de pedido cancelado, '+p.encerrados_7d_prazo+' sem pedido depois de '+p.prazo_dias+' dias. Quando o pacote está marcado como completo e sem problema e nenhum pedido aparece em '+p.prazo_dias+' dias, a Sandy encerra sozinha; os com problema ficam aqui para a equipe decidir. As fotos dos encerrados por prazo ficam 14 dias.</span></div>';
+}
+function idadeLoteHtml(x){
+  var d=Math.floor((Date.now()-new Date(x.criado_em).getTime())/86400000),pz=(S.painelLotes&&S.painelLotes.prazo_dias)||7;
+  if(d<2)return '';
+  return '<span class="tag'+(d>pz?' warn':'')+'" style="align-self:flex-start">'+tico(d>pz?'alert':'clock')+' há '+d+' dias'+(d>pz?' · passou do prazo':'')+'</span>';
+}
 function orfaosHtml(){
   var l=S.orfaos||[];S.ligar=S.ligar||{};
   if(!l.length)return '';
@@ -1267,10 +1286,10 @@ function orfaosHtml(){
     var et=((x.analise_resumo&&x.analise_resumo.etiqueta)||[]).filter(function(e){return e.confianca==='alta';}).map(function(e){return esc(e.tipo+' '+e.valor);}).join(' · ');
     var fl=(x._fotos||[]).filter(function(c){return S.orfUrls&&S.orfUrls[c];});
     var th=fl.length?'<span style="display:flex;flex-direction:column;gap:4px;flex:none"><span class="sub" style="font-size:12px">Etiqueta (1ª foto)</span><span style="display:flex;gap:8px;flex-wrap:wrap;max-width:232px">'+fl.map(function(c,i){var u=S.orfUrls[c],ut=(S.orfThumb&&S.orfThumb[c])||u,t=i?48:72;return '<a href="'+u+'" data-foto="orf'+x.id+'" data-src="'+u+'" aria-label="Ampliar a foto '+(i+1)+' do lote" style="cursor:zoom-in"><img src="'+ut+'" alt="Foto '+(i+1)+' do lote" width="'+t+'" height="'+t+'" style="width:'+t+'px;height:'+t+'px;object-fit:cover;border-radius:12px;flex:none"></a>';}).join('')+'</span></span>':'<span class="tag mute">sem foto</span>';
-    return '<div class="cardrow" style="gap:12px"><div class="row" style="gap:12px;align-items:flex-start;flex-wrap:nowrap">'+th+'<span style="min-width:0;display:flex;flex-direction:column;gap:4px"><b>'+new Date(x.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</b><span class="sub">'+esc(x.descricao_equipe||'(sem descrição)')+'</span><span class="sub" style="font-size:12px">Lido na etiqueta: '+(et||'nada legível')+'</span>'+sugPedidoHtml(x)+'</span></div>'+
+    return '<div class="cardrow" style="gap:12px"><div class="row" style="gap:12px;align-items:flex-start;flex-wrap:nowrap">'+th+'<span style="min-width:0;display:flex;flex-direction:column;gap:4px"><b>'+new Date(x.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</b><span class="sub">'+esc(x.descricao_equipe||'(sem descrição)')+'</span><span class="sub" style="font-size:12px">Lido na etiqueta: '+(et||'nada legível')+'</span>'+idadeLoteHtml(x)+sugPedidoHtml(x)+'</span></div>'+
       '<div class="row" style="gap:8px;flex-wrap:wrap"><input id="lg-'+x.id+'" class="inp" type="text" data-in="lg" data-k="'+x.id+'" value="'+esc(S.ligar[x.id]||'')+'" placeholder="Pedido, rastreio ou nome do cliente" autocomplete="off" aria-label="Número do pedido para ligar a este lote" style="flex:1 1 220px"><button type="button" class="btn" data-a="ligarLote" data-v="'+x.id+'">Ligar a um caso</button></div></div>';
   }).join('');
-  return '<section class="card" style="gap:12px"><details><summary class="sech" style="cursor:pointer">Pacotes sem identificação ('+l.length+') <span class="sub" style="font-weight:400">· não precisa mexer, só abra para procurar um pacote específico</span></summary><div style="margin-top:12px;display:flex;flex-direction:column;gap:12px"><p class="sub">Estas fotos estão guardadas e seguras, mas ainda não existe um caso com esses números. A Sandy tenta ligar sozinha a cada 15 minutos, procurando pelo número do pedido, depois pelo rastreio e depois pelo nome do cliente. Se você achar a devolução, digite aqui o pedido, o rastreio ou o nome do cliente e ela analisa em instantes.</p>'+it+'</div></details></section>';
+  return '<section class="card" style="gap:12px"><details><summary class="sech" style="cursor:pointer">Pacotes sem identificação ('+l.length+') <span class="sub" style="font-weight:400">· não precisa mexer, só abra para procurar um pacote específico</span></summary><div style="margin-top:12px;display:flex;flex-direction:column;gap:12px">'+painelLotesHtml()+'<p class="sub">Estas fotos estão guardadas e seguras, mas ainda não existe um caso com esses números. A Sandy tenta ligar sozinha a cada 15 minutos, procurando pelo número do pedido, depois pelo rastreio e depois pelo nome do cliente. Se você achar a devolução, digite aqui o pedido, o rastreio ou o nome do cliente e ela analisa em instantes.</p>'+it+'</div></details></section>';
 }
 
 function detalhe(){

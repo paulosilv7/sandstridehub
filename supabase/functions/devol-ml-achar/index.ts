@@ -179,7 +179,9 @@ async function varrer() {
     }
   }
   // fotos dos lotes dispensados (manual ou automático) saem do armazenamento
-  const { data: desp } = await admin.from("devol_recebimentos").select("id").not("dispensado_em", "is", null).limit(40);
+  // lotes encerrados por prazo (sem pedido) guardam as fotos por 14 dias, para dar tempo de desfazer
+  const { data: desp } = await admin.from("devol_recebimentos").select("id").not("dispensado_em", "is", null)
+    .or(`encerrado_tipo.is.null,encerrado_tipo.neq.prazo_sem_pedido,dispensado_em.lt.${new Date(Date.now() - 14 * 86_400_000).toISOString()}`).limit(40);
   const ids = (desp ?? []).map((d: any) => d.id);
   if (ids.length) {
     const { data: anexos } = await admin.from("devol_anexos").select("id, caminho").in("recebimento_id", ids).neq("estado", "excluido").limit(200);
