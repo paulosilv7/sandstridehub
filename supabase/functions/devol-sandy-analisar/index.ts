@@ -10,6 +10,7 @@
 // v13: a leitura da etiqueta captura a linha 'Ref. ID' como tipo ref_id (envio da venda); a rotina devol-ml-achar usa esse número para achar o pedido e ligar o lote.
 // v14: a etiqueta é lida em alta resolução (3 primeiras fotos) e o Ref ID (11 dígitos) é conferido por uma segunda leitura dígito a dígito; se divergir, os dois ficam com confiança média.
 // v15: o rastreio reverso ganha uma segunda leitura especializada, caractere por caractere; o resultado especializado substitui a leitura genérica para a busca do caso.
+// v22: a Sandy recebe as FOTOS DE REFERÊNCIA do catálogo (est_produtos) do modelo e da cor de cada item do pedido e compara o que voltou com elas, em vez de depender só da descrição em texto.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -135,6 +136,7 @@ const S_RELATO = {
 };
 
 const REGRAS_FIXAS = [
+  "FOTOS DE REFERÊNCIA: quando vierem fotos do catálogo da loja (cada uma com modelo, cor e código), elas mostram como a cor pedida é DE FÁBRICA, inclusive detalhes de outra cor que fazem parte do desenho (ex.: o RMAX branco tem detalhes pretos de fábrica; o preto/branco tem partes das duas cores). Compare a foto do que voltou com a referência da cor pedida e só considere diferente se o MODELO, a cor predominante ou o desenho forem diferentes da referência. Nunca diga que a cor veio errada por um detalhe que também aparece na referência. Nunca trate 'branco com detalhes pretos' como cor diferente de 'branco' quando a referência do branco já tem esses detalhes. O nome da cor no anúncio (ex.: 'Preto/Branco') pode ser só o nome comercial do kit: vale a COMPOSIÇÃO REAL do pedido (código interno) e, num kit, cada cor listada é um par diferente. Um kit traz um par de cada cor listada, então confira se cada par parece com a referência da sua cor. Se não houver referência para um item (o aviso vem escrito), confira só pelo que está visível e, se a cor for decisiva e não der para ter certeza, use nao_da_para_confirmar.",
   "A equipe NÃO tem acesso ao pedido: ao marcar 'Completo', ela só diz que o pacote parece ter tudo, não que bate com o que foi vendido. Você é quem confere o que voltou contra o pedido, par a par, e preenche confere_com_pedido por conta própria. Só use 'confere' se as fotos mostram todos os itens com cor e modelo certos; se os itens do pedido não foram lidos ou algo não pôde ser visto, use 'nao_da_para_confirmar'. O tamanho só entra se estiver visível nas fotos (palmilha, etiqueta ou caixa): não visível não impede 'confere', mas diga na comparacao_itens que o tamanho não foi visto. Nunca herde o 'Completo' da equipe como prova.",
   "Você tem liberdade total para decidir. Contestar só vale a pena quando há evidência forte de que o retorno NÃO corresponde ao que foi vendido por culpa do comprador (faltando item ou par, peça trocada pelo cliente, dano causado depois da entrega, sinais claros de uso). Se o produto voltou conforme a venda, ou a evidência é fraca, ou o comprador provavelmente tem razão, recomende nao_contestar (aceitar a devolução): contestar sem base gera advertências e penalidades da conta no marketplace, que custam mais que o produto.",
   "Compare SEMPRE: (1) itens comprados no pedido, (2) itens que o comprador pediu para devolver, (3) o que aparece nas fotos, (4) a conferência da equipe e (5) o que o comprador disse ao abrir a solicitação. Kit de 2 pares que voltou com 1 par = retorno incompleto. Cor ou modelo diferente do vendido = produto diferente. Quantidade e variação batendo com o pedido e produto em bom estado = retorno conforme.",
@@ -167,6 +169,56 @@ function textoItens(it: any): string {
   if (Array.isArray(it.devolvidos) && it.devolvidos.length) t += ` Itens que o comprador pediu para devolver: ${f(it.devolvidos)}.`;
   if (it.motivo_comprador) t += ` Texto do comprador ao abrir a devolução: "${String(it.motivo_comprador).slice(0, 400)}".`;
   return t;
+}
+
+const BUCKET_REF = "fotos-estoque";
+function normRef(s: unknown): string { return semAcento(String(s ?? "")).replace(/[^a-z0-9/+|]+/g, " ").trim(); }
+function palavrasCor(s: string): string[] { return normRef(s).replace(/[/+|]/g, " ").split(" ").filter(Boolean); }
+// acha, para cada item do pedido, o modelo e a(s) cor(es) no catálogo de produtos e devolve a foto de referência de cada cor
+async function referenciasDoPedido(it: any): Promise<{ refs: { codigo: string; rotulo: string; url: string }[]; semRef: string[]; comp: string[] }> {
+  const vazio = { refs: [] as any[], semRef: [] as string[], comp: [] as string[] };
+  if (!it || !Array.isArray(it.comprados) || !it.comprados.length) return vazio;
+  const { data: prods } = await supabase.from("est_produtos").select("codigo, produto, cor, foto").not("foto", "is", null);
+  const lista = (prods ?? []) as any[];
+  const modelos = [...new Set(lista.map((p) => String(p.produto)))];
+  const reModelo = (m: string) => new RegExp("(^|[^a-z0-9])" + normRef(m).split(" ").filter(Boolean).join("[^a-z0-9]*") + "([^a-z0-9]|$)");
+  const achados = new Map<string, any>();
+  const semRef: string[] = [];
+  const comp: string[] = [];
+  for (const x of it.comprados) {
+    const sku = String(x.sku ?? ""), nome = String(x.nome ?? ""), vari = String(x.variacao ?? "");
+    let mods = modelos.filter((m) => reModelo(m).test(" " + normRef(sku) + " "));
+    if (!mods.length) mods = modelos.filter((m) => reModelo(m).test(" " + normRef(nome) + " "));
+    if (!mods.length) { semRef.push(nome || sku || "item sem nome"); continue; }
+    const segs = [sku.includes("|") ? sku.split("|")[1] : "", vari.replace(/^\s*cor:\s*/i, "").split(",")[0], sku];
+    let achouCor = false;
+    for (const m of mods) {
+      const cores = lista.filter((p) => String(p.produto) === m);
+      for (const seg of segs) {
+        if (!seg.trim()) continue;
+        const marc: any[] = [];
+        for (const parte of normRef(seg).split("+")) {
+          let resto = palavrasCor(parte);
+          for (let k = 0; k < 4 && resto.length; k++) {
+            let melhor: any = null, mw = 0;
+            for (const c of cores) {
+              const w = palavrasCor(c.cor);
+              if (w.length && w.length >= mw && w.every((p) => resto.includes(p)) && (w.length > mw || !melhor)) { melhor = c; mw = w.length; }
+            }
+            if (!melhor) break;
+            marc.push(melhor); resto = resto.filter((p) => !palavrasCor(melhor.cor).includes(p));
+          }
+        }
+        if (marc.length) { for (const c of marc) achados.set(c.codigo, c); comp.push(`${nome || sku}: ${marc.map((c: any) => `${c.produto} ${c.cor}`).join(" + ")}`); achouCor = true; break; }
+      }
+    }
+    if (!achouCor) semRef.push(`${nome || sku} (modelo no catálogo, mas a cor não foi encontrada)`);
+  }
+  const refs = [...achados.values()].slice(0, 4).map((c: any) => {
+    const caminho = String(c.foto).replace(/^sb:/, "");
+    return { codigo: c.codigo, rotulo: `${c.produto} ${c.cor} (código ${c.codigo})`, url: `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/${BUCKET_REF}/${caminho}` };
+  });
+  return { refs, semRef, comp };
 }
 
 async function processar(rec: any) {
@@ -327,9 +379,19 @@ async function processar(rec: any) {
   const txtRegras = (regras ?? []).map((r: any) => `* ${r.titulo}: ${r.texto}`).join("\n") || "(sem regras cadastradas)";
   const txtAprend = (aprend ?? []).map((a: any) => `* ${a.regra ?? ""} Limites: ${String(a.limites ?? "").slice(0, 600)}`).join("\n") || "(sem aprendizados)";
   const forcado = rec.forcar_contestacao === true;
+  const { refs, semRef, comp } = await referenciasDoPedido(caso.itens_pedido).catch(() => ({ refs: [] as any[], semRef: [] as string[], comp: [] as string[] }));
+  resumo.referencias = refs.map((r: any) => r.codigo);
+  const blocoFotos: any[] = [];
+  if (imagens.length) blocoFotos.push({ type: "text", text: "FOTOS DO QUE VOLTOU (lote recebido):" }, ...imagens);
+  if (comp.length) blocoFotos.push({ type: "text", text: `COMPOSIÇÃO REAL DO PEDIDO segundo o código interno da loja (vale mais que o nome comercial da cor no anúncio, que pode juntar as cores num nome só, como "Preto/Branco"; num kit, cada cor listada com + é um PAR diferente): ${comp.join("; ")}.` });
+  if (refs.length) {
+    blocoFotos.push({ type: "text", text: "FOTOS DE REFERÊNCIA DO CATÁLOGO DA LOJA (como cada cor do pedido é de fábrica; compare o que voltou com elas):" });
+    for (const r of refs) blocoFotos.push({ type: "text", text: `Referência: ${r.rotulo}` }, { type: "image_url", image_url: { url: r.url, detail: "auto" } });
+  }
+  if (semRef.length) blocoFotos.push({ type: "text", text: `Sem foto de referência no catálogo para: ${semRef.join("; ")}.` });
   const rel = await perguntar("devolucao_relato", S_RELATO, [
     { role: "system", content: `Você é a Sandy, analista de devoluções da Sandstride. Analisa o caso por completo e decide o melhor para a loja; a equipe aprova antes de qualquer envio.\nREGRAS:\n${REGRAS_FIXAS}\n\nREGRAS DO MARKETPLACE (${mkt}):\n${txtRegras}\n\nAPRENDIZADOS DA CATEGORIA:\n${txtAprend}\n\nMODELO DA CATEGORIA (só para o relato; adapte, preencha todos os campos entre colchetes, nunca deixe colchete no texto):\n${modelo?.corpo ?? "(sem modelo)"}${forcado ? FORCADO : ""}` },
-    { role: "user", content: `${dadosCaso}\nDescrição da equipe (texto exato): ${equipe}\nItens visíveis nas fotos: ${est.itens_visiveis}\nVisível nas fotos: ${est.visivel_nas_fotos}\nNão comprovado pelas fotos: ${est.nao_comprovado_pelas_fotos}\nConfiança da leitura das fotos: ${est.confianca}${forcado && rec.instrucao_equipe ? `\nInstrução da equipe (dono da loja): ${String(rec.instrucao_equipe).slice(0, 800)}` : ""}\nCompare os itens, decida e prepare a indicação para a equipe e, se for contestar, o relato PRONTO PARA ENVIAR ao marketplace.` },
+    { role: "user", content: [{ type: "text", text: `${dadosCaso}\nDescrição da equipe (texto exato): ${equipe}\nItens visíveis nas fotos: ${est.itens_visiveis}\nVisível nas fotos: ${est.visivel_nas_fotos}\nNão comprovado pelas fotos: ${est.nao_comprovado_pelas_fotos}\nConfiança da leitura das fotos: ${est.confianca}${forcado && rec.instrucao_equipe ? `\nInstrução da equipe (dono da loja): ${String(rec.instrucao_equipe).slice(0, 800)}` : ""}\nCompare os itens, decida e prepare a indicação para a equipe e, se for contestar, o relato PRONTO PARA ENVIAR ao marketplace.` }, ...blocoFotos] },
   ], 1100);
 
   const alertas: string[] = [...(rel.alertas ?? [])];
@@ -368,7 +430,7 @@ async function processar(rec: any) {
   const { error: er } = await supabase.from("devol_relatos").upsert({
     caso_id: caso.id, recebimento_id: rec.id, categoria: est.categoria_id, recomendacao: rec2, motivo: indicacao.slice(0, 900), relato: texto || null,
     pedido_financeiro: rec2 === "contestar" ? (String(rel.pedido_financeiro ?? "").slice(0, 600) || null) : null, provas: rel.provas_sugeridas ?? [], alertas,
-    visao: { ...est, comparacao_itens: String(rel.comparacao_itens ?? ""), loja_enviou_errado: rel.loja_enviou_errado, risco: rel.risco_de_contestar, evidencia_forte: rel.ha_evidencia_forte, confere_pedido: caso.itens_pedido ? rel.confere_com_pedido : "nao_da_para_confirmar" }, modelo: MODELO, criado_em: new Date().toISOString(),
+    visao: { ...est, comparacao_itens: String(rel.comparacao_itens ?? ""), loja_enviou_errado: rel.loja_enviou_errado, risco: rel.risco_de_contestar, evidencia_forte: rel.ha_evidencia_forte, confere_pedido: caso.itens_pedido ? rel.confere_com_pedido : "nao_da_para_confirmar", referencias: refs.map((r: any) => r.codigo) }, modelo: MODELO, criado_em: new Date().toISOString(),
   }, { onConflict: "recebimento_id" });
   if (er) throw new Error(`erro ao guardar o relato: ${er.message}`);
 
