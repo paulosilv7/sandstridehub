@@ -46,6 +46,7 @@ Deno.serve(async (req) => {
       if (rel.categoria !== "retorno-conforme" || rel.recomendacao !== "nao_contestar") return "Sandy não indicou retorno conforme";
       const v: any = rel.visao ?? {};
       if (String(v.confianca) !== "alta") return "confiança não é alta";
+      if (String(v.confere_pedido) !== "confere") return "a Sandy não confirmou sozinha que o que voltou bate com o pedido";
       if (v.loja_enviou_errado === true || v.loja_enviou_errado === "true") return "loja enviou errado";
       if (String(v.risco) === "alto") return "risco alto";
       if (Array.isArray(rel.alertas) && rel.alertas.length) return "há alertas";

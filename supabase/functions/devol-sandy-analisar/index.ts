@@ -117,12 +117,13 @@ const S_RELATO = {
   name: "decisao_da_sandy", strict: true,
   schema: {
     type: "object", additionalProperties: false,
-    required: ["recomendacao", "loja_enviou_errado", "ha_evidencia_forte", "risco_de_contestar", "comparacao_itens", "indicacao_equipe", "relato", "pedido_financeiro", "provas_sugeridas", "alertas"],
+    required: ["recomendacao", "loja_enviou_errado", "ha_evidencia_forte", "risco_de_contestar", "comparacao_itens", "confere_com_pedido", "indicacao_equipe", "relato", "pedido_financeiro", "provas_sugeridas", "alertas"],
     properties: {
       recomendacao: { type: "string", enum: ["contestar", "nao_contestar"], description: "nao_contestar = aceitar a devolução para o cliente" },
       loja_enviou_errado: { type: "boolean", description: "true se o comprador reclamou de item/cor/modelo/tamanho errado E as fotos ou a equipe mostram que o que voltou (ou o que ele descreve ter recebido) difere do que foi comprado, mesmo que em uma só cor ou detalhe. Ou seja: o erro foi da loja." },
       ha_evidencia_forte: { type: "boolean", description: "true SOMENTE se há evidência concreta de que o comprador causou o problema: dano ou uso causado depois da entrega, par faltando, peça trocada por outra. false se o produto voltou íntegro, se só a caixa foi afetada, se o defeito alegado não aparece, ou se o erro foi da loja." },
       risco_de_contestar: { type: "string", enum: ["baixo", "medio", "alto"], description: "Risco de a contestação ser negada e gerar penalização para a loja. Alto se a base for fraca ou se o comprador provavelmente tem razão." },
+      confere_com_pedido: { type: "string", enum: ["confere", "nao_confere", "nao_da_para_confirmar"], description: "SUA conferência própria, independente da equipe: o que aparece nas fotos bate com o que foi comprado? confere = as fotos mostram TODOS os itens do pedido (quantidade certa de pares/unidades) e a cor e o modelo de cada um coincidem com a variação comprada. nao_confere = falta item, sobra item, ou cor/modelo/tamanho visível diferente do pedido. nao_da_para_confirmar = os itens do pedido não foram lidos, as fotos não mostram todos os itens ou não dão para ver a cor/modelo de algum par." },
       comparacao_itens: { type: "string", description: "Uma frase comparando o que foi comprado, o que o comprador pediu para devolver e o que chegou (ex.: 'Comprado: kit 2 pares preto/branco e caramelo. Voltou: os 2 pares do kit, conforme a venda.')" },
       indicacao_equipe: { type: "string", description: "Para a EQUIPE (nunca vai ao marketplace): 2 a 4 frases dizendo o que você concluiu, por que, e o risco de contestar (penalidade, advertência) ou de aceitar." },
       relato: { type: "string", description: "Texto PRONTO PARA ENVIAR ao MARKETPLACE se a equipe aprovar a contestação: completo, sem colchetes nem campos a preencher. Vazio se não for contestar." },
@@ -134,6 +135,7 @@ const S_RELATO = {
 };
 
 const REGRAS_FIXAS = [
+  "A equipe NÃO tem acesso ao pedido: ao marcar 'Completo', ela só diz que o pacote parece ter tudo, não que bate com o que foi vendido. Você é quem confere o que voltou contra o pedido, par a par, e preenche confere_com_pedido por conta própria. Só use 'confere' se as fotos mostram todos os itens com cor e modelo certos; se os itens do pedido não foram lidos ou algo não pôde ser visto, use 'nao_da_para_confirmar'. O tamanho só entra se estiver visível nas fotos (palmilha, etiqueta ou caixa): não visível não impede 'confere', mas diga na comparacao_itens que o tamanho não foi visto. Nunca herde o 'Completo' da equipe como prova.",
   "Você tem liberdade total para decidir. Contestar só vale a pena quando há evidência forte de que o retorno NÃO corresponde ao que foi vendido por culpa do comprador (faltando item ou par, peça trocada pelo cliente, dano causado depois da entrega, sinais claros de uso). Se o produto voltou conforme a venda, ou a evidência é fraca, ou o comprador provavelmente tem razão, recomende nao_contestar (aceitar a devolução): contestar sem base gera advertências e penalidades da conta no marketplace, que custam mais que o produto.",
   "Compare SEMPRE: (1) itens comprados no pedido, (2) itens que o comprador pediu para devolver, (3) o que aparece nas fotos, (4) a conferência da equipe e (5) o que o comprador disse ao abrir a solicitação. Kit de 2 pares que voltou com 1 par = retorno incompleto. Cor ou modelo diferente do vendido = produto diferente. Quantidade e variação batendo com o pedido e produto em bom estado = retorno conforme.",
   "Use somente fatos verdadeiros: o que está nas fotos, o que a equipe descreveu e os dados do pedido. Nunca invente dano, defeito, fraude, falta de produto ou acessório.",
@@ -359,12 +361,14 @@ async function processar(rec: any) {
   if (est.confianca === "baixa" && rec2 === "contestar") alertas.push("A leitura das fotos teve confiança baixa: confira as fotos antes de aprovar.");
   if (!imagens.length && rec2 === "contestar") alertas.push("Este lote não tem fotos analisáveis (só vídeo ou arquivos): confira as provas.");
   if (!caso.itens_pedido) alertas.push("Os itens do pedido ainda não foram lidos do marketplace: confira se o que voltou é o que foi vendido.");
+  if (caso.itens_pedido && rel.confere_com_pedido === "nao_confere") alertas.push("A Sandy conferiu as fotos com o pedido e o que voltou NÃO bate com o que foi vendido: confira antes de aceitar.");
+  if (caso.itens_pedido && rel.confere_com_pedido === "nao_da_para_confirmar") alertas.push("A Sandy não conseguiu confirmar pelas fotos que o que voltou bate com o pedido (faltou ver algum item, cor ou modelo): confira antes de aceitar.");
   if (forcado) alertas.push("Contestação pedida por você, contra a recomendação inicial da Sandy.");
 
   const { error: er } = await supabase.from("devol_relatos").upsert({
     caso_id: caso.id, recebimento_id: rec.id, categoria: est.categoria_id, recomendacao: rec2, motivo: indicacao.slice(0, 900), relato: texto || null,
     pedido_financeiro: rec2 === "contestar" ? (String(rel.pedido_financeiro ?? "").slice(0, 600) || null) : null, provas: rel.provas_sugeridas ?? [], alertas,
-    visao: { ...est, comparacao_itens: String(rel.comparacao_itens ?? ""), loja_enviou_errado: rel.loja_enviou_errado, risco: rel.risco_de_contestar, evidencia_forte: rel.ha_evidencia_forte }, modelo: MODELO, criado_em: new Date().toISOString(),
+    visao: { ...est, comparacao_itens: String(rel.comparacao_itens ?? ""), loja_enviou_errado: rel.loja_enviou_errado, risco: rel.risco_de_contestar, evidencia_forte: rel.ha_evidencia_forte, confere_pedido: caso.itens_pedido ? rel.confere_com_pedido : "nao_da_para_confirmar" }, modelo: MODELO, criado_em: new Date().toISOString(),
   }, { onConflict: "recebimento_id" });
   if (er) throw new Error(`erro ao guardar o relato: ${er.message}`);
 

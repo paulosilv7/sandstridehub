@@ -350,6 +350,21 @@ button.met:hover{background:var(--hover)}
 @keyframes pular{0%{transform:scale(1)}40%{transform:scale(1.12) translateY(-8px)}100%{transform:scale(1)}}
 
 /* janela de confirmação (ações que movem dinheiro): entra rápido, sem enfeite */
+/* câmera contínua do lote: tela preta de palco, obturador circular, tira com as fotos já tiradas (briefing: 4 px, 12/16 px de raio, pílula, 120 a 250 ms) */
+.cam{position:fixed;inset:0;z-index:300;background:#000;display:flex;flex-direction:column;color:#fff}
+.cam-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.cam-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;background:linear-gradient(#000a,transparent)}
+.cam-dica{font-size:13px;font-weight:500;background:#000a;border-radius:999px;padding:8px 16px;min-height:32px;display:inline-flex;align-items:center}
+.cam-fim{height:40px;border-radius:20px;background:#fff;color:#1A1A1A;font-weight:600;font-size:13px;padding:0 20px;transition:opacity 120ms var(--ease)}
+.cam-fim:hover{opacity:.85}
+.cam-bot{position:relative;margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px 16px 32px;background:linear-gradient(transparent,#000a)}
+.cam-tira{display:flex;gap:8px;max-width:100%;overflow-x:auto;min-height:48px}
+.cam-tira img{width:48px;height:48px;object-fit:cover;border-radius:12px;flex:none;box-shadow:0 0 0 1px #fff4}
+.cam-obt{width:72px;height:72px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 6px #fff;transition:transform 120ms var(--ease)}
+.cam-obt:active{transform:scale(.92)}
+.cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.cam-flash.on{animation:camflash 200ms var(--ease)}
+@keyframes camflash{from{opacity:.7}to{opacity:0}}
 .mdl{position:fixed;inset:0;background:rgba(10,10,10,.6);display:grid;place-items:center;z-index:200;padding:16px;animation:mdlin 160ms var(--ease)}
 @keyframes mdlin{from{opacity:0}to{opacity:1}}
 .mdl-c{background:var(--card);color:var(--ink);border-radius:24px;padding:24px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:16px;box-shadow:var(--sombra)}
@@ -885,6 +900,43 @@ function toastDesfazer(m,desfazer){
   var b=t.querySelector('.tmr i');b.style.transition='width 10s linear';requestAnimationFrame(function(){requestAnimationFrame(function(){b.style.width='0%';});});
   tt=setTimeout(function(){t.hidden=true;},10000);
 }
+/* câmera contínua: abre uma vez, cada toque no obturador guarda uma foto no lote; Concluir fecha. Sem câmera ou sem permissão, cai na câmera simples do aparelho. */
+function abrirCamera(){
+  var md=navigator.mediaDevices;
+  if(!md||!md.getUserMedia||!window.isSecureContext){var f=document.getElementById('f-camera');if(f)f.click();return;}
+  var ov=document.createElement('div'),st=null,n0=S.lote.fotos.length;
+  ov.className='cam';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Câmera do lote');
+  ov.innerHTML='<video class="cam-v" autoplay playsinline muted></video><div class="cam-flash"></div><div class="cam-top"><span class="cam-dica"></span><button type="button" class="cam-fim" data-cam="fim">Concluir</button></div><div class="cam-bot"><div class="cam-tira"></div><button type="button" class="cam-obt" data-cam="tirar" aria-label="Tirar foto"></button></div>';
+  document.body.appendChild(ov);
+  var v=ov.querySelector('video'),dica=ov.querySelector('.cam-dica'),tira=ov.querySelector('.cam-tira'),fl=ov.querySelector('.cam-flash');
+  function texto(){var n=S.lote.fotos.length-n0;dica.textContent=n===0?'1ª foto: a ETIQUETA, de perto e sem reflexo':(n===1?'Agora as fotos do produto · 1 foto tirada':'Fotos do produto · '+n+' fotos tiradas');}
+  function fechar(){if(st)st.getTracks().forEach(function(t){t.stop();});document.removeEventListener('keydown',tecla);ov.remove();S.lote.enviado=false;var n=S.lote.fotos.length-n0;if(n>0)toast(n+(n===1?' foto adicionada ao lote.':' fotos adicionadas ao lote.'));render(true,false);}
+  function tecla(e){if(e.key==='Escape')fechar();}
+  function tirar(){
+    var w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;
+    var r=Math.min(1,2000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(h*r);
+    c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    c.toBlob(function(b){
+      if(!b)return;
+      var f=new File([b],'camera-'+Date.now()+'.jpg',{type:'image/jpeg'}),u=URL.createObjectURL(f);
+      S.lote.fotos.push({file:f,video:false,name:f.name,url:u});
+      var im=new Image();im.src=u;im.alt='Foto '+(S.lote.fotos.length-n0)+' tirada';tira.appendChild(im);tira.scrollLeft=tira.scrollWidth;
+      fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
+      if(navigator.vibrate)navigator.vibrate(25);
+      texto();
+    },'image/jpeg',0.9);
+  }
+  ov.addEventListener('click',function(e){var b=e.target.closest('[data-cam]');if(!b)return;if(b.getAttribute('data-cam')==='tirar')tirar();else fechar();});
+  document.addEventListener('keydown',tecla);
+  texto();
+  md.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}},audio:false}).then(function(s){
+    st=s;v.srcObject=s;
+  }).catch(function(){
+    ov.remove();document.removeEventListener('keydown',tecla);
+    toast('Não consegui abrir a câmera aqui. Vou usar a câmera simples do aparelho.');
+    var f=document.getElementById('f-camera');if(f)f.click();
+  });
+}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true;},3200);}
 
 /* ---------- peças comuns ---------- */
@@ -1102,9 +1154,9 @@ function receber(){
   var rec=S.lotes.map(function(l){var n=(l.devol_anexos&&l.devol_anexos[0]&&l.devol_anexos[0].count)||0;return '<div class="idrow"><span class="a">'+new Date(l.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span><span class="b">'+esc(l.descricao_equipe||'(sem descrição)')+(l.pedido_lido?' · pedido '+esc(l.pedido_lido):'')+'</span><span class="tag">'+n+(n===1?' arquivo':' arquivos')+'</span><span class="tag '+(l.identificacao==='identificado'?'good':'warn')+'">'+(l.identificacao==='identificado'?'Identificado':'A identificar')+'</span><span class="tag '+(l.analise==='concluida'?'info':(l.analise==='erro'?'bad':'mute'))+'">'+({pendente:'Sandy vai ler',processando:'Sandy lendo…',concluida:'Sandy leu',erro:'Erro na leitura'}[l.analise]||'')+'</span></div>';}).join('');
   return head()+'<div class="cols"><section class="card" style="flex:2 1 460px;gap:24px" aria-label="Novo lote">'+
     '<div><h2 class="sech">1. Fotos do lote</h2><div class="box" style="margin-top:12px;gap:4px;border-left:3px solid var(--warn,#E0A100)"><b>Regra: a 1ª foto é sempre a ETIQUETA</b><span class="sub">Foto de perto, sem reflexo, com o <b>Ref. ID</b> (11 números, no alto da etiqueta) e o código de barras legíveis. É por ela que o sistema liga o lote ao caso. Depois tire as fotos do produto.</span></div><div class="slots" style="margin-top:16px">'+slots+'</div>'+
-    '<div class="row fotos" style="margin-top:16px"><button type="button" class="btn" data-a="abrir" data-v="f-camera">'+ico('receber',18)+'Tirar foto agora</button><button type="button" class="btn" data-a="abrir" data-v="f-galeria">'+ico('receber',18)+'Escolher da galeria</button><button type="button" class="btn ghost" data-a="limpar">Limpar</button></div>'+
+    '<div class="row fotos" style="margin-top:16px"><button type="button" class="btn" data-a="camera">'+ico('receber',18)+'Tirar fotos</button><button type="button" class="btn" data-a="abrir" data-v="f-galeria">'+ico('receber',18)+'Escolher da galeria</button><button type="button" class="btn ghost" data-a="limpar">Limpar</button></div>'+
     '<input id="f-galeria" class="vh" type="file" accept="image/*,video/*" multiple data-in="arquivos" tabindex="-1" aria-label="Escolher fotos da galeria"><input id="f-camera" class="vh" type="file" accept="image/*" capture="environment" data-in="arquivos" tabindex="-1" aria-label="Abrir a câmera">'+
-    '<p class="sub" style="margin-top:12px">Escolha da galeria ou abra a câmera na hora. Para economizar espaço, a foto é reduzida no celular (até 2000 px) antes de subir; o arquivo guardado tem o SHA-256 registrado. Vídeos vão sem alteração (até 50 MB).</p></div>'+
+    '<p class="sub" style="margin-top:12px">A câmera fica aberta: tire todas as fotos em sequência e toque em Concluir. Para economizar espaço, a foto é reduzida no celular (até 2000 px) antes de subir; o arquivo guardado tem o SHA-256 registrado. Vídeos vão sem alteração (até 50 MB).</p></div>'+
     '<div><h2 class="sech">2. Conferência rápida</h2><div class="row" style="margin-top:16px;gap:8px">'+chips+'</div></div>'+
     '<div class="row" style="align-items:flex-start;gap:16px"><label class="field" style="flex:2 1 280px"><span>Descrição (guardada como você escrever)</span><textarea id="f-texto" rows="3" data-in="texto" placeholder="Ex.: Completo">'+esc(L.texto)+'</textarea></label><label class="field" style="flex:1 1 200px"><span>Pedido (se souber)</span><input id="f-pedido" type="text" data-in="pedido" value="'+esc(L.pedido)+'" placeholder="Número do pedido" autocomplete="off"></label><label class="field" style="flex:1 1 200px"><span>Rastreio (opcional)</span><input id="f-rastreio" type="text" data-in="rastreio" value="'+esc(L.rastreio)+'" placeholder="Se estiver legível" autocomplete="off"></label></div>'+
     '<div class="row" style="gap:16px"><button type="button" class="btn lg'+(podeEnv?'':' off')+'" data-a="enviarLote">'+(L.enviando?'Enviando…':'Enviar lote')+'</button><span class="sub">'+dica+'</span></div></section>'+
@@ -1761,6 +1813,7 @@ document.addEventListener('click',function(e){
   else if(a==='forcar'){pedirContestacao(v);}
   else if(a==='chip'){var ch=S.lote.chips,i=ch.indexOf(v);if(i===-1)ch.push(v);else ch.splice(i,1);render(true,false);}
   else if(a==='abrir'){var inp=document.getElementById(v);if(inp)inp.click();}
+  else if(a==='camera'){abrirCamera();}
   else if(a==='rmFoto'){var rm=S.lote.fotos.splice(+v,1)[0];try{URL.revokeObjectURL(rm.url);}catch(x){}render(true,false);}
   else if(a==='limpar'){S.lote.fotos.forEach(function(f){try{URL.revokeObjectURL(f.url);}catch(x){}});S.lote={fotos:[],chips:[],texto:'',rastreio:'',pedido:'',enviando:false,enviado:false,msg:''};render(true,false);}
   else if(a==='enviarLote'){enviarLote();}
