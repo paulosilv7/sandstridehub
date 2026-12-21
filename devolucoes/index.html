@@ -238,9 +238,9 @@ button.met:hover{background:var(--hover)}
 .lote-lido summary{font-size:12px;color:var(--mut);cursor:pointer;width:max-content}
 .lote-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .lote .btn svg{width:16px;height:16px;flex:none}
-.sel{width:28px;height:28px;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--line2);background:transparent;display:inline-flex;align-items:center;justify-content:center;color:transparent;flex:none;cursor:pointer;transition:background .2s cubic-bezier(.2,.7,.2,1)}
-.sel svg{width:16px;height:16px}
-.sel[aria-pressed="true"]{background:var(--ink);color:var(--card);box-shadow:none}
+.cx{width:28px;height:28px;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--line2);background:transparent;display:inline-flex;align-items:center;justify-content:center;color:transparent;flex:none;cursor:pointer;transition:background .2s cubic-bezier(.2,.7,.2,1)}
+.cx svg{width:16px;height:16px}
+.cx[aria-pressed="true"]{background:var(--ink);color:var(--card);box-shadow:none}
 .lote.marcado{box-shadow:inset 0 0 0 1.5px var(--line2)}
 .lote-barra{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:4px 4px 0}
 .lote-barra .conta{font-size:13px;color:var(--mut)}
@@ -1312,7 +1312,7 @@ function loteHtml(x){
   var fl=(x._fotos||[]).filter(function(c){return S.orfUrls&&S.orfUrls[c];});
   var fotos=fl.length?'<span class="lote-fotos">'+fl.map(function(c,i){var u=S.orfUrls[c],ut=(S.orfThumb&&S.orfThumb[c])||u;return '<a href="'+u+'" class="'+(i?'':'g')+'" data-foto="orf'+x.id+'" data-src="'+u+'" aria-label="Ampliar a foto '+(i+1)+' do lote"><img src="'+ut+'" alt="Foto '+(i+1)+' do lote"></a>';}).join('')+'</span>':'<span class="tag">'+tico('file')+' sem foto</span>';
   var quando=new Date(x.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às')+(x.descricao_equipe?' · '+x.descricao_equipe:'');
-  var topo='<span class="lote-topo"><button type="button" class="sel" data-a="selLote" data-v="'+x.id+'" role="checkbox" aria-checked="'+(S.selLotes[x.id]?'true':'false')+'" aria-pressed="'+(S.selLotes[x.id]?'true':'false')+'" aria-label="Selecionar este pacote">'+tico('check')+'</button>'+(g&&g.pedido?'<span class="tag">'+tico('check')+' Pedido provável</span>':'<span class="tag">'+tico('alert')+' Sem pedido</span>')+(d>=2?'<span class="tag'+(d>pz?' warn':'')+'">'+tico(d>pz?'alert':'clock')+' há '+d+' dias'+(d>pz?' · passou do prazo':'')+'</span>':'')+'<span class="quando">'+esc(quando)+'</span></span>';
+  var topo='<span class="lote-topo"><button type="button" class="cx" data-a="selLote" data-v="'+x.id+'" role="checkbox" aria-checked="'+(S.selLotes[x.id]?'true':'false')+'" aria-pressed="'+(S.selLotes[x.id]?'true':'false')+'" aria-label="Selecionar este pacote">'+tico('check')+'</button>'+(g&&g.pedido?'<span class="tag">'+tico('check')+' Pedido provável</span>':'<span class="tag">'+tico('alert')+' Sem pedido</span>')+(d>=2?'<span class="tag'+(d>pz?' warn':'')+'">'+tico(d>pz?'alert':'clock')+' há '+d+' dias'+(d>pz?' · passou do prazo':'')+'</span>':'')+'<span class="quando">'+esc(quando)+'</span></span>';
   var cod;
   if(g&&g.pedido){
     var sit=SIT_PED[g.situacao]||g.situacao||'';
@@ -1778,7 +1778,7 @@ async function decidirCasoJa(id,acao,instrucao){
 function selAtualiza(){
   S.selLotes=S.selLotes||{};
   var ids=Object.keys(S.selLotes).filter(function(k){return S.selLotes[k];}),tot=(S.orfaos||[]).length;
-  document.querySelectorAll('.lote[data-lote]').forEach(function(el){var on=!!S.selLotes[el.getAttribute('data-lote')];el.classList.toggle('marcado',on);var b=el.querySelector('.sel');if(b){b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-checked',on?'true':'false');}});
+  document.querySelectorAll('.lote[data-lote]').forEach(function(el){var on=!!S.selLotes[el.getAttribute('data-lote')];el.classList.toggle('marcado',on);var b=el.querySelector('.cx');if(b){b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-checked',on?'true':'false');}});
   var c=document.getElementById('lote-conta'),e=document.getElementById('lote-enc'),t=document.querySelector('[data-a="selTodos"]');
   if(c)c.textContent=ids.length?ids.length+' de '+tot+' selecionados':'';
   if(e){e.hidden=!ids.length;e.textContent='Encerrar '+ids.length+(ids.length===1?' pacote':' pacotes');}
