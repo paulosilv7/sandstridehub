@@ -123,6 +123,15 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .mc{cursor:pointer}.sw:disabled{opacity:.4;cursor:default}
 .mc .rod{display:flex;align-items:center;justify-content:space-between;gap:var(--e3)}
 .travado{overflow:hidden}
+.perg{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:var(--e4)}
+.perg .fundo{position:absolute;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);animation:fade var(--t-medio) var(--ease)}
+.perg .caixa{position:relative;width:min(520px,100%);background:var(--cartao);border-radius:var(--r-cartao,20px);padding:var(--e4);box-shadow:0 24px 64px rgba(0,0,0,.45);animation:sobe var(--t-entrada) var(--ease)}
+.perg h3{margin:0 0 var(--e1)}.perg p{margin:0 0 var(--e3);opacity:.75;font-size:14px;line-height:1.45}
+.perg .op{display:block;width:100%;text-align:left;border:1px solid var(--borda,rgba(128,128,128,.3));background:transparent;color:inherit;border-radius:14px;padding:14px 16px;margin-bottom:var(--e2);cursor:pointer;font:inherit}
+.perg .op:hover,.perg .op:focus-visible{border-color:var(--destaque)}
+.perg .op b{display:block;margin-bottom:4px}.perg .op span{font-size:13px;opacity:.75;line-height:1.4}
+.perg .canc{display:block;margin:var(--e2) auto 0;background:none;border:0;color:inherit;opacity:.7;cursor:pointer;font:inherit;padding:8px 12px}
+.avisov{margin:0 0 var(--e2);padding:10px 14px;border-radius:12px;background:rgba(255,170,0,.14);font-size:13px;line-height:1.4}
 .modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:var(--e4)}
 .modal .fundo{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
 .modal .painel{position:relative;width:min(920px,100%);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 64px rgba(0,0,0,.4)}
@@ -159,6 +168,23 @@ const logo = (m, c = '') => `<img class="mkic ${c}" src="${LOGO[m] || ''}" alt="
 const foto = (f) => f && f.indexOf('sb:') === 0 ? SUPABASE_URL + '/storage/v1/object/public/fotos-estoque/' + encodeURI(f.slice(3)) : '';
 const cardId = (m) => 'c' + m;
 const tamKey = (t) => parseInt(t, 10) || 0;
+const hhmm = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+// pergunta o que fazer com os marketplaces ao desligar: 'manter', 'base500' ou null (cancelar)
+function perguntarDesligar(alvoTxt) {
+  return new Promise((ok) => {
+    const el = document.createElement('div'); el.className = 'perg';
+    el.innerHTML = `<div class="fundo"></div><div class="caixa" role="dialog" aria-modal="true" aria-label="Desligar sincronização"><h3>Desligar ${esc(alvoTxt)}</h3><p>O que fazer com as quantidades que já estão nos marketplaces?</p>
+      <button class="op" data-r="manter"><b>Manter as quantidades atuais</b><span>Desliga agora. Os anúncios ficam exatamente como estão, inclusive o que está zerado.</span></button>
+      <button class="op" data-r="base500"><b>Voltar para 500 pares por variação</b><span>Todas as variações passam a ter 500, inclusive as sem estoque, e podem vender. Leva até 30 minutos para terminar, depois a sincronização fica desligada.</span></button>
+      <button class="canc" data-r="">Cancelar</button></div>`;
+    const fim = (r) => { document.removeEventListener('keydown', esc_); el.remove(); ok(r || null); };
+    const esc_ = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fim(null); } };
+    document.addEventListener('keydown', esc_, true);
+    el.querySelectorAll('[data-r]').forEach((b) => b.onclick = () => fim(b.dataset.r));
+    el.querySelector('.fundo').onclick = () => fim(null);
+    document.body.appendChild(el); el.querySelector('.op').focus();
+  });
+}
 function desenhar() {
   $('#cards').innerHTML = D.map((M) => {
     const L = M.lojas, tot = L.reduce((x, l) => x + l.anuncios, 0), zer = L.reduce((x, l) => x + l.zerados, 0), sem = M.sem_vinculo.length;
@@ -173,9 +199,19 @@ function desenhar() {
     c.onkeydown = (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alterna(c.dataset.m); } };
   });
   document.querySelectorAll('[data-geral]').forEach((b) => b.onclick = async (e) => {
-    e.stopPropagation(); const M = D.find((x) => x.modelo === b.dataset.geral), novo = !M.ligado; M.ligado = novo; desenhar();
-    const { error } = await sb.rpc('est_sync_modelo_chave', { p_modelo: M.modelo, p_ligado: novo });
-    if (error) { M.ligado = !novo; desenhar(); alert('Não consegui salvar: ' + error.message); }
+    e.stopPropagation(); const M = D.find((x) => x.modelo === b.dataset.geral);
+    if (M.ligado && !M.desliga_apos) {
+      const modo = await perguntarDesligar('o ' + M.nome); if (!modo) return;
+      b.disabled = true;
+      const { error } = await sb.rpc('est_sync_desligar', { p_modelo: M.modelo, p_loja: null, p_modo: modo });
+      if (error) { b.disabled = false; alert('Não consegui salvar: ' + error.message); return; }
+      await carregar(); return;
+    }
+    if (M.desliga_apos && !confirm('Cancelar a volta para 500 e manter a sincronização ligada?')) return;
+    M.ligado = true; M.desliga_apos = null; desenhar();
+    const { error } = await sb.rpc('est_sync_modelo_chave', { p_modelo: M.modelo, p_ligado: true });
+    if (error) { alert('Não consegui salvar: ' + error.message); }
+    await carregar();
   });
   jaDesenhou = true;
   const d = $('#det'), mo = $('#modal'), M = D.find((x) => x.modelo === aberto);
@@ -190,7 +226,9 @@ function desenhar() {
   const cores = [...new Set(M.saldo.map((x) => x.codigo))], tams = [...new Set(M.saldo.map((x) => x.tamanho))].sort((x, y) => tamKey(x) - tamKey(y));
   const lojasHtml = L.map((l) => `<li><div style="flex-direction:row;align-items:center;gap:12px">${logo(l.marketplace)}<div><b>${esc(l.nome)}</b><span>${l.anuncios} anúncios, ${l.zerados} zerados</span></div></div><button class="sw${l.ligado ? ' on' : ''}" role="switch" aria-checked="${l.ligado}" aria-label="Sincronizar ${esc(l.nome)}" data-id="${l.id}"${M.ligado ? '' : ' disabled'}><i></i></button></li>`).join('');
   const ativas = M.ligado ? L.filter((l) => l.ligado).length : 0;
-  d.innerHTML = `<div class="qcab"><h3>${esc(M.nome)}: lojas</h3><span class="suave" style="font-size:13px">${ativas} de ${L.length} ligadas</span>
+  const volta = [M.desliga_apos, ...L.map((l) => l.desliga_apos)].filter(Boolean).sort().pop();
+  const aviso = volta ? `<div class="avisov">Voltando para 500 pares por variação. A sincronização desliga sozinha por volta das ${hhmm(volta)}. Para cancelar, ligue de novo a chave.</div>` : '';
+  d.innerHTML = `${aviso}<div class="qcab"><h3>${esc(M.nome)}: lojas</h3><span class="suave" style="font-size:13px">${ativas} de ${L.length} ligadas</span>
      <button class="ibtn" id="lapis" aria-label="Editar lojas" aria-expanded="${editando}" title="Editar lojas"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm10-13 3 3"/></svg></button><button class="ibtn" id="fechar" aria-label="Fechar" title="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
    ${editando ? `<ul class="lista">${lojasHtml}</ul>` : `<div class="lj">${L.map((l) => `<span class="chip ${l.ligado && M.ligado ? 'lig' : ''}">${logo(l.marketplace)}${esc(l.nome)}</span>`).join('')}</div>`}
    ${M.casados_aplica ? `<div class="qcab" style="margin-top:var(--e2)"><div style="flex:1;min-width:0"><h3>Números casados</h3><span class="suave" style="font-size:13px">Tamanhos vizinhos (38/39, 40/41, 42/43) dividem o mesmo saldo nos anúncios.</span></div><button class="sw peq${M.casados ? ' on' : ''}" data-casados="1" role="switch" aria-checked="${M.casados}" aria-label="Números casados"><i></i></button></div>` : ''}
@@ -220,9 +258,19 @@ function desenhar() {
     if (error) { M.casados = !novo; desenhar(); alert('Não consegui salvar: ' + error.message); } else carregar();
   };
   d.querySelectorAll('.sw[data-id]').forEach((b) => b.onclick = async () => {
-    const l = L.find((x) => x.id === b.dataset.id), novo = !l.ligado; l.ligado = novo; desenhar();
-    const { error } = await sb.rpc('est_sync_chave', { p_modelo: M.modelo, p_loja: l.id, p_ligado: novo });
-    if (error) { l.ligado = !novo; desenhar(); alert('Não consegui salvar: ' + error.message); }
+    const l = L.find((x) => x.id === b.dataset.id);
+    if (l.ligado && !l.desliga_apos) {
+      const modo = await perguntarDesligar(l.nome + ' (' + M.nome + ')'); if (!modo) return;
+      b.disabled = true;
+      const { error } = await sb.rpc('est_sync_desligar', { p_modelo: M.modelo, p_loja: l.id, p_modo: modo });
+      if (error) { b.disabled = false; alert('Não consegui salvar: ' + error.message); return; }
+      await carregar(); return;
+    }
+    if (l.desliga_apos && !confirm('Cancelar a volta para 500 desta loja e manter a sincronização ligada?')) return;
+    l.ligado = true; l.desliga_apos = null; desenhar();
+    const { error } = await sb.rpc('est_sync_chave', { p_modelo: M.modelo, p_loja: l.id, p_ligado: true });
+    if (error) { alert('Não consegui salvar: ' + error.message); }
+    await carregar();
   });
 }
 function fechar() { const m = aberto; aberto = null; editando = false; desenhar(); const c = m && document.getElementById(cardId(m)); if (c) c.focus({ preventScroll: true }); }
@@ -231,7 +279,6 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && aberto) 
 async function carregar() {
   const { data, error } = await sb.rpc('est_sync_painel');
   if (error) { $('#cards').textContent = 'Não consegui carregar: ' + error.message; return; }
-  data.forEach((M) => { const o = D.find((x) => x.modelo === M.modelo); if (o && aberto === M.modelo) M.lojas.forEach((l) => { const ol = o.lojas.find((z) => z.id === l.id); if (ol) l.ligado = ol.ligado; }); });
   D = data; desenhar();
 }
 (async () => {
