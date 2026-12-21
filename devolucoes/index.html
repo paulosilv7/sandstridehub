@@ -203,6 +203,15 @@ button.met:hover{background:var(--hover)}
 .passo .n.ok{background:var(--pago-bg);color:var(--pago)}.passo .n.now{background:var(--destaque);color:var(--no-destaque)}
 .passo b{font-weight:600;font-size:14px;display:block}
 .passo small{font-size:13px;color:var(--mut)}
+.sit-tags{display:flex;flex-wrap:wrap;gap:8px}
+.sit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.sit-grid .f{display:flex;flex-direction:column;gap:4px;min-width:0}.sit-grid .f.w{grid-column:1/-1}
+.sit-grid .k,.sit-din .k{font-size:12px;color:var(--mut)}
+.sit-grid .v{font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.sit-din{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sit-din .d{display:flex;flex-direction:column;gap:4px;background:var(--soft);border-radius:16px;padding:12px 16px;min-width:0}
+.sit-din .v{font-size:16px}
+@media (max-width:600px){.sit-grid{grid-template-columns:minmax(0,1fr)}.sit-din{grid-template-columns:minmax(0,1fr)}}
 .idrow{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:16px;background:var(--soft)}
 .idrow .a{flex:1 1 150px;font-size:13px;color:var(--mut)}
 .idrow .b{flex:2 1 200px;font-weight:500;min-width:0}
@@ -1191,7 +1200,6 @@ function detalhe(){
   var steps=nomes.map(function(n,i){return '<span class="'+(i<c.st?'done':(i===c.st?'now':''))+'">'+(i+1)+'. '+n+'</span>';}).join('');
   var destino=S.prev&&S.prev!=='caso'?S.prev:'home';
   var dt=function(x){return x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';};
-  var kv=function(a,b){return '<div class="idrow"><span class="a">'+a+'</span><span class="b">'+b+'</span></div>';};
   var evs=(cx.eventos||[]).map(function(e){var d=e.dados||{};var tx=e.tipo==='leitura_marketplace'?'Leitura do marketplace: '+esc(ST_MKT[d.status]||String(d.status||'—'))+(d.stage?' · etapa '+esc(ETAPA_MKT[d.stage]||d.stage):'')+' → '+esc(ROT[d.estado_local]||d.estado_local||''):(e.tipo==='fotos_excluidas'?'Fotos excluídas ('+(d.arquivos||0)+' arquivos)':esc(EV_TX[e.tipo]||humanizar(e.tipo)));return '<div class="idrow"><span class="a">'+dt(e.criado_em)+'</span><span class="b">'+tx+'</span></div>';}).join('');
   var fotos=(cx.anexos||[]).map(function(a,i){return a.url?'<div class="slot" data-foto="caso" data-src="'+(a.full||a.url)+'" style="cursor:zoom-in" role="button" tabindex="0" aria-label="Ampliar foto '+(i+1)+'"><img src="'+a.url+'" alt="Foto '+(i+1)+' do caso"></div>':'<div class="slot ok">'+(a.tipo==='video'?'Vídeo':'Arquivo')+'</div>';}).join('');
   return head()+'<div><button type="button" class="pbk" data-a="voltar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar para '+TITULOS[destino]+'</button></div>'+
@@ -1200,13 +1208,7 @@ function detalhe(){
     aproxCaso(c.id)+
     itensHtml(S.cx&&S.cx.id===c.id?S.cx.itens:null)+
     equipeHtml(cx.equipe,cx.carregando)+
-    '<section class="card" style="gap:12px"><h2 class="sech">Situação no marketplace</h2>'+
-      (c.mkt?kv('Resposta do marketplace','<b>'+esc(c.mkt)+'</b>'):'')+
-      kv('Situação','<span class="tag '+stCls(c.st)+'">'+esc(c.rot)+'</span>'+(c.st<6?' <span class="tag '+p.cls+'">'+p.t+'</span>':''))+
-      kv('Tipo',esc(c.problema))+kv('Motivo informado',esc(motivoPt(r.motivo_original)||MOTIVOS_SP[r.motivo_original]||r.motivo_original||'—')+((MOTML[r.motivo_original]||{}).cliente_arrependido?' <span class="tag good">Erro ou arrependimento do cliente: sem penalidade</span>':''))+kv('Protocolo',esc(r.protocolo||'—'))+
-      kv('Em risco',r.valor_em_risco>0?brl(+r.valor_em_risco):'Não informado')+kv('Revertido / conciliado',brl(+r.valor_revertido||0)+' / '+brl(+r.valor_conciliado||0))+
-      kv('Atualizado',dt(r.atualizado_em))+
-    '</section>'+
+    situacaoHtml(c,r,p,dt)+
     '</div>'+
   '<div style="flex:1 1 380px"><section class="card"><h2 class="sech">Fotos do caso</h2>'+(fotos?'<div class="slots">'+fotos+'</div><p class="sub">As fotos saem automaticamente quando o caso fica conciliado ou encerrado e o prazo de retenção passa.</p>':'<div class="empty">Nenhuma foto ligada a este caso. Lotes recebidos entram aqui depois de identificados.</div>')+'</section>'+
     suporteHtml(c,cx)+'<section class="card" style="gap:12px"><h2 class="sech">Análise da Sandy</h2>'+relatoHtml(cx.relato)+'</section></div></div>';
@@ -1702,9 +1704,28 @@ function copiarSup(id){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tx).then(ok,function(){el.select();try{document.execCommand('copy');ok();}catch(x){toast('Selecione o texto e copie.');}});}
   else{el.select();try{document.execCommand('copy');ok();}catch(x){toast('Selecione o texto e copie.');}}
 }
+/* quadro "Situação no marketplace": tags do estado no alto, fatos em duas colunas, dinheiro só quando existe (briefing: tag com ícone, um quadro, sem linha repetida) */
+function situacaoHtml(c,r,p,dt){
+  var arrep=!!(MOTML[r.motivo_original]||{}).cliente_arrependido;
+  var mot=motivoPt(r.motivo_original)||MOTIVOS_SP[r.motivo_original]||r.motivo_original||'';
+  var tipo=String(c.problema||'').split(' · ')[0];
+  var vl=function(n){var t=brl(n).replace('R$ ','').split(',');return '<span class="valor"><span class="c">R$</span> '+t[0]+'<span class="c">,'+t[1]+'</span></span>';};
+  var tags='<span class="tag '+stCls(c.st)+'">'+tico(c.st>=6?'check':(c.st===3?'alert':'clock'))+esc(c.rot)+'</span>';
+  if(c.st<6&&!c.semPrazo)tags+='<span class="tag '+p.cls+'">'+tico('clock')+esc(p.t)+'</span>';
+  if(arrep)tags+='<span class="tag good">'+tico('shield')+'Sem custo nem penalidade para a loja</span>';
+  var f=function(k,v,w){return '<div class="f'+(w?' w':'')+'"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';};
+  var fatos=f('Tipo',esc(tipo||'—'))+f('Atualizado',esc(dt(r.atualizado_em)))+(mot?f('Motivo informado',esc(mot),true):'')+(c.mkt?f('Resposta do marketplace',esc(c.mkt),true):'')+(r.protocolo?f('Protocolo',esc(r.protocolo)):'');
+  var din=[];
+  if(!arrep&&+r.valor_em_risco>0)din.push(['Em risco',+r.valor_em_risco]);
+  if(+r.valor_revertido>0)din.push(['Revertido',+r.valor_revertido]);
+  if(+r.valor_conciliado>0)din.push(['Conciliado',+r.valor_conciliado]);
+  var dinh=din.length?'<div class="sit-din">'+din.map(function(d){return '<div class="d"><span class="k">'+d[0]+'</span><span class="v">'+vl(d[1])+'</span></div>';}).join('')+'</div>':'';
+  return '<section class="card" style="gap:16px"><h2 class="sech">Situação no marketplace</h2><div class="sit-tags">'+tags+'</div><div class="sit-grid">'+fatos+'</div>'+dinh+'</section>';
+}
 function suporteHtml(c,cx){
   if(!c||c.mk!=='ml')return '';
   var r=c.raw||{},rel=cx&&cx.relato,vis=(rel&&rel.visao)||{};
+  if((MOTML[r.motivo_original]||{}).cliente_arrependido)return '';/* arrependimento ou desistência do cliente: o marketplace não cobra da loja, então não há o que pedir de isenção */
   var cancelou=r.tipo_origem==='cancel_purchase';
   var certo=!!rel&&rel.categoria==='retorno-conforme'&&vis.loja_enviou_errado!==true;
   if(!cancelou&&!certo)return '';
