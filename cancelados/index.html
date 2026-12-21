@@ -405,6 +405,7 @@ async function carregar(){
     var r=await SB.rpc('cancelados_lista',{p_de:somaDias(hoje(),-14)});
     if(r.error){S.erro=/sem acesso/i.test(r.error.message||'')?'acesso':'falha';S.carregou=true;render(true);return}
     S.erro=null;S.rows=r.data||[];S.carregou=true;S.ultimo=new Date();
+    try{var ck=await SB.rpc('cancelados_checagem');if(!ck.error&&ck.data)S.checagem=new Date(ck.data)}catch(e){}
     var sig=S.rows.map(function(x){return x.id+(x.conferido_em?'1':'0')}).join(',');
     var mudou=sig!==S.sig;S.sig=sig;
     render(mudou);
@@ -617,7 +618,9 @@ function render(refazer){
   var pend=S.rows.filter(function(r){return !r.conferido_em&&!oculto(r)});
   $('#nPend').textContent=pend.length?pend.length:'';
   var atu=$('#atu');
-  if(S.ultimo){atu.hidden=false;atu.innerHTML=ic('relogio')+'Atualizado às '+fmt(S.ultimo,{hour:'2-digit',minute:'2-digit'})}
+  if(S.ultimo){atu.hidden=false;var hh={hour:'2-digit',minute:'2-digit'};
+    atu.title='Tela carregada às '+fmt(S.ultimo,hh)+'. O sistema confere os cancelamentos no Mercado Livre de hora em hora.';
+    atu.innerHTML=ic('relogio')+(S.checagem?'Mercado Livre conferido às '+fmt(S.checagem,hh):'Atualizado às '+fmt(S.ultimo,hh))}
   if(!S.carregou){
     $('#c-palco').innerHTML='<div class="card escuro"><span class="esq-b" style="width:200px;height:72px"></span></div>';
     $('#c-etapas').innerHTML='';$('#c-filtros').innerHTML='';$('#c-resumo').innerHTML='';$('#c-lista').innerHTML='<div class="card"><span class="esq-b" style="width:100%;height:240px"></span></div>';
