@@ -226,6 +226,7 @@ select.campo{appearance:none;-webkit-appearance:none;padding-right:40px;text-ove
 .pimp .i{width:16px;height:16px}
 .pimp.impresso{color:var(--recebido-t);background:color-mix(in srgb,var(--recebido) 16%,transparent);opacity:1}
 .pimp.sem_dado{border:1px dashed currentColor}
+.pimp.saiu{color:var(--suave);opacity:.7;text-decoration:line-through}
 .etp-t .k .pimp{width:24px;height:24px}
 .grp{display:flex;align-items:center;gap:var(--e2);padding:var(--e3) var(--e2) var(--e1);font-size:12px;color:var(--suave)}
 .grp b{font-weight:600;color:var(--texto)}
@@ -420,15 +421,16 @@ function itemOk(i){
 }
 var ETAPAS=[
  {k:'nao_impresso',t:'Não impresso',d:'Fácil de abater: a etiqueta não foi impressa',c:''},
- {k:'impresso',t:'Impresso',d:'Pode estar embalado: confira no galpão',c:'on'},
- {k:'sem_dado',t:'Sem informação',d:'Shopee e TikTok não informam a etiqueta',c:'sd'}
+ {k:'impresso',t:'Impresso, não coletado',d:'Embalado e parado no galpão ou ponto de coleta: abater na nota',c:'on'},
+ {k:'sem_dado',t:'Sem informação',d:'Shopee e TikTok não informam a etiqueta',c:'sd'},
+ {k:'saiu',t:'Já saiu',d:'Foi coletado: volta como devolução, não abater',c:'sa'}
 ];
 var ETP={};ETAPAS.forEach(function(e,i){e.o=i;ETP[e.k]=e});
-function etapaDe(r){var e=r.etapa;if(e==='impresso'||e==='postado'||e==='entregue')return 'impresso';return e==='nao_impresso'?'nao_impresso':'sem_dado'}
+function etapaDe(r){var e=r.etapa;if(e==='postado'||e==='entregue')return 'saiu';if(e==='impresso')return 'impresso';return e==='nao_impresso'?'nao_impresso':'sem_dado'}
 function ativoItem(){return !!(S.f.marca||S.f.modelo)}
 function pedidoOk(r,semEtapa){
   var f=S.f;
-  if(!semEtapa&&f.etapa&&etapaDe(r)!==f.etapa)return false;
+  if(!semEtapa){if(f.etapa){if(etapaDe(r)!==f.etapa)return false}else if(etapaDe(r)==='saiu')return false}
   if(f.mk&&r.marketplace!==f.mk)return false;
   if(f.loja&&(r.marketplace+'|'+r.loja)!==f.loja)return false;
   var l=limiteDia();if(l&&(S.aba==='pend'?r.dia<l:r.dia<l))return false;
@@ -537,6 +539,7 @@ function etiqueta(r){
   if(r.etapa==='verificando')tt='Ainda consultando o marketplace';
   else if(k==='impresso')tt='Etiqueta impressa'+(r.impresso_em?' em '+fmt(r.impresso_em,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(', ',' '):'');
   else if(k==='nao_impresso')tt='Etiqueta não impressa';
+  else if(k==='saiu')tt='O pacote já foi coletado: volta como devolução, não abater';
   else tt='Sem informação: este marketplace não avisa se imprimiu';
   return pimp(k,tt);
 }
@@ -552,14 +555,14 @@ function estrutura(vis){
     });
   });
   Object.keys(g).forEach(function(m){Object.keys(g[m]).forEach(function(n){
-    var x=g[m][n],rk={impresso:0,nao_impresso:1,sem_dado:2};
-    x.emb=x.rows.filter(function(e){return etapaDe(e.r)==='impresso'}).length;x.nimp=x.rows.filter(function(e){return etapaDe(e.r)==='nao_impresso'}).length;x.nsd=x.rows.length-x.emb-x.nimp;
+    var x=g[m][n],rk={impresso:0,nao_impresso:1,sem_dado:2,saiu:3};
+    x.emb=x.rows.filter(function(e){return etapaDe(e.r)==='impresso'}).length;x.nimp=x.rows.filter(function(e){return etapaDe(e.r)==='nao_impresso'}).length;x.nsaiu=x.rows.filter(function(e){return etapaDe(e.r)==='saiu'}).length;x.nsd=x.rows.length-x.emb-x.nimp-x.nsaiu;
     x.rows=x.rows.map(function(e,i){e.i=i;return e}).sort(function(a,b){var d=rk[etapaDe(a.r)]-rk[etapaDe(b.r)];return d||a.i-b.i});
   })});
   var marcas=Object.keys(g).map(function(m){
     var mods=Object.keys(g[m]).map(function(n){return {n:n,d:g[m][n]}}).sort(function(a,b){return b.d.pares-a.d.pares});
     var ids={};
-    mods.forEach(function(y){['impresso','nao_impresso','sem_dado'].forEach(function(gg){idx.grp[y.d.k+'|'+gg]=y.d.rows.filter(function(e){return etapaDe(e.r)===gg}).map(function(e){return e.r.id})});idx.mod[y.d.k]=y.d.rows.map(function(e){return e.r.id});y.d.rows.forEach(function(e){ids[e.r.id]=1;tem[e.r.id]=1})});
+    mods.forEach(function(y){['impresso','nao_impresso','sem_dado','saiu'].forEach(function(gg){idx.grp[y.d.k+'|'+gg]=y.d.rows.filter(function(e){return etapaDe(e.r)===gg}).map(function(e){return e.r.id})});idx.mod[y.d.k]=y.d.rows.map(function(e){return e.r.id});y.d.rows.forEach(function(e){ids[e.r.id]=1;tem[e.r.id]=1})});
     idx.marca[m]=Object.keys(ids);
     return {m:m,mods:mods,tot:mods.reduce(function(a,x){return a+x.d.pares},0)};
   }).sort(function(a,b){return b.tot-a.tot});
@@ -593,7 +596,7 @@ function modeloHtml(y,max,pend){
   var h='<div class="mod'+(aberto?' aberto':'')+'"><div class="mod-cab"><input type="checkbox" class="ck" data-mod="'+esc(k)+'" aria-label="Selecionar todos os pedidos de '+esc(y.n)+'">'+
     '<button type="button" class="mod-btn" data-tmod="'+esc(k)+'" aria-expanded="'+aberto+'"><span class="res-nome"><b>'+esc(y.n)+'</b><small>'+det.join(' · ')+aviso+'</small></span><span class="res-barra"><i style="width:'+Math.max(2,Math.round(d.pares/max*100))+'%"></i></span><span class="res-par">'+d.pares+'<span>'+(d.pares===1?'par':'pares')+'</span></span><svg class="i chv" viewBox="0 0 24 24" aria-hidden="true"><path d="'+P.chev+'"/></svg></button></div>';
   {
-    var GR=[['impresso','Impressos',d.emb],['nao_impresso','Não impressos',d.nimp],['sem_dado','Sem informação',d.nsd]].filter(function(g){return g[2]>0});
+    var GR=[['impresso','Impressos, não coletados',d.emb],['nao_impresso','Não impressos',d.nimp],['sem_dado','Sem informação',d.nsd],['saiu','Já saíram (voltam como devolução)',d.nsaiu]].filter(function(g){return g[2]>0});
     var corpoG=GR.map(function(g){
       var gk=k+'|'+g[0],rs=d.rows.filter(function(e){return etapaDe(e.r)===g[0]}),pr=rs.reduce(function(a,e){return a+e.p},0);
       var ab=S.gab[gk]===undefined?GR.length===1:!!S.gab[gk];
@@ -610,7 +613,7 @@ function modeloHtml(y,max,pend){
 
 /* ===== tela ===== */
 function render(refazer){
-  var pend=S.rows.filter(function(r){return !r.conferido_em});
+  var pend=S.rows.filter(function(r){return !r.conferido_em&&etapaDe(r)!=='saiu'});
   $('#nPend').textContent=pend.length?pend.length:'';
   var atu=$('#atu');
   if(S.ultimo){atu.hidden=false;atu.innerHTML=ic('relogio')+'Atualizado às '+fmt(S.ultimo,{hour:'2-digit',minute:'2-digit'})}
