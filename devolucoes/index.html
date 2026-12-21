@@ -1712,7 +1712,7 @@ function situacaoHtml(c,r,p,dt){
   var vl=function(n){var t=brl(n).replace('R$ ','').split(',');return '<span class="valor"><span class="c">R$</span> '+t[0]+'<span class="c">,'+t[1]+'</span></span>';};
   var tags='<span class="tag '+stCls(c.st)+'">'+tico(c.st>=6?'check':(c.st===3?'alert':'clock'))+esc(c.rot)+'</span>';
   if(c.st<6&&!c.semPrazo)tags+='<span class="tag '+p.cls+'">'+tico('clock')+esc(p.t)+'</span>';
-  if(arrep)tags+='<span class="tag good">'+tico('shield')+'Sem custo nem penalidade para a loja</span>';
+  if(arrep)tags+='<span class="tag good">'+tico('shield')+'Sem custo nem penalidade</span>';
   var f=function(k,v,w){return '<div class="f'+(w?' w':'')+'"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';};
   var fatos=f('Tipo',esc(tipo||'—'))+f('Atualizado',esc(dt(r.atualizado_em)))+(mot?f('Motivo informado',esc(mot),true):'')+(c.mkt?f('Resposta do marketplace',esc(c.mkt),true):'')+(r.protocolo?f('Protocolo',esc(r.protocolo)):'');
   var din=[];
