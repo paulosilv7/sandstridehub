@@ -323,6 +323,8 @@ body.tem-barra .toast{bottom:104px}
   <header class="topo">
     <h1>Cancelados</h1>
     <span class="tag" id="atu" hidden></span>
+    <span class="sp"></span>
+    <button type="button" class="btn sec peq" id="btnAtu" data-ac="atualiza">Atualizar agora</button>
   </header>
   <nav class="abas" id="aba" role="tablist" aria-label="Mostrar">
     <button type="button" role="tab" data-v="pend" class="on">A abater <span class="n" id="nPend"></span></button>
@@ -400,6 +402,24 @@ function mlogo(m){
 }
 
 /* ===== dados ===== */
+var ATUALIZANDO=false;
+function espera(ms){return new Promise(function(ok){setTimeout(ok,ms)})}
+async function atualizarAgora(b){
+  if(ATUALIZANDO)return;ATUALIZANDO=true;b.disabled=true;
+  try{
+    b.textContent='Buscando no Mercado Livre…';
+    var r=await SB.rpc('cancelados_atualizar');
+    if(r.error)throw r.error;
+    if(r.data==='aguarde'){aviso('Acabou de atualizar. Aguarde 1 minuto para pedir de novo.');return}
+    var t=75;while(t>0){b.textContent='Atualizando… '+t+'s';await espera(1000);t--}
+    b.textContent='Conferindo etiquetas…';
+    await SB.rpc('cancelados_classificar');
+    await espera(15000);
+    await carregar();
+    aviso('Atualizado: cancelamentos do Mercado Livre conferidos agora.');
+  }catch(e){aviso('Não consegui atualizar agora. Tente de novo em instantes.')}
+  finally{ATUALIZANDO=false;b.disabled=false;b.textContent='Atualizar agora'}
+}
 async function carregar(){
   try{
     var r=await SB.rpc('cancelados_lista',{p_de:somaDias(hoje(),-14)});
@@ -754,6 +774,7 @@ document.addEventListener('click',async function(e){
   }
   var ac=b.dataset.ac;
   if(ac==='etapa-limpa'){S.f.etapa='';refiltra();return}
+  if(ac==='atualiza'){atualizarAgora(b);return}
   if(ac==='expande'){
     var ks=Object.keys(S.idx.mod),fech=ks.some(function(k){return !S.abertos[k]});
     ks.forEach(function(k){S.abertos[k]=fech});
