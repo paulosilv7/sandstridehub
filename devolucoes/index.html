@@ -528,7 +528,7 @@ function garantirMiniaturas(lista){
 }
 var S={
   tela:'home',prev:'home',humor:'auto',fala:'',pula:false,mais:false,casoId:null,regraMk:'ml',nome:'',papelAdmin:false,
-  f:{home:{q:'',mk:'todos',loja:'todas',grupo:'todos'},aprov:{q:'',mk:'todos',loja:'todas',ordem:'prazo'},acomp:{q:'',mk:'todos',loja:'todas'}},
+  f:{home:{q:'',mk:'todos',loja:'todas',grupo:'chegou'},aprov:{q:'',mk:'todos',loja:'todas',ordem:'prazo'},acomp:{q:'',mk:'todos',loja:'todas'}},
   voltaAprov:null,
   carregando:true,erro:'',casos:[],cfg:{},regras:[],modelos:[],eco:[],uso:[],lotes:[],cx:{id:null},
   lote:{fotos:[],chips:[],texto:'',rastreio:'',pedido:'',enviando:false,enviado:false,msg:''},
@@ -1051,12 +1051,23 @@ function acompStrip(){
 }
 
 /* ---------- telas ---------- */
+function hojeHtml(){
+  var t=S.casos,ch=t.filter(function(c){return c.etapa==='chegou'&&!c.arq;}),ag=t.filter(function(c){return c.st===3;}).length,ac=t.filter(function(c){return !c.arq&&(c.st===4||c.st===5);}).length;
+  var pr=ch.filter(function(c){return !c.semPrazo;}).sort(function(a,b){return a.prazo-b.prazo;})[0];
+  var hoje=ch.filter(function(c){return !c.semPrazo&&c.prazo<=24;}).length;
+  var bloco=function(n,tit,sub,btn,go,quente){return '<div class="box" style="gap:6px;flex:1 1 260px;'+(quente&&n>0?'border-left:3px solid var(--warn,#E0A100)':'')+'"><span class="sub">'+tit+'</span><b style="font-size:34px;line-height:1.1">'+n+'</b><span class="sub">'+sub+'</span>'+(n>0?'<button type="button" class="btn" style="margin-top:6px;align-self:flex-start" data-a="go" data-v="'+go+'">'+btn+'</button>':'')+'</div>';};
+  return '<section class="card" style="gap:14px" aria-label="O que fazer agora"><h2 class="sech">O que fazer agora</h2><div class="row" style="gap:12px;align-items:stretch">'+
+    bloco(ch.length,'1. Registrar pacotes que chegaram','Chegaram no galpão e ainda não têm fotos.'+(hoje?' <b>'+pl(hoje,'vence','vencem')+' em até 24 h.</b>':(pr?' O primeiro vence em '+(pr.prazo<=0?'poucas horas':Math.ceil(pr.prazo/24)+' dia(s)')+'.':'')),'Receber lote','receber',true)+
+    bloco(ag,'2. Decidir','Casos prontos esperando o seu aceite ou a sua contestação.','Ver aprovações','aprov',true)+
+    bloco(ac,'3. Só acompanhar','Já estão com o marketplace. Não precisa fazer nada.','Ver acompanhamento','acomp',false)+
+  '</div></section>';
+}
 function home(){
   var todos=S.casos,f=S.f.home;
   var base=aplicar(todos,{q:f.q,mk:f.mk,loja:f.loja,grupo:''});
   var lista=aplicar(todos,f).sort(function(a,b){return (a.st>=4?1:0)-(b.st>=4?1:0)||a.prazo-b.prazo;});
   var gAtual=f.grupo||'todos';
-  var gt=GRUPOS.map(function(g){var n=base.filter(function(c){return noGrupo(c,g[0]);}).length;return '<button type="button" class="gt'+(g[0]==='voce'?' hot':'')+'" data-a="grupo" data-v="'+g[0]+'" aria-pressed="'+(gAtual===g[0])+'"><span>'+g[1]+'</span><b>'+n+'</b></button>';}).join('');
+  var gt=GRUPOS.filter(function(g){return ['chegou','transito','despachar'].indexOf(g[0])>-1;}).sort(function(a,b){return ['chegou','transito','despachar'].indexOf(a[0])-['chegou','transito','despachar'].indexOf(b[0]);}).map(function(g){var n=base.filter(function(c){return noGrupo(c,g[0]);}).length;return '<button type="button" class="gt'+(g[0]==='voce'?' hot':'')+'" data-a="grupo" data-v="'+g[0]+'" aria-pressed="'+(gAtual===g[0])+'"><span>'+g[1]+'</span><b>'+n+'</b></button>';}).join('');
   var gSel=GRUPOS.filter(function(g){return g[0]===gAtual;})[0];
   var rows=lista.map(function(c){var p=prazoInfo(c);
     return '<button type="button" class="caso" data-a="caso" data-v="'+c.id+'"><span class="cs-main">'+mk(c.mk)+'<span class="c1"><b>'+esc(c.produto)+'</b><span class="sub">'+esc(c.pedido+' · '+c.loja)+'</span></span></span><span class="c2">'+esc(c.problema)+(c.mkt?'<span class="sub" style="display:block;margin-top:2px">No marketplace: '+esc(c.mkt)+'</span>':'')+'</span>'+'<span class="cs-tags">'+etapaTag(c)+'<span class="tag '+stCls(c.st)+'">'+tico(ST_ICO[c.st]||'file')+c.rot+'</span>'+(c.st<6?'<span class="tag '+p.cls+'">'+tico(p.cls==='bad'?'alert':'clock')+p.t+'</span>':'')+'</span><svg class="go" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>';}).join('')||'<div class="empty">Nenhum caso com esses filtros.</div>';
@@ -1068,8 +1079,8 @@ function home(){
   var m=metricas(),com=todos.filter(function(c){return !c.arq&&(c.st===4||c.st===5);}).length;
   var palco='<section class="palco" aria-label="Esperando a sua decisão"><div class="pl"><span class="k">Esperando a sua decisão</span><span class="pn" data-n="'+m.aguard+'">'+m.aguard+'</span><span class="pt">'+(m.aguard?pl(m.aguard,'caso preparado pela Sandy espera','casos preparados pela Sandy esperam')+' o seu toque.':'Nenhum caso espera a sua decisão agora.')+'</span></div><div class="pr">'+(m.urg?'<span class="tag bad">'+tico('alert')+m.urg+(m.urg===1?' vence':' vencem')+' em até 24 h</span>':'')+(m.cred>0?'<span class="tag info">'+tico('clock')+brl(m.cred)+' a conciliar</span>':'')+'</div></section>';
   var mets='<section class="mets" aria-label="Resumo">'+met('clock','att','Prazo em até 24 h',m.urg,'casos com prazo curto',m.urg)+met('truck','rec','Com o marketplace',com,'contestações enviadas, sem decisão',com)+met('cash','pos','Créditos a conciliar','<span class="valor">'+brl(m.cred)+'</span>','decididos, ainda sem conferir no extrato')+'</section>';
-  return head()+palco+mets+ritaHtml()+
-  '<section class="card" aria-label="Casos"><div class="chead">'+ci('list')+'<h2 class="sech">Casos</h2><span class="pill">'+lista.length+(lista.length===1?' caso':' casos')+'</span></div>'+
+  return head()+hojeHtml()+
+  '<section class="card" aria-label="Casos"><div class="chead">'+ci('list')+'<h2 class="sech">Pacotes para acompanhar</h2><span class="pill">'+lista.length+(lista.length===1?' caso':' casos')+'</span></div>'+
   '<div class="gtabs" role="group" aria-label="Filtrar casos por situação">'+gt+'</div>'+
   toolbar('home','Buscar por produto ou pedido')+'<div class="lista">'+rows+'</div></section>';
 }
@@ -1096,7 +1107,7 @@ function receber(){
     '<div class="row" style="align-items:flex-start;gap:16px"><label class="field" style="flex:2 1 280px"><span>Descrição (guardada como você escrever)</span><textarea id="f-texto" rows="3" data-in="texto" placeholder="Ex.: Completo">'+esc(L.texto)+'</textarea></label><label class="field" style="flex:1 1 200px"><span>Pedido (se souber)</span><input id="f-pedido" type="text" data-in="pedido" value="'+esc(L.pedido)+'" placeholder="Número do pedido" autocomplete="off"></label><label class="field" style="flex:1 1 200px"><span>Rastreio (opcional)</span><input id="f-rastreio" type="text" data-in="rastreio" value="'+esc(L.rastreio)+'" placeholder="Se estiver legível" autocomplete="off"></label></div>'+
     '<div class="row" style="gap:16px"><button type="button" class="btn lg'+(podeEnv?'':' off')+'" data-a="enviarLote">'+(L.enviando?'Enviando…':'Enviar lote')+'</button><span class="sub">'+dica+'</span></div></section>'+
     '<section class="card" style="flex:1 1 320px" aria-label="O que acontece depois"><h2 class="sech">O que acontece depois</h2>'+passos+'</section></div>'+
-    '<section class="card" style="gap:12px"><h2 class="sech">Lotes recebidos recentemente</h2>'+(rec||'<div class="empty">Nenhum lote enviado ainda.</div>')+'</section>'+orfaosHtml()+devolvidosHtml();
+    orfaosHtml();
 }
 function devolvidosHtml(){
   var l=S.devolvidos||[];if(!l.length)return '';
@@ -1113,7 +1124,7 @@ function orfaosHtml(){
     return '<div class="cardrow" style="gap:12px"><div class="row" style="gap:12px;align-items:flex-start;flex-wrap:nowrap">'+th+'<span style="min-width:0;display:flex;flex-direction:column;gap:4px"><b>'+new Date(x.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</b><span class="sub">'+esc(x.descricao_equipe||'(sem descrição)')+'</span><span class="sub" style="font-size:12px">Lido na etiqueta: '+(et||'nada legível')+'</span></span></div>'+
       '<div class="row" style="gap:8px;flex-wrap:wrap"><input id="lg-'+x.id+'" class="inp" type="text" data-in="lg" data-k="'+x.id+'" value="'+esc(S.ligar[x.id]||'')+'" placeholder="Pedido, rastreio ou nome do cliente" autocomplete="off" aria-label="Número do pedido para ligar a este lote" style="flex:1 1 220px"><button type="button" class="btn" data-a="ligarLote" data-v="'+x.id+'">Ligar a um caso</button></div></div>';
   }).join('');
-  return '<section class="card" style="gap:12px"><h2 class="sech">Lotes sem caso ('+l.length+')</h2><p class="sub">Estas fotos estão guardadas e seguras, mas ainda não existe um caso com esses números. A Sandy tenta ligar sozinha a cada 15 minutos, procurando pelo número do pedido, depois pelo rastreio e depois pelo nome do cliente. Se você achar a devolução, digite aqui o pedido, o rastreio ou o nome do cliente e ela analisa em instantes.</p>'+it+'</section>';
+  return '<section class="card" style="gap:12px"><details><summary class="sech" style="cursor:pointer">Pacotes sem identificação ('+l.length+') <span class="sub" style="font-weight:400">· não precisa mexer, só abra para procurar um pacote específico</span></summary><div style="margin-top:12px;display:flex;flex-direction:column;gap:12px"><p class="sub">Estas fotos estão guardadas e seguras, mas ainda não existe um caso com esses números. A Sandy tenta ligar sozinha a cada 15 minutos, procurando pelo número do pedido, depois pelo rastreio e depois pelo nome do cliente. Se você achar a devolução, digite aqui o pedido, o rastreio ou o nome do cliente e ela analisa em instantes.</p>'+it+'</div></details></section>';
 }
 
 function detalhe(){
