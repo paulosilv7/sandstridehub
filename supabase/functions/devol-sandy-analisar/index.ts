@@ -173,7 +173,13 @@ function textoItens(it: any): string {
 
 const BUCKET_REF = "fotos-estoque";
 function normRef(s: unknown): string { return semAcento(String(s ?? "")).replace(/[^a-z0-9/+|]+/g, " ").trim(); }
-function palavrasCor(s: string): string[] { return normRef(s).replace(/[/+|]/g, " ").split(" ").filter(Boolean); }
+const SINONIMO_COR: Record<string, string> = { pto: "preto", bco: "branco", pret: "preto", bran: "branco" };
+function palavrasCor(s: string): string[] { return normRef(s).replace(/[/+|]/g, " ").split(" ").filter(Boolean).map((p) => SINONIMO_COR[p] ?? p); }
+// nomes antigos de SKU que são o mesmo modelo do catálogo (AIRMAX e MAX = WMAX da W-box; CAMPUS = CAMPIOM)
+const APELIDOS_MODELO: Record<string, RegExp> = {
+  "WMAX": /(^|[^a-z0-9])(air[^a-z0-9]*max|w[^a-z0-9]*max|max)([^a-z0-9]|$)/,
+  "CAMPIOM": /(^|[^a-z0-9])(campus|campiom)([^a-z0-9]|$)/,
+};
 // acha, para cada item do pedido, o modelo e a(s) cor(es) no catálogo de produtos e devolve a foto de referência de cada cor
 async function referenciasDoPedido(it: any): Promise<{ refs: { codigo: string; rotulo: string; url: string }[]; semRef: string[]; comp: string[] }> {
   const vazio = { refs: [] as any[], semRef: [] as string[], comp: [] as string[] };
@@ -181,7 +187,7 @@ async function referenciasDoPedido(it: any): Promise<{ refs: { codigo: string; r
   const { data: prods } = await supabase.from("est_produtos").select("codigo, produto, cor, foto").not("foto", "is", null);
   const lista = (prods ?? []) as any[];
   const modelos = [...new Set(lista.map((p) => String(p.produto)))];
-  const reModelo = (m: string) => new RegExp("(^|[^a-z0-9])" + normRef(m).split(" ").filter(Boolean).join("[^a-z0-9]*") + "([^a-z0-9]|$)");
+  const reModelo = (m: string) => APELIDOS_MODELO[m] ?? new RegExp("(^|[^a-z0-9])" + normRef(m).split(" ").filter(Boolean).join("[^a-z0-9]*") + "([^a-z0-9]|$)");
   const achados = new Map<string, any>();
   const semRef: string[] = [];
   const comp: string[] = [];
@@ -192,13 +198,15 @@ async function referenciasDoPedido(it: any): Promise<{ refs: { codigo: string; r
     if (!mods.length) { semRef.push(nome || sku || "item sem nome"); continue; }
     const segs = [sku.includes("|") ? sku.split("|")[1] : "", vari.replace(/^\s*cor:\s*/i, "").split(",")[0], sku];
     let achouCor = false;
+    const ehKit = /(^|[^a-z0-9])([23] ?pr|kit)/.test(normRef(sku + " " + nome));
     for (const m of mods) {
       const cores = lista.filter((p) => String(p.produto) === m);
       for (const seg of segs) {
         if (!seg.trim()) continue;
-        const marc: any[] = [];
+        const marc: any[] = []; let ambiguo = false;
         for (const parte of normRef(seg).split("+")) {
           let resto = palavrasCor(parte);
+          const semBarra = !parte.includes("/");
           for (let k = 0; k < 4 && resto.length; k++) {
             let melhor: any = null, mw = 0;
             for (const c of cores) {
@@ -206,10 +214,12 @@ async function referenciasDoPedido(it: any): Promise<{ refs: { codigo: string; r
               if (w.length && w.length >= mw && w.every((p) => resto.includes(p)) && (w.length > mw || !melhor)) { melhor = c; mw = w.length; }
             }
             if (!melhor) break;
-            marc.push(melhor); resto = resto.filter((p) => !palavrasCor(melhor.cor).includes(p));
+            marc.push(melhor);
+            if (ehKit && semBarra && mw > 1) for (const w of palavrasCor(melhor.cor)) { const u = cores.find((c: any) => palavrasCor(c.cor).length === 1 && palavrasCor(c.cor)[0] === w); if (u) { marc.push(u); ambiguo = true; } }
+            resto = resto.filter((p) => !palavrasCor(melhor.cor).includes(p));
           }
         }
-        if (marc.length) { for (const c of marc) achados.set(c.codigo, c); comp.push(`${nome || sku}: ${marc.map((c: any) => `${c.produto} ${c.cor}`).join(" + ")}`); achouCor = true; break; }
+        if (marc.length) { for (const c of marc) achados.set(c.codigo, c); comp.push(`${nome || sku}: ${marc.map((c: any) => `${c.produto} ${c.cor}`).join(" + ")}${ambiguo ? " (o nome da cor é ambíguo: aceite como conforme qualquer leitura que as fotos mostrem, por exemplo um par de cada cor simples OU pares da cor combinada)" : ""}`); achouCor = true; break; }
       }
     }
     if (!achouCor) semRef.push(`${nome || sku} (modelo no catálogo, mas a cor não foi encontrada)`);
