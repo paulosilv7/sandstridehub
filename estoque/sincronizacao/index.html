@@ -176,6 +176,7 @@ function desenhar() {
   d.innerHTML = `<div class="qcab"><h3>${esc(M.nome)}: lojas</h3><span class="suave" style="font-size:13px">${ativas} de ${L.length} ligadas</span>
      <button class="ibtn" id="lapis" aria-label="Editar lojas" aria-expanded="${editando}" title="Editar lojas"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm10-13 3 3"/></svg></button></div>
    ${editando ? `<ul class="lista">${lojasHtml}</ul>` : `<div class="lj">${L.map((l) => `<span class="chip ${l.ligado && M.ligado ? 'lig' : ''}">${logo(l.marketplace)}${esc(l.nome)}</span>`).join('')}</div>`}
+   ${M.casados_aplica ? `<div class="qcab" style="margin-top:var(--e2)"><div style="flex:1;min-width:0"><h3>Números casados</h3><span class="suave" style="font-size:13px">Tamanhos vizinhos (38/39, 40/41, 42/43) dividem o mesmo saldo nos anúncios.</span></div><button class="sw peq${M.casados ? ' on' : ''}" data-casados="1" role="switch" aria-checked="${M.casados}" aria-label="Números casados"><i></i></button></div>` : ''}
    <div class="qcab" style="margin-top:var(--e2)"><h3>Variações</h3></div>
    <div class="rolar"><table class="tab"><thead><tr><th>Cor</th>${tams.map((t) => `<th>${esc(t)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${cores.map((c) => {
      const n = M.saldo.find((y) => y.codigo === c).cor; let tot = 0;
@@ -183,7 +184,13 @@ function desenhar() {
      return `<tr><td>${esc(n)}</td>${cel}<td><b>${tot}</b></td></tr>`; }).join('')}</tbody></table></div>
    ${sem ? `<div class="qcab" style="margin-top:var(--e2)"><h3>Alertas</h3></div><ul class="lista">${M.sem_vinculo.map((x) => `<li><div><b>${esc(x.sku)}</b><span>Pedido sem vínculo: ${x.pedidos} pedido(s), último em ${dt(x.ultimo)}</span></div><span class="tag ate">sem vínculo</span></li>`).join('')}</ul>` : ''}`;
   $('#lapis').onclick = () => { editando = !editando; desenhar(); };
-  d.querySelectorAll('.sw').forEach((b) => b.onclick = async () => {
+  const bc = d.querySelector('[data-casados]');
+  if (bc) bc.onclick = async () => {
+    const novo = !M.casados; M.casados = novo; desenhar();
+    const { error } = await sb.rpc('est_sync_casados', { p_modelo: M.modelo, p_ligado: novo });
+    if (error) { M.casados = !novo; desenhar(); alert('Não consegui salvar: ' + error.message); } else carregar();
+  };
+  d.querySelectorAll('.sw[data-id]').forEach((b) => b.onclick = async () => {
     const l = L.find((x) => x.id === b.dataset.id), novo = !l.ligado; l.ligado = novo; desenhar();
     const { error } = await sb.rpc('est_sync_chave', { p_modelo: M.modelo, p_loja: l.id, p_ligado: novo });
     if (error) { l.ligado = !novo; desenhar(); alert('Não consegui salvar: ' + error.message); }
