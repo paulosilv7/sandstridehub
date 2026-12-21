@@ -126,6 +126,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:var(--e4)}
 .modal .fundo{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
 .modal .painel{position:relative;width:min(920px,100%);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 64px rgba(0,0,0,.4)}
+.painel .lj{display:flex;flex-wrap:wrap;gap:var(--e2)}
 .modal.abrindo .fundo{animation:fade var(--t-medio) var(--ease)}
 .modal.abrindo .painel{animation:sobe var(--t-entrada) var(--ease)}
 @keyframes fade{from{opacity:0}}
