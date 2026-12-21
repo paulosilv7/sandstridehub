@@ -1366,7 +1366,7 @@ window.FOTO_PREVIA = null;
 
     // junta tudo por produto: "antes" do primeiro lançamento do dia e "depois" do último
     var porCodigo = {}, ordem = [];
-    dia.lancamentos.slice().sort(function (a, b) { return a.quando - b.quando; }).forEach(function (g) {
+    dia.lancamentos.filter(function (g) { return g.origem !== 'venda_registro'; }).sort(function (a, b) { return a.quando - b.quando; }).forEach(function (g) {
       if (!porCodigo[g.codigo]) { porCodigo[g.codigo] = { produto: g.produto, cor: g.cor, tams: {}, ordemTam: [] }; ordem.push(g.codigo); }
       var c = porCodigo[g.codigo];
       g.itens.forEach(function (it) {
@@ -1428,9 +1428,9 @@ window.FOTO_PREVIA = null;
     });
 
     // vendas e cancelamentos lançados sozinhos pela sincronização, com o pedido
-    var autos = dia.lancamentos.filter(function (g) { return g.origem === 'venda_auto' || g.origem === 'estorno_auto'; }).sort(function (x, y) { return y.quando - x.quando; });
+    var autos = dia.lancamentos.filter(function (g) { return g.origem === 'venda_auto' || g.origem === 'estorno_auto' || g.origem === 'venda_registro'; }).sort(function (x, y) { return y.quando - x.quando; });
     if (autos.length) {
-      var capa = document.createElement('div'); capa.className = 'marca'; capa.textContent = 'Vendas e cancelamentos automáticos';
+      var capa = document.createElement('div'); capa.className = 'marca'; capa.textContent = 'Vendas dos marketplaces';
       caixa.appendChild(capa);
       autos.forEach(function (g) {
         g.itens.forEach(function (it) {
@@ -1439,10 +1439,10 @@ window.FOTO_PREVIA = null;
           var tp = document.createElement('div'); tp.className = 'rel-topo';
           tp.appendChild(bolaCor(g.cor));
           var nm = document.createElement('b'); nm.textContent = g.produto + ' ' + g.cor + ' · ' + it.tamanho; tp.appendChild(nm);
-          tp.appendChild(etiquetaDelta(dif));
+          if (g.origem !== 'venda_registro') tp.appendChild(etiquetaDelta(dif));
           bl.appendChild(tp);
           var info = document.createElement('div'); info.className = 'rel-igual';
-          info.textContent = hora(g.quando) + ' · ' + (g.detalhe || '') + ' · ' + it.antes + ' para ' + it.depois;
+          info.textContent = hora(g.quando) + ' · ' + (g.detalhe || '') + (g.origem === 'venda_registro' ? '' : ' · ' + it.antes + ' para ' + it.depois);
           bl.appendChild(info);
           caixa.appendChild(bl);
         });
