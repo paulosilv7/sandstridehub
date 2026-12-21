@@ -953,8 +953,10 @@ var INTERV_MS=1800000;
 function hm(t){return new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});}
 function atzHtml(){
   var u=S.ultCarga;
-  var txt=u?'Atualizado às '+hm(u)+' · próxima às '+hm(u+INTERV_MS):ESPERA('Carregando…');
-  return '<div class="atz"><span class="atzt" title="A tela se atualiza sozinha a cada 30 minutos enquanto está aberta.">'+txt+'</span><button type="button" class="ib'+(S.atualizando?' gira':'')+'" data-a="atz" aria-label="Atualizar agora" title="Atualizar agora"'+(S.atualizando?' disabled':'')+'><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg></button></div>';
+  var lid=['ml','shopee','tiktok'].map(function(k){var v=S.cfg&&S.cfg['ultima_leitura_'+k];var t=v?new Date(v).getTime():0;return isNaN(t)?0:t;});
+  var lido=lid.every(function(t){return t>0;})?Math.min.apply(null,lid):0;
+  var txt=S.atualizando?(S.atzMsg||'Atualizando…'):(lido?'Marketplaces lidos às '+hm(lido):(u?'Atualizado às '+hm(u):ESPERA('Carregando…')));
+  return '<div class="atz"><span class="atzt" title="Os marketplaces são lidos sozinhos a cada 15 minutos. O botão faz a leitura agora.">'+txt+'</span><button type="button" class="ib'+(S.atualizando?' gira':'')+'" data-a="atz" aria-label="Atualizar agora" title="Atualizar agora"'+(S.atualizando?' disabled':'')+'><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg></button></div>';
 }
 function head(){
   return '<header class="ph"><h1>'+TITULOS[S.tela]+'</h1>'+atzHtml()+'</header>';
@@ -1798,16 +1800,36 @@ function aprovarGrupo(i){
     },{alvo:m,ok:'Registrado',carregando:'Registrando…',erro:'Não consegui registrar. Tente de novo.',aviso:toast,depois:async function(){fim();await carregar();render(true,false);}});
   });
 }
+/* botão "Atualizar agora": pede a leitura dos marketplaces e só então relê o banco (antes só relia o banco e dizia "Atualizado") */
+function atzTexto(){var el=document.querySelector('.atzt');if(el)el.textContent=S.atzMsg||'';}
+async function atualizarAgora(){
+  if(S.atualizando)return;
+  S.atualizando=true;S.atzMsg='Pedindo a leitura aos marketplaces…';render(true,false);
+  var antes={};(S.casos||[]).forEach(function(c){antes[c.id]=c.atualizado||'';});
+  var completo=true;
+  try{
+    var r=await SB.rpc('devol_atualizar_agora');
+    if(r.error)throw new Error(r.error.message);
+    var ini=r.data&&r.data.inicio,t0=Date.now();completo=false;
+    while(Date.now()-t0<150000){
+      await new Promise(function(ok){setTimeout(ok,3000);});
+      var st=await SB.rpc('devol_atualizar_status',{p_inicio:ini});
+      if(st.error)throw new Error(st.error.message);
+      var d=st.data||{},n=['ml','shopee','tiktok'].filter(function(k){return d[k];}).length;
+      S.atzMsg='Lendo os marketplaces… '+n+' de 3';atzTexto();
+      if(n===3){completo=true;break;}
+    }
+    S.atzMsg='Atualizando a tela…';atzTexto();
+    await carregar();
+    var novos=0,mudaram=0;(S.casos||[]).forEach(function(c){if(!(c.id in antes))novos++;else if((c.atualizado||'')!==antes[c.id])mudaram++;});
+    S.atualizando=false;render(true,false);
+    toast((novos||mudaram?'Atualizado: '+(novos?novos+(novos===1?' caso novo':' casos novos'):'')+(novos&&mudaram?' e ':'')+(mudaram?mudaram+(mudaram===1?' caso mudou':' casos mudaram'):'')+'.':'Marketplaces lidos às '+hm(Date.now())+'. Nada novo.')+(completo?'':' Uma leitura ainda está terminando; a tela atualiza sozinha.'));
+  }catch(er){S.atualizando=false;render(true,false);toast('Não consegui atualizar: '+((er&&er.message)||'erro'));}
+}
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-a]');if(!t||t.type==='checkbox')return;
   var a=t.getAttribute('data-a'),v=t.getAttribute('data-v'),k=t.getAttribute('data-k');
-  if(a==='atz'){
-    if(S.atualizando)return;
-    S.atualizando=true;render(true,false);
-    carregar().then(function(){S.atualizando=false;render(true,false);toast('Atualizado às '+hm(S.ultCarga)+'.');})
-      .catch(function(er){S.atualizando=false;render(true,false);toast('Não consegui atualizar: '+((er&&er.message)||'erro'));});
-    return;
-  }
+  if(a==='atz'){atualizarAgora();return;}
   if(a==='go'){ir(v);}
   else if(a==='caso'){if(S.tela==='aprov')guardarVoltaAprov(v);ir('caso',v);}
   else if(a==='voltar'){ir(S.prev&&S.prev!=='caso'?S.prev:'home');}
