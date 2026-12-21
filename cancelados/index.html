@@ -256,6 +256,10 @@ body.tem-barra .toast{bottom:104px}
 @keyframes sobe{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes sai{to{opacity:0;max-height:0;padding-top:0;padding-bottom:0;margin:0}}
 @keyframes pulso{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--destaque) 80%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+@keyframes gira{to{transform:rotate(360deg)}}
+#btnAtu{position:relative;overflow:hidden}
+#btnAtu .gi{display:inline-block;width:13px;height:13px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:gira .8s linear infinite}
+#btnAtu .bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--destaque);transition:width 1s linear}
 @keyframes corre{to{background-position:17px 0}}
 .entra>*{animation:sobe var(--t-entrada) var(--ease) both;animation-delay:calc(var(--o,0)*60ms)}
 .lin{max-height:200px}
@@ -403,22 +407,23 @@ function mlogo(m){
 
 /* ===== dados ===== */
 var ATUALIZANDO=false;
+function btnEstado(b,txt,pct){b.innerHTML=(txt?'<span class="gi" aria-hidden="true"></span>':'')+(txt||'Atualizar agora')+'<span class="bar" style="width:'+(pct||0)+'%"></span>';b.setAttribute('aria-busy',txt?'true':'false')}
 function espera(ms){return new Promise(function(ok){setTimeout(ok,ms)})}
 async function atualizarAgora(b){
   if(ATUALIZANDO)return;ATUALIZANDO=true;b.disabled=true;
   try{
-    b.textContent='Buscando no Mercado Livre…';
+    btnEstado(b,'Buscando no Mercado Livre…',2);
     var r=await SB.rpc('cancelados_atualizar');
     if(r.error)throw r.error;
     if(r.data==='aguarde'){aviso('Acabou de atualizar. Aguarde 1 minuto para pedir de novo.');return}
-    var t=75;while(t>0){b.textContent='Atualizando… '+t+'s';await espera(1000);t--}
-    b.textContent='Conferindo etiquetas…';
+    var t=75;while(t>0){btnEstado(b,'Atualizando… '+t+'s',Math.round((75-t)/90*100));await espera(1000);t--}
+    btnEstado(b,'Conferindo etiquetas…',85);
     await SB.rpc('cancelados_classificar');
-    await espera(15000);
+    await espera(15000);btnEstado(b,'Quase pronto…',97);
     await carregar();
     aviso('Atualizado: cancelamentos do Mercado Livre conferidos agora.');
   }catch(e){aviso('Não consegui atualizar agora. Tente de novo em instantes.')}
-  finally{ATUALIZANDO=false;b.disabled=false;b.textContent='Atualizar agora'}
+  finally{ATUALIZANDO=false;b.disabled=false;btnEstado(b,'',0)}
 }
 async function carregar(){
   try{
