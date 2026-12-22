@@ -141,6 +141,11 @@ async function revisarML(caso: any, tk: string, acao: "fail" | "ok", corpo?: { r
           { reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments },
           { status: "failed", reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments },
           ord(() => ({ reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments })),
+          // variantes: mensagem curta, ids como texto, sem anexos vazios
+          ord(() => ({ status: "failed", reason_id: corpo!.reason, message: corpo!.message.slice(0, 450), attachments: corpo!.attachments })),
+          { orders: orders.map((o) => ({ order_id: String(o), status: "failed", reason_id: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments })) },
+          { reason_id: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments, orders: orders.map((o) => ({ order_id: Number(o) })) },
+          { reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments, order_id: Number(orders[0]) },
     ];
     const erros: string[] = [];
     for (let i = 0; i < formatos.length; i++) {
