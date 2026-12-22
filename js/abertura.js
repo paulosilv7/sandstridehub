@@ -4,12 +4,14 @@
 const CHAVE = 'ss_abertura_dia';
 const SIMBOLO = 'img/sandstride-marca.png';
 const ESCRITA = 'img/sandstride-escrita.png';
+const ATIVA = false;                  // desativada até o Paulo aprovar o rascunho; ?abertura=1 ainda permite testar
 const K = 0.85;                       // escala de tempo (1 = mais calma)
 
 const param = new URLSearchParams(location.search).get('abertura');
 const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const deveTocar = () => {
   if (param === '1' || param === 'lento') return true;
+  if (!ATIVA) return false;
   try { return localStorage.getItem(CHAVE) !== hoje(); } catch { return true; }
 };
 const marcar = () => { try { localStorage.setItem(CHAVE, hoje()); } catch { /* sem armazenamento */ } };
