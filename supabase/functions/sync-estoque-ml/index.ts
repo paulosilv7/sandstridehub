@@ -1,5 +1,6 @@
 // Envia o estoque calculado (est_sombra_alvo) para UM anuncio do Mercado Livre. Nunca envia lista de variacoes: sem variacao usa PUT /items/{id} so com available_quantity; com variacao usa PUT /items/{id}/variations/{vid} uma por vez.
 // Reativa sozinho anuncios pausados pelo proprio ML por falta de estoque (paused/out_of_stock) quando o calculo volta a ter estoque. Nunca mexe em pausa feita pelo vendedor.
+// Irmaos no mesmo user_product: so bloqueia se algum irmao NAO estiver finalizado (closed). Irmao finalizado nao vende nem divide estoque.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -88,7 +89,15 @@ Deno.serve(async (req) => {
     if (p.simular || (!plano.length && !reativar)) return resp({ ok: true, simulado: !!p.simular, status: antes.status, reativar, variacoes: vars.length, a_enviar: plano, link: antes.permalink });
     if (antes.user_product_id) {
       const s = await api("GET", `/users/${antes.seller_id}/items/search?user_product_id=${antes.user_product_id}`);
-      if ((s.results ?? []).length > 1) return await falha(`${item} tem anuncios irmaos no mesmo produto (${(s.results ?? []).length}), nao mexi`);
+      const outros = (s.results ?? []).map(String).filter((x: string) => x !== item);
+      // irmao finalizado (closed) nao vende e nao divide estoque; qualquer outro estado (ou falha ao ler) bloqueia
+      const vivos: string[] = [];
+      for (const o of outros) {
+        let st = "?";
+        try { st = String((await api("GET", `/items/${o}?attributes=id,status`)).status); } catch (_) { st = "?"; }
+        if (st !== "closed") vivos.push(o);
+      }
+      if (vivos.length) return await falha(`${item} tem anuncios irmaos no mesmo produto (${vivos.length + 1}), nao mexi`);
     }
     if (plano.length) {
       const { error } = await db.from("zz_estoque_ml_backup").insert(plano.map((x) => ({ loja_id: p.loja_id, item_id: item, sku: x.sku, estoque_antes: x.de, estoque_depois: x.para, status_antes: antes.status, obs: reativar ? `sync estoque ${modelo} + reativacao` : `sync estoque ${modelo}` })));

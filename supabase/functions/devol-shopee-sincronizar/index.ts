@@ -215,7 +215,7 @@ async function executar(explorar: boolean) {
     for (const g of grupos) resultados.push(g.resumo);
     await supabase.from("devol_config").upsert({ chave: "ultima_leitura_shopee", valor: new Date().toISOString(), descricao: "Última leitura de devoluções da Shopee", atualizado_em: new Date().toISOString() });
   } catch (e) { await diag(`erro: ${e instanceof Error ? e.message : String(e)}`); }
-  if (explorar || resultados.some((r) => r.erro || r.erro_busca)) await diag(`resultado: ${JSON.stringify(resultados)}`);
+  if (explorar || resultados.some((r) => r.erro || r.erro_busca || r.erro_registro)) await diag(`resultado: ${JSON.stringify(resultados)}`);
 }
 
 Deno.serve(async (req) => {

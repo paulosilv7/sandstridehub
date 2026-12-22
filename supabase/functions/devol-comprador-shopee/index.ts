@@ -1,6 +1,6 @@
 // Devoluções (SOMENTE LEITURA): completa nos casos da Shopee o rastreio da devolução e o da ida (e nome/CEP quando a Shopee não os esconde),
-// para a equipe e o sistema acharem o pedido de um pacote só pela etiqueta. A Shopee mascara nome e endereço do comprador ("****") para o vendedor. Não envia nada ao marketplace.
-// Corpo: { limite?: number (padrão 30), teste?: true (só devolve a amostra, sem gravar) }
+// para a equipe e o sistema acharem o pedido de um pacote só pela etiqueta. A Shopee mascara nome e endereço do comprador ("****") para o vendedor.
+// Não envia nada ao marketplace. Corpo: { limite?: number (padrão 30), teste?: true (só devolve a amostra, sem gravar) }
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 async function hmac(chave: string, msg: string) {
@@ -8,9 +8,6 @@ async function hmac(chave: string, msg: string) {
   const s = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg));
   return Array.from(new Uint8Array(s)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-// Cliente único da Shopee: token da loja (renova quando falta pouco) e chamada assinada de leitura.
-// Se a renovação falhar porque outra função renovou na frente, usa o token que ela gravou.
-
 const SP_PARTNER = Deno.env.get("SHOPEE_PARTNER_ID") ?? "2050970";
 const SP_KEY = Deno.env.get("SHOPEE_PARTNER_KEY") ?? "";
 const SP_HOST = Deno.env.get("SHOPEE_HOST") ?? "https://partner.shopeemobile.com";
