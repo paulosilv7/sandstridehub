@@ -106,7 +106,7 @@ body{overflow-x:clip}
 .duo>.card{min-width:0}
 /* ranking de produtos (briefing: 1o lugar em linha de destaque, demais normais) */
 .rkl{display:flex;flex-direction:column;gap:4px}
-.rr2{display:grid;grid-template-columns:40px 40px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 16px;margin:0 -16px;border-radius:16px;font-variant-numeric:tabular-nums;cursor:pointer;border:0;background:none;color:inherit;font:inherit;text-align:left;width:calc(100% + 32px);transition:background .12s cubic-bezier(.2,.7,.2,1)}
+.rr2{display:grid;grid-template-columns:40px 40px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 16px;margin:0 -16px;border-radius:16px;font-variant-numeric:tabular-nums;transition:background .12s cubic-bezier(.2,.7,.2,1)}
 .rr2:hover{background:#ECECEA}
 :root[data-theme="dark"] .rr2:hover{background:#242424}
 .rr2 .rn{font-size:16px;font-weight:600;color:var(--muted);text-align:center}
@@ -116,7 +116,6 @@ body{overflow-x:clip}
 .rr2 .pv{font-size:16px;font-weight:600;letter-spacing:-.02em;text-align:right}
 .rr2 .bar{grid-column:3 / 5;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:-4px}
 .rr2 .bar span{display:block;height:100%;background:var(--muted);border-radius:2px;opacity:.55}
-.rr2.on{box-shadow:inset 0 0 0 2px var(--accent)}
 .rr2.r1{background:var(--accent);color:var(--on-accent);padding:20px 16px;margin-bottom:8px;border-radius:24px}
 .rr2.r1:hover{background:var(--accent)}
 .rr2.r1 .rn{color:var(--on-accent);display:flex;justify-content:center}
@@ -125,12 +124,12 @@ body{overflow-x:clip}
 .rr2.r1 .pv{font-size:24px}
 .rr2.r1 .bar{background:rgba(255,255,255,.22)}.rr2.r1 .bar span{background:#fff;opacity:1}
 .rr2.r1 .th{width:48px;height:48px;border-radius:16px}
-.rr2.r1.on{box-shadow:inset 0 0 0 2px #fff}
 .crown{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.rkf{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
-.rkf button{font:inherit;color:var(--ink);background:var(--line);border:0;border-radius:999px;height:24px;padding:0 12px;cursor:pointer}
 @media (prefers-reduced-motion:no-preference){.rr2.r1 .crown{animation:coroa .6s .5s cubic-bezier(.2,.7,.2,1) both}@keyframes coroa{0%{opacity:0;translate:0 -12px;rotate:-14deg}60%{opacity:1;rotate:6deg}100%{opacity:1;translate:0 0;rotate:0deg}}}
-@media (max-width:1000px){.duo{grid-template-columns:minmax(0,1fr)}}
+.ult{display:flex;flex-direction:column}
+.ultbox{position:relative;flex:1;min-height:0}
+#ultList{position:absolute;inset:0;overflow:hidden}
+@media (max-width:1000px){.duo{grid-template-columns:minmax(0,1fr)}.ultbox{flex:none}#ultList{position:static}}
 .sechead{display:flex;align-items:baseline;gap:12px;margin:10px 6px 2px}
 .sech{margin:0;font-size:12px;font-weight:500;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
 .th{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:13px;flex:none}
@@ -573,8 +572,8 @@ html.tv-on,html.tv-on body{overflow:hidden!important;scrollbar-width:none}html.t
       <div class="rkl" id="top"></div>
     </div>
     <div class="card ult">
-      <div class="chead"><h2 class="sech">Últimas vendas</h2><span class="rkf" id="ultFiltro" hidden></span></div>
-      <div id="ultList"></div>
+      <div class="chead"><h2 class="sech">Últimas vendas</h2></div>
+      <div class="ultbox"><div id="ultList"></div></div>
     </div>
   </section>
 
@@ -1103,14 +1102,13 @@ function render(){
   act.forEach(function(L){(DADOS.prods||[]).forEach(function(p){if(p.loja_id!==L.id)return;var a=agg[p.produto_id]||(agg[p.produto_id]={id:p.produto_id,n:p.nome,pares:0,fat:0,luc:0});a.pares+=+p.pares;a.fat+=+p.fat;a.luc+=+p.luc})});
   PROD=Object.keys(agg).map(function(k){return agg[k]}).sort(function(a,b){return b.luc-a.luc}).slice(0,5);
   var maxS=PROD.length?Math.max(PROD[0].luc,1):1;
-  if(ULT_PROD&&!PROD.some(function(p){return p.id===ULT_PROD}))ULT_PROD=null;
   var CROWN='<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5L3 8z"/><path d="M5 21h14"/></svg>';
   function card(p,i){
     var pm=p.fat>0?p.luc/p.fat:0,c=corDe(p.n),ini=iniciais(p.n),th=thumbProd(p,c,ini);
     var low=(pm<mar*.6&&p.fat>0)?' <span class="pill warn">Margem baixa</span>':'';
     var bw=Math.max(2,Math.min(100,p.luc/maxS*100)),sh=T.luc>0?p.luc/T.luc:0;
     var ds=p.pares+' pares · margem '+pct(pm)+(i===0&&T.luc>0?' · '+pct(sh)+' do lucro':'');
-    return '<button type="button" class="rr2'+(i===0?' r1':'')+(ULT_PROD===p.id?' on':'')+'" data-p="'+esc(p.id)+'" aria-pressed="'+(ULT_PROD===p.id)+'" title="Ver as últimas vendas deste produto"><span class="rn">'+(i===0?CROWN:(i+1))+'</span>'+th+'<span style="min-width:0"><span class="nm">'+esc(p.n)+low+'</span><span class="ds">'+ds+'</span></span><span class="pv">'+brl0(p.luc)+'</span><span class="bar"><span style="width:'+bw+'%"></span></span></button>';
+    return '<div class="rr2'+(i===0?' r1':'')+'"><span class="rn">'+(i===0?CROWN:(i+1))+'</span>'+th+'<span style="min-width:0"><span class="nm">'+esc(p.n)+low+'</span><span class="ds">'+ds+'</span></span><span class="pv">'+brl0(p.luc)+'</span><span class="bar"><span style="width:'+bw+'%"></span></span></div>';
   }
   $('#top').innerHTML=PROD.length?PROD.map(card).join(''):'<p class="sub" style="margin:0">Ainda sem vendas com produto vinculado hoje.</p>';
 
@@ -1447,7 +1445,7 @@ function aplicarDados(D){
   DADOS=D;
   var p=D.hoje.split('-');HOJE.y=+p[0];HOJE.m=+p[1]-1;HOJE.d=+p[2];
   NOW=+D.agora;HN=Math.min(23,Math.floor(NOW));FR=NOW-HN;
-  LOJAS=D.lojas.map(function(l){
+  LOJAS=D.lojas.filter(function(l){return MKTC[l.mkt]}).map(function(l){
     var L={id:l.id,nome:l.nome,mkt:MKTC[l.mkt]||'ml',sync:l.sync,hoje:[],ontem:[]};
     for(var h=0;h<24;h++){if(h<=HN)L.hoje.push(zero());L.ontem.push(zero())}
     return L;
@@ -1511,20 +1509,22 @@ function agendar(){
   MARCA_TIMER=setTimeout(function(){if(!document.hidden)carregar();agendar()},Math.max(1000,proximaMarca()-Date.now()+500));
 }
 
-var ULT=[],ULT_IDS=null,ULT_PROD=null;
-document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('.rr2');
-  if(b){ULT_PROD=(ULT_PROD===b.dataset.p)?null:b.dataset.p;render();return}
-  if(e.target.id==='ultLimpa'){ULT_PROD=null;render()}
-});
+var ULT=[],ULT_IDS=null;
+function ajustarUlt(){
+  var el=$('#ultList');if(!el)return;
+  var rows=[].slice.call(el.querySelectorAll('.ur'));
+  rows.forEach(function(r){r.style.display=''});
+  if(window.innerWidth<=1000){rows.forEach(function(r,i){if(i>=6)r.style.display='none'});return}
+  var H=el.clientHeight;
+  rows.forEach(function(r){if(r.offsetTop+r.offsetHeight>H+1)r.style.display='none'});
+}
+window.addEventListener('resize',function(){ajustarUlt()});
+
 var MKT_ROT={mercado_livre:'Mercado Livre',shopee:'Shopee',tiktok_shop:'TikTok Shop'};
 function renderUlt(){
   var el=$('#ultList');if(!el)return;
-  var pf=ULT_PROD&&PROD.filter(function(p){return p.id===ULT_PROD})[0];
-  var lista=ULT.filter(function(o){return (filtro==='all'||(MKTC[o.mkt]||'ml')===filtro)&&(!pf||String(o.produto||'').indexOf(pf.n)>=0)}).slice(0,5);
-  var ff=$('#ultFiltro');
-  if(pf){ff.hidden=false;ff.innerHTML='<span>'+esc(pf.n)+'</span><button type="button" id="ultLimpa">Limpar</button>'}else{ff.hidden=true;ff.innerHTML=''}
-  if(!lista.length){el.innerHTML='<p class="sub" style="margin:0">'+(pf?'Nenhuma venda recente deste produto.':'Ainda sem vendas confirmadas hoje.')+'</p>';return}
+  var lista=ULT.filter(function(o){return filtro==='all'||(MKTC[o.mkt]||'ml')===filtro});
+  if(!lista.length){el.innerHTML='<p class="sub" style="margin:0">Ainda sem vendas confirmadas hoje.</p>';return}
   el.innerHTML=lista.map(function(o){
     var h=new Date(o.pago_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
     var nm=o.produto||'Produto',c=corDe(nm),ini=iniciais(nm);
@@ -1534,6 +1534,7 @@ function renderUlt(){
     var th=thumbProd({id:o.produto_id},c,ini),mk=MKTC[o.mkt]||'ml';
     return '<div class="ur'+novo+'"><div class="uh">'+h+'</div>'+th+'<div style="min-width:0"><div class="un">'+esc(nm)+'</div><div class="ul">'+mkLogo(mk)+'<span>'+esc(o.loja)+q+'</span></div></div><div class="uf">'+brl(+o.fat)+'</div>'+lv+'</div>';
   }).join('');
+  ajustarUlt();
   ULT_IDS={};ULT.forEach(function(o){ULT_IDS[o.id]=1});
 }
 async function carregarUltimos(){
