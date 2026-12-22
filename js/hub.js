@@ -5,9 +5,7 @@ import { montarShell } from './shell.js';
 import { montarMeuDia } from './meudia.js';
 import { montarPlacar, montarPrioridades, montarRevisao, ICONES_CENTRAL } from './gestao.js';
 import { montarCaixaIdeias } from './ideias.js';
-import { abertura } from './abertura.js';
 
-abertura();
 const sb = window.SB = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
