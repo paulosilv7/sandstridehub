@@ -1778,9 +1778,8 @@ async function aposEnvio(){
 var PEND={};
 function pedirContestacao(id){
   if(PEND[id])return;
-  modalMk('<h3>Pedir contestação à Sandy</h3><p>Escreva o que aconteceu e o que a Sandy deve defender. Ela monta o texto com base nisso e nas fotos. Nada é enviado agora: você revisa o texto antes.</p><textarea class="ct-i" rows="5" maxlength="800" placeholder="Ex.: Enviamos o produto certo. O cliente quer a troca e disse que veio errado, mas o pedido foi enviado corretamente." style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink)"></textarea><div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn lg" data-r="1">Pedir o texto à Sandy</button><button type="button" class="btn ghost" data-r="0">Voltar</button></div>',function(b,m,fim){
+  modalMk('<h3>Pedir contestação à Sandy</h3><p>A Sandy monta o texto da contestação com base na análise e nas fotos. Se quiser orientar algum ponto, escreva abaixo, mas é opcional. Nada é enviado agora: você revisa e edita o texto antes.</p><textarea class="ct-i" rows="5" maxlength="800" placeholder="Opcional. Ex.: o cliente devolveu outro modelo." style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink)"></textarea><div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn lg" data-r="1">Montar contestação</button><button type="button" class="btn ghost" data-r="0">Voltar</button></div>',function(b,m,fim){
     var t=(m.querySelector('.ct-i').value||'').trim();
-    if(t.length<15){toast('Conte em uma ou duas frases o que a Sandy deve defender.');return;}
     fim();decidirCaso(id,'contestar_mesmo_assim',t);
   });
 }
