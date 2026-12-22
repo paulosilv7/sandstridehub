@@ -874,6 +874,7 @@ function noGrupo(c,g){
   return grupoDe(c)===g;
 }
 function etapaTag(c){if(!c.etapa)return '';var n=Math.max(0,Math.floor((Date.now()-new Date(c.etapaEm).getTime())/86400000));var rot={despachar:'Não despachou',transito:'A caminho',chegou:'Chegou',conferido:'Conferido'}[c.etapa];return '<span class="tag mute">'+tico({despachar:'send',transito:'truck',chegou:'box',conferido:'check'}[c.etapa])+rot+' · '+(n===0?'hoje':'há '+n+(n===1?' dia':' dias'))+'</span>';}
+function subCaso(c){var pn=String(c.pedido||'').replace(/^#/,'');return String(c.produto||'').indexOf(pn)>-1?c.loja:(c.loja+' · #'+pn);}
 function aplicar(lista,f){
   var q=f.q.trim().toLowerCase();
   return lista.filter(function(c){
@@ -1270,7 +1271,7 @@ function home(){
   var gt=GRUPOS.filter(function(g){return ['chegou','transito','despachar'].indexOf(g[0])>-1;}).sort(function(a,b){return ['chegou','transito','despachar'].indexOf(a[0])-['chegou','transito','despachar'].indexOf(b[0]);}).map(function(g){var n=base.filter(function(c){return noGrupo(c,g[0]);}).length;return '<button type="button" class="gt'+(g[0]==='voce'?' hot':'')+'" data-a="grupo" data-v="'+g[0]+'" aria-pressed="'+(gAtual===g[0])+'"><span>'+g[1]+'</span><b>'+n+'</b></button>';}).join('');
   var gSel=GRUPOS.filter(function(g){return g[0]===gAtual;})[0];
   var rows=lista.map(function(c){var p=prazoInfo(c);
-    return '<button type="button" class="caso" data-a="caso" data-v="'+c.id+'"><span class="cs-main">'+mk(c.mk)+'<span class="c1"><b>'+esc(c.produto)+'</b><span class="sub">'+esc(c.pedido+' · '+c.loja)+'</span></span></span><span class="c2">'+esc(c.problema)+(c.mkt?'<span class="sub" style="display:block;margin-top:2px">No marketplace: '+esc(c.mkt)+'</span>':'')+'</span>'+'<span class="cs-tags">'+etapaTag(c)+'<span class="tag '+stCls(c.st)+'">'+tico(ST_ICO[c.st]||'file')+c.rot+'</span>'+(c.st<6?'<span class="tag '+p.cls+'">'+tico(p.cls==='bad'?'alert':'clock')+p.t+'</span>':'')+'</span><svg class="go" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>';}).join('')||'<div class="empty">Nenhum caso com esses filtros.</div>';
+    return '<button type="button" class="caso" data-a="caso" data-v="'+c.id+'"><span class="cs-main">'+mk(c.mk)+'<span class="c1"><b>'+esc(c.produto)+'</b><span class="sub">'+esc(subCaso(c))+'</span></span></span><span class="c2">'+esc(c.problema)+(c.mkt?'<span class="sub" style="display:block;margin-top:2px">No marketplace: '+esc(c.mkt)+'</span>':'')+'</span>'+'<span class="cs-tags">'+etapaTag(c)+'<span class="tag '+stCls(c.st)+'">'+tico(ST_ICO[c.st]||'file')+c.rot+'</span>'+(c.st<6?'<span class="tag '+p.cls+'">'+tico(p.cls==='bad'?'alert':'clock')+p.t+'</span>':'')+'</span><svg class="go" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>';}).join('')||'<div class="empty">Nenhum caso com esses filtros.</div>';
   var lojasDef=[['ml','Mercado Livre'],['sp','Shopee'],['tt','TikTok Shop']];
   var lojas=lojasDef.map(function(l){var cs=todos.filter(function(c){return c.mk===l[0];});var a=cs.filter(function(c){return c.st<=3;}).sort(function(x,y){return x.prazo-y.prazo;});var cr=cs.filter(function(c){return c.st===6;}).reduce(function(t,c){return t+(c.credito||0);},0);
     return '<div class="lrow"><span class="nm">'+mk(l[0])+l[1]+'</span><span class="r" data-l="Abertos">'+a.length+'</span><span class="r" data-l="Prazo">'+(a[0]?a[0].prazo+' h':'—')+'</span><span class="r" data-l="Enviados">'+cs.filter(function(c){return c.st>=4;}).length+'</span><span class="r good" data-l="Créditos">'+(cr?brl(cr):'—')+'</span></div>';}).join('');
@@ -1485,8 +1486,7 @@ function regras(){
 function aprov(){
   var l=listaAprov();
   var linhas=l.map(function(c){var p=prazoInfo(c);
-    var rep_=String(c.produto||'').indexOf(c.pedido)>-1;
-    var sub=rep_?c.loja:(c.loja+' · #'+c.pedido);
+    var sub=subCaso(c);
     var B=function(cls,a,txt,tip){return '<button type="button" class="btn'+(cls?' '+cls:'')+'" data-a="'+a+'" data-v="'+c.id+'"'+(tip?' title="'+tip+'"':'')+'>'+txt+'</button>';};
     var sec=[B('ghost','caso','Ver caso')],pri='';
     if(c.pedirInfo){sec.push(B('ghost','aceitarDev',ICO.enviar+'Aceitar a devolução'),B('ghost','forcar','Pedir contestação à Sandy','Não envia nada'));pri=B('','fotosCaso','Enviar mais fotos');}
@@ -1502,7 +1502,7 @@ function aprov(){
 function acomp(){
   var l=aplicar(S.casos.filter(function(c){return (c.st===4||c.st===5||(c.st===6&&c.credito>0))&&!c.arq;}),S.f.acomp);
   var linhas=l.map(function(c){var d=c.rot;var cls=stCls(c.st);
-    return '<button type="button" class="cardrow" style="width:100%" data-a="caso" data-v="'+c.id+'"><span class="cr-top">'+mk(c.mk,true)+'<span class="m"><b>'+esc(c.produto)+'</b><span class="sub">'+esc(c.pedido+' · '+c.loja)+'</span></span></span><span class="cr-mid" style="justify-content:flex-end"><span class="tag '+cls+'">'+d+'</span>'+(c.credito>0?'<span class="tag good">'+tico('check')+brl(c.credito)+'</span>':'')+'</span></button>';}).join('');
+    return '<button type="button" class="cardrow" style="width:100%" data-a="caso" data-v="'+c.id+'"><span class="cr-top">'+mk(c.mk,true)+'<span class="m"><b>'+esc(c.produto)+'</b><span class="sub">'+esc(subCaso(c))+'</span></span></span><span class="cr-mid" style="justify-content:flex-end"><span class="tag '+cls+'">'+d+'</span>'+(c.credito>0?'<span class="tag good">'+tico('check')+brl(c.credito)+'</span>':'')+'</span></button>';}).join('');
   var vazio=S.casos.filter(function(c){return (c.st===4||c.st===5||(c.st===6&&c.credito>0))&&!c.arq;}).length===0?'Nenhuma contestação enviada ainda.':'Nenhuma contestação com esses filtros.';
   return head()+acompStrip()+'<section class="card tight">'+toolbar('acomp','Buscar por produto, pedido ou protocolo')+'</section>'+(linhas||'<div class="empty">'+vazio+'</div>');
 }
