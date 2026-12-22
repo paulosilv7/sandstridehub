@@ -645,7 +645,14 @@ body.kb-arrastando,body.kb-arrastando *{cursor:grabbing!important;-webkit-user-s
 
 
 /* Abertura animada da logo (uma vez por dia) */
-.abertura{position:fixed;inset:0;z-index:9999;background:#000;display:grid;place-items:center;cursor:pointer;transition:opacity .35s ease-out}
-.abertura .ab-logo{width:min(72vw,380px);height:auto;display:block;opacity:0;transition:opacity .2s ease-out}
-.abertura.entra .ab-logo{opacity:1}
-.abertura.sai{opacity:0;pointer-events:none}
+.abertura{position:fixed;inset:0;z-index:9999;background:#000;display:grid;place-items:center;cursor:pointer;overflow:hidden;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent var(--ab-r),#000 calc(var(--ab-r) + 70px));
+  mask-image:radial-gradient(circle at 50% 50%,transparent var(--ab-r),#000 calc(var(--ab-r) + 70px))}
+.abertura>*{grid-area:1/1}
+.ab-grupo{--w:min(66vw,340px);width:var(--w);display:flex;flex-direction:column;align-items:center;gap:calc(var(--w)*.094);opacity:0;filter:drop-shadow(0 0 18px rgba(255,255,255,.28))}
+.ab-simbolo{width:calc(var(--w)*.42);height:auto;display:block}
+.ab-escrita{width:var(--w);height:auto;display:block}
+.ab-chip{width:calc(min(66vw,340px)*1.22);height:calc(min(66vw,340px)*.78);border-radius:34px;opacity:0;
+  border:1px solid rgba(255,255,255,.5);background:radial-gradient(120% 120% at 50% 0%,rgba(255,255,255,.14),rgba(255,255,255,.02) 60%);
+  box-shadow:0 0 40px rgba(255,255,255,.12),inset 0 0 22px rgba(255,255,255,.1)}
+.ab-disco{width:72px;height:72px;border-radius:50%;opacity:0;background:radial-gradient(circle,#000 0 22%,#fff 24%);box-shadow:0 0 36px rgba(255,255,255,.55)}

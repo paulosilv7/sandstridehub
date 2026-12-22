@@ -1,26 +1,27 @@
-// Abertura animada da logo: toca uma vez por dia (primeira abertura). ?abertura=1 força para testar.
+// Abertura animada da logo, uma vez por dia (primeira abertura).
+// Logo aparece com brilho num "chip" de vidro, a escrita se recolhe, o símbolo vira disco e abre como íris.
+// ?abertura=1 força a abertura; ?abertura=lento toca em câmera lenta (para conferir).
 const CHAVE = 'ss_abertura_dia';
-const URL_LOGO = 'img/sandstride-vertical.png';
+const SIMBOLO = 'img/sandstride-marca.png';
+const ESCRITA = 'img/sandstride-escrita.png';
+const K = 0.85;                       // escala de tempo (1 = mais calma)
 
+const param = new URLSearchParams(location.search).get('abertura');
 const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const deveTocar = () => {
-  if (new URLSearchParams(location.search).get('abertura') === '1') return true;
+  if (param === '1' || param === 'lento') return true;
   try { return localStorage.getItem(CHAVE) !== hoje(); } catch { return true; }
 };
 const marcar = () => { try { localStorage.setItem(CHAVE, hoje()); } catch { /* sem armazenamento */ } };
 
-function onda() {
-  let d = 'M-200 0 q50 -16 100 0';
-  for (let i = 0; i < 12; i++) d += ' t100 0';
-  return d + ' L1000 700 L-200 700 Z';
-}
+const carregar = (srcs) => Promise.race([
+  Promise.all(srcs.map((src) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = src; }))),
+  new Promise((ok) => setTimeout(ok, 1500)),
+]);
 
-const carregar = (src) => new Promise((ok) => {
-  const img = new Image();
-  const fim = () => ok();
-  img.onload = fim; img.onerror = fim; img.src = src;
-  setTimeout(fim, 1500);
-});
+let irisOk = true;
+try { CSS.registerProperty({ name: '--ab-r', syntax: '<length>', inherits: false, initialValue: '-80px' }); }
+catch (e) { irisOk = /already/i.test(String(e)); }
 
 export async function abertura() {
   if (!deveTocar()) return;
@@ -29,44 +30,64 @@ export async function abertura() {
   const el = document.createElement('div');
   el.className = 'abertura';
   el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = reduz
-    ? `<img class="ab-logo" src="${URL_LOGO}" alt="">`
-    : `<svg class="ab-logo" viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
-        <defs><clipPath id="ab-onda"><g id="ab-y"><path id="ab-x" d="${onda()}"/></g></clipPath></defs>
-        <image href="${URL_LOGO}" width="800" height="400" opacity=".16"/>
-        <g clip-path="url(#ab-onda)"><image href="${URL_LOGO}" width="800" height="400"/></g>
-      </svg>`;
+  el.innerHTML = `<div class="ab-chip"></div><div class="ab-grupo"><img class="ab-simbolo" src="${SIMBOLO}" alt=""><img class="ab-escrita" src="${ESCRITA}" alt=""></div><div class="ab-disco"></div>`;
   document.body.appendChild(el);
 
   let fechado = false;
   const fechar = () => {
     if (fechado) return;
     fechado = true;
-    el.classList.add('sai');
-    setTimeout(() => el.remove(), 400);
+    el.getAnimations({ subtree: true }).forEach((a) => a.pause());
+    el.animate({ opacity: [getComputedStyle(el).opacity, 0] }, { duration: 300, fill: 'forwards' }).onfinish = () => el.remove();
   };
   el.addEventListener('click', fechar);
 
-  await carregar(URL_LOGO);
+  await carregar([SIMBOLO, ESCRITA]);
   if (fechado) return;
+
   if (reduz) {
-    el.classList.add('entra');
+    el.querySelector('.ab-escrita').style.display = 'none';
+    el.querySelector('.ab-grupo').animate({ opacity: [0, 1] }, { duration: 300, fill: 'forwards' });
     setTimeout(fechar, 900);
     return;
   }
-  const NS = 'http://www.w3.org/2000/svg';
-  const anima = (alvo, de, para, dur, extra = {}) => {
-    const a = document.createElementNS(NS, 'animateTransform');
-    a.setAttribute('attributeName', 'transform'); a.setAttribute('type', 'translate');
-    a.setAttribute('from', de); a.setAttribute('to', para); a.setAttribute('dur', dur);
-    a.setAttribute('begin', 'indefinite');
-    Object.entries(extra).forEach(([k, v]) => a.setAttribute(k, v));
-    alvo.appendChild(a); return a;
-  };
-  const sobe = anima(el.querySelector('#ab-y'), '0 440', '0 -40', '1.05s',
-    { fill: 'freeze', calcMode: 'spline', keyTimes: '0;1', keySplines: '0.22 1 0.36 1' });
-  const lado = anima(el.querySelector('#ab-x'), '0 0', '-200 0', '0.7s', { repeatCount: 'indefinite' });
-  el.classList.add('entra');
-  sobe.beginElement(); lado.beginElement();
-  setTimeout(fechar, 1400);
+
+  const grupo = el.querySelector('.ab-grupo');
+  const W = grupo.offsetWidth;
+  const alvo = W * 0.1326;                       // desce o símbolo ao centro quando a escrita some
+  const diag = Math.hypot(innerWidth, innerHeight);
+  const S = (diag * 1.15) / 72;                  // disco de 72px cobre a tela
+  const t = (ms) => ms * K;
+  const ease = 'cubic-bezier(.22,1,.36,1)';
+  const anima = (alvoEl, frames, delay, dur, easing = ease) =>
+    alvoEl.animate(frames, { delay: t(delay), duration: t(dur), easing, fill: 'forwards' });
+  const q = (s) => el.querySelector(s);
+
+  anima(grupo, [
+    { opacity: 0, filter: 'blur(10px)', transform: 'scale(.95)' },
+    { opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }], 80, 650);
+  anima(q('.ab-chip'), [
+    { opacity: 0, offset: 0 }, { opacity: 1, offset: .35 }, { opacity: .45, offset: .6 }, { opacity: 0, offset: 1 }], 450, 1300, 'linear');
+  anima(q('.ab-escrita'), [
+    { opacity: 1, filter: 'blur(0)', transform: 'scale(1)' },
+    { opacity: 0, filter: 'blur(8px)', transform: 'scale(.8)' }], 1250, 420, 'ease-in-out');
+  anima(q('.ab-simbolo'), [
+    { transform: 'translateY(0) scale(1)', opacity: 1 },
+    { transform: `translateY(${alvo}px) scale(1)`, opacity: 1 }], 1250, 520);
+  anima(q('.ab-simbolo'), [
+    { transform: `translateY(${alvo}px) scale(1)`, opacity: 1 },
+    { transform: `translateY(${alvo}px) scale(.25)`, opacity: 0 }], 1770, 300, 'ease-in');
+  anima(q('.ab-disco'), [
+    { opacity: 0, transform: 'scale(.2)', offset: 0 },
+    { opacity: 1, transform: 'scale(1)', offset: .42, easing: 'ease-in' },
+    { opacity: 1, transform: `scale(${S})`, offset: 1 }], 1800, 770, ease);
+
+  if (irisOk) {
+    const max = diag / 2 + 120;
+    el.animate({ '--ab-r': ['-80px', `${max}px`] }, { delay: t(2400), duration: t(620), easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+  } else {
+    el.animate({ opacity: [1, 0] }, { delay: t(2400), duration: t(450), fill: 'forwards' });
+  }
+  if (param === 'lento') el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = 0.12; });
+  else setTimeout(() => { if (!fechado) { fechado = true; el.remove(); } }, t(3100));
 }
