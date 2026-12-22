@@ -451,7 +451,7 @@ export async function montarMeuDia({ sb, user, eu, el, caixa }) {
     });
   }
 
-  el.innerHTML = '<div id="md-a"></div><div class="md-cols"><div class="md-esq" id="md-e"></div><div id="md-ideias"></div></div><div id="md-b"></div>';
+  el.innerHTML = `<div id="md-a"></div><div class="md-cols${caixa ? '' : ' md-sem-caixa'}"><div class="md-esq" id="md-e"></div>${caixa ? '<div id="md-ideias"></div>' : ''}</div><div id="md-b"></div>`;
   await carregar();
   desenhar();
   if (caixa) caixa({ sb, user, eu, el: el.querySelector('#md-ideias'), aoCriarTarefa: async () => { await carregar(); desenhar(); } });

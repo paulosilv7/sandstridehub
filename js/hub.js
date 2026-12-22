@@ -59,6 +59,8 @@ function telaNovaSenha(msg = '') {
 // A Central tem quatro telas, trocadas pelo endereço (#placar, #prioridades, #revisao).
 // Hoje só o "Meu dia" está em uso: as outras ficam guardadas e voltam ao ar trocando esta chave para false.
 const SO_MEU_DIA = true;
+// Caixa de ideias desativada por enquanto (quase sem uso). Nada foi apagado: mude para true para voltar.
+const CAIXA_IDEIAS = false;
 const TELAS_EXTRAS = { '#placar': montarPlacar, '#prioridades': montarPrioridades, '#revisao': montarRevisao };
 const TELAS = SO_MEU_DIA ? { '': montarMeuDia } : { '': montarMeuDia, ...TELAS_EXTRAS };
 let shellPronto = false;
@@ -66,7 +68,7 @@ async function tela() {
   const monta = TELAS[location.hash] || montarMeuDia;
   $('raiz').innerHTML = '<main class="wrap"><div class="md"></div></main>';
   const el = $('raiz').querySelector('.md');
-  const p = monta({ sb, user, eu, el, caixa: montarCaixaIdeias });
+  const p = monta({ sb, user, eu, el, caixa: CAIXA_IDEIAS ? montarCaixaIdeias : null });
   if (!shellPronto) {
     shellPronto = true;
     const vai = (h) => () => { if (location.hash === h || (!h && !location.hash)) return; location.hash = h; };

@@ -439,6 +439,7 @@ select.md-in{appearance:none;padding-right:28px;background-image:linear-gradient
 .md-esq .md-metas{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:900px){.md-cols{align-items:stretch}}
 @media (max-width:899px){.md-esq .md-metas{grid-template-columns:minmax(0,1fr)}}
+.md-cols.md-sem-caixa{grid-template-columns:minmax(0,1fr)}
 @media (max-width:520px){.md-rsem .rs-faixa{display:none}.md-rsem .qcab h2{white-space:nowrap}.md-eqbt .tag{display:none}.md-eq.on .md-eqbt .tag{display:none}}
 /* Tarefas: cada item é um cartão separado */
 .md-tarefas .md-lista{gap:var(--e2)}
