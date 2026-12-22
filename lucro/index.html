@@ -126,6 +126,23 @@ body{overflow-x:clip}
 .pf .th{width:60px;height:60px;border-radius:18px;font-size:15px}
 .pc2 .pv,.pf .pv{font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.05}
 
+
+/* ultimas vendas */
+.ult .ur{display:grid;grid-template-columns:54px 40px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 14px;margin:0 -14px;border-top:1px solid var(--line);border-radius:16px;font-variant-numeric:tabular-nums;transition:background .18s}
+.ult .ur:first-child{border-top:0}
+.ult .ur:hover{background:#ECECEA}
+:root[data-theme="dark"] .ult .ur:hover{background:#242424}
+.ult .uh{font-size:13px;color:var(--muted)}
+.ult .un{font-size:14.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ult .ul{font-size:12.5px;color:var(--muted);margin-top:2px}
+.ult .uf{font-size:13px;color:var(--muted);text-align:right}
+.ult .uv{font-size:17px;font-weight:500;letter-spacing:-.02em;text-align:right;min-width:84px}
+.ult .uv.g{color:var(--good)}.ult .uv.r{color:var(--bad)}.ult .uv.m{color:var(--muted);font-size:13px;font-weight:400}
+.ult .ur.novo{animation:ultnovo 1.6s ease-out}
+@keyframes ultnovo{from{background:var(--info-bg)}to{background:transparent}}
+.ult .th{width:40px;height:40px;border-radius:13px;font-size:12px}
+@media (max-width:700px){.ult .ur{grid-template-columns:46px 36px minmax(0,1fr) auto}.ult .uf{display:none}}
+
 /* lojas e composição */
 .mid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:stretch}
 .fill{flex:1;display:flex;flex-direction:column}
@@ -552,6 +569,11 @@ html.tv-on,html.tv-on body{overflow:hidden!important;scrollbar-width:none}html.t
   <section>
     <div class="sechead"><h2 class="sech">Produtos que mais lucraram hoje</h2></div>
     <div class="pgrid" id="top"></div>
+  </section>
+
+  <section class="card ult">
+    <div class="chead"><h2 class="sech">Últimas vendas</h2><span class="sub" id="ultSub" style="margin:0"></span></div>
+    <div id="ultList"></div>
   </section>
 
   <section class="mid2">
@@ -1089,6 +1111,8 @@ function render(){
   }
   $('#top').innerHTML=PROD.length?card(PROD[0],0)+'<div class="pside">'+PROD.slice(1).map(function(p,i){return card(p,i+1)}).join('')+'</div>':'<p class="sub" style="margin:0">Ainda sem vendas com produto vinculado hoje.</p>';
 
+  renderUlt();
+
   var totalLuc=lojasOk().reduce(function(a,L){return a+cumHoje(L)},0)||1;
   var rows=LOJAS.map(function(L){
     var on=L.pendente?false:(filtro==='all'||L.mkt===filtro);
@@ -1483,6 +1507,31 @@ function agendar(){
   clearTimeout(MARCA_TIMER);
   MARCA_TIMER=setTimeout(function(){if(!document.hidden)carregar();agendar()},Math.max(1000,proximaMarca()-Date.now()+500));
 }
+
+var ULT=[],ULT_IDS=null;
+var MKT_ROT={mercado_livre:'Mercado Livre',shopee:'Shopee',tiktok_shop:'TikTok Shop'};
+function renderUlt(){
+  var el=$('#ultList');if(!el)return;
+  var lista=ULT.filter(function(o){return filtro==='all'||(MKTC[o.mkt]||'ml')===filtro}).slice(0,5);
+  $('#ultSub').textContent=lista.length?'as 5 mais recentes de hoje':'';
+  if(!lista.length){el.innerHTML='<p class="sub" style="margin:0">Ainda sem vendas confirmadas hoje.</p>';return}
+  el.innerHTML=lista.map(function(o){
+    var h=new Date(o.pago_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
+    var nm=o.produto||'Produto',c=corDe(nm),ini=iniciais(nm);
+    var q=+o.qtd>1?' · '+o.qtd+' un.':'';
+    var lv=o.lucro==null?'<div class="uv m">sem custo</div>':'<div class="uv '+(+o.lucro>=0?'g':'r')+'">'+(+o.lucro>=0?'+':'−')+' '+brl(Math.abs(+o.lucro))+'</div>';
+    var novo=(ULT_IDS&&!ULT_IDS[o.id])?' novo':'';
+    return '<div class="ur'+novo+'"><div class="uh">'+h+'</div><div class="th" style="background:'+c+'">'+ini+'</div><div style="min-width:0"><div class="un">'+esc(nm)+'</div><div class="ul">'+esc(o.loja)+' · '+(MKT_ROT[o.mkt]||'')+q+'</div></div><div class="uf">'+brl(+o.fat)+'</div>'+lv+'</div>';
+  }).join('');
+  ULT_IDS={};ULT.forEach(function(o){ULT_IDS[o.id]=1});
+}
+async function carregarUltimos(){
+  try{
+    var r=await SB.rpc('lucro_ultimos_pedidos',{p_n:20});
+    if(r.error||!Array.isArray(r.data))return;
+    ULT=r.data;renderUlt();
+  }catch(e){}
+}
 async function carregar(){
   ULT_CARGA=Date.now();
   var r=await SB.rpc('lucro_painel');
@@ -1496,7 +1545,7 @@ async function carregar(){
     }
   }catch(e){}
   aplicarDados(r.data);render();
-  carregarAlertas();
+  carregarAlertas();carregarUltimos();
 }
 var FECH={},FECH_OK=false;
 async function carregarFech(){
