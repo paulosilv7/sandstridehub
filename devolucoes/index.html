@@ -90,7 +90,7 @@ h1,h2,h3,p{margin:0}
 .sy-det summary{cursor:pointer;font-size:13px;font-weight:500;color:var(--mut);list-style:none}.sy-det summary::-webkit-details-marker{display:none}
 .sy-det ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
 .sy-al{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:16px;background:var(--disp-bg);color:var(--disp);font-size:14px;line-height:1.45}.sy-al svg{flex:none;width:18px;height:18px;margin-top:1px}.sy-al b{font-weight:600}.sy-al ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
-.sy-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.sy-acts .btn{width:100%;height:48px;border-radius:24px;font-size:14px;justify-content:center;white-space:nowrap;padding:0 16px}
+.sy-acts{display:grid;grid-template-columns:1fr;gap:12px}.sy-acts .btn{width:100%;height:48px;border-radius:24px;font-size:14px;justify-content:center;white-space:nowrap;padding:0 16px}
 @media(max-width:700px){.sy{padding:16px}}
 .tag.pensa{background:var(--soft);color:var(--ink2)}.tag.pensa svg{animation:gira 1s linear infinite;flex:none}
 .pensa-bl{display:flex;align-items:center;gap:12px;padding:16px;border-radius:16px;background:var(--soft);font-size:15px}
@@ -1442,7 +1442,7 @@ function relatoHtml(r){
   if(!fim&&!cs.expirado&&cs.st<6){
     var b=[];
     if(r.recomendacao==='contestar')b.push('<button type="button" class="btn lg" data-a="aprovar" data-v="'+S.casoId+'">'+ICO.enviar+'Aprovar e enviar ao '+esc(nm)+'</button><button type="button" class="btn ghost" data-a="aceitarDev" data-v="'+S.casoId+'">'+ICO.enviar+'Aceitar a devolução</button>');
-    else if(r.recomendacao==='nao_contestar')b.push('<button type="button" class="btn lg" data-a="aceitarDev" data-v="'+S.casoId+'">'+ICO.enviar+'Aceitar a devolução no '+esc(nm)+'</button><button type="button" class="btn ghost" data-a="forcar" data-v="'+S.casoId+'">Pedir contestação</button>'+(cs.decidir?'<button type="button" class="btn ghost" data-a="concordar" data-v="'+S.casoId+'">Encerrar sem contestar</button>':''));
+    else if(r.recomendacao==='nao_contestar')b.push('<button type="button" class="btn lg" data-a="aceitarDev" data-v="'+S.casoId+'">'+ICO.enviar+'Aceitar a devolução</button><button type="button" class="btn ghost" data-a="forcar" data-v="'+S.casoId+'">Pedir contestação</button>'+(cs.decidir?'<button type="button" class="btn ghost" data-a="concordar" data-v="'+S.casoId+'">Encerrar sem contestar</button>':''));
     var vv0=VIVO[S.casoId];if(vv0&&vv0.ok){b=b.filter(function(x){var a=(x.match(/data-a="(\w+)"/)||[])[1];if((a==='aprovar'||a==='forcar')&&vv0.pode_contestar===false)return false;if(a==='aceitarDev'&&vv0.pode_aceitar===false&&!vv0.ja_aceita)return false;return true;});}
     if(b.length)ac='<div class="sy-acts">'+b.join('')+'</div>';
   }
