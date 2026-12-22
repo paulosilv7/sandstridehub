@@ -146,12 +146,14 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .rl-mk{display:flex;align-items:center;gap:var(--e2);min-width:0}
 .rl-mk .mkic{width:22px;height:22px;border-radius:6px;flex:none}
 .rl-un{height:30px;font-size:12px}
+.rl-bt{display:flex;gap:var(--e2);justify-content:flex-end;flex-wrap:nowrap}
 @media (max-width:760px){
   .rd{margin-left:0}
+  .rl-bt{justify-content:flex-start}
   .rm-btn,.rd-btn{flex:1 1 100%;flex-wrap:wrap;row-gap:0}.rm-btn .suave,.rd-btn .suave{flex:1 1 100%;padding-left:28px}
   .rd-cab{padding:0 var(--e3) var(--e2)}.rm-cab{padding-bottom:var(--e2)}
   .rl{grid-template-columns:minmax(0,1fr) auto;gap:var(--e1) var(--e3)}
-  .rl>*{grid-column:1/-1}.rl-sku,.rl-par{grid-column:auto}.rl-un{justify-self:start}
+  .rl>*{grid-column:1/-1}.rl-sku,.rl-par{grid-column:auto}
 }
 /* filtros */
 .filtros{display:flex;align-items:center;gap:var(--e2) var(--e3);flex-wrap:wrap}
@@ -310,6 +312,7 @@ body.tem-barra .toast{bottom:104px}
 .gr .tag{height:22px;font-size:11.5px;padding:0 8px}
 .gr .pimp{width:22px;height:22px}.gr .lin .pimp .i{width:13px;height:13px}
 .gr .lin .btn{height:30px;padding:0 var(--e3);font-size:12px}
+.acs{display:flex;gap:var(--e2);align-items:center}
 .gr .lin .btn .i{width:14px;height:14px}
 .gr .lin{grid-template-columns:20px 22px minmax(0,1fr) auto auto}
 .gr-btn b{font-weight:600}
@@ -328,7 +331,7 @@ body.tem-barra .toast{bottom:104px}
   .marca>.col>.col-in{padding-left:var(--e4)} .gr{margin-left:var(--e3)}
   .lin{grid-template-columns:20px 28px minmax(0,1fr) auto auto;grid-template-areas:"ck mk info info info" ". par par ac ac";row-gap:var(--e3)}
   .gr .lin{grid-template-columns:20px 22px minmax(0,1fr) auto auto}
-  .lin>.ck{grid-area:ck;align-self:start} .lin>.mkic{grid-area:mk} .lin>.info{grid-area:info} .lin>.lt{grid-area:par;justify-self:start;justify-content:flex-start} .lin>.btn{grid-area:ac;justify-self:end}
+  .lin>.ck{grid-area:ck;align-self:start} .lin>.mkic{grid-area:mk} .lin>.info{grid-area:info} .lin>.lt{grid-area:par;justify-self:start;justify-content:flex-start} .lin>.acs{grid-area:ac;justify-self:end}
   .res-lin{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nome par" "barra barra";row-gap:var(--e2)}
   .mod-btn{grid-template-columns:minmax(0,1fr) auto 20px;grid-template-areas:"nome par chv" "barra barra barra";row-gap:var(--e2);gap:var(--e2) var(--e3)}
   .mod-btn .res-nome{grid-area:nome} .mod-btn .res-par{grid-area:par} .mod-btn .res-barra{grid-area:barra} .mod-btn .chv{grid-area:chv}
@@ -357,10 +360,11 @@ body.tem-barra .toast{bottom:104px}
   <nav class="abas" id="aba" role="tablist" aria-label="Mostrar">
     <button type="button" role="tab" data-v="pend" class="on">A abater <span class="n" id="nPend"></span></button>
     <button type="button" role="tab" data-v="feitos">Já abatidos</button>
+    <button type="button" role="tab" data-v="tirados">Tirados</button>
   </nav>
   <div id="conteudo" class="entra" style="display:flex;flex-direction:column;gap:var(--e5)"><div id="c-palco" style="--o:0"></div><div id="c-etapas" style="--o:1"></div><div id="c-filtros" style="--o:1"></div><div id="c-resumo" style="--o:2"></div><div id="c-lista" style="--o:3"></div></div>
 </main>
-<div class="sel-bar" id="selbar" role="region" aria-label="Pedidos selecionados"><span class="txt" id="selTxt"></span><button type="button" class="b2" id="selLimpa">Limpar</button><button type="button" class="b1" id="selAcao"></button></div>
+<div class="sel-bar" id="selbar" role="region" aria-label="Pedidos selecionados"><span class="txt" id="selTxt"></span><button type="button" class="b2" id="selLimpa">Limpar</button><button type="button" class="b2" id="selTira">Tirar da lista</button><button type="button" class="b1" id="selAcao"></button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastT"></span><button type="button" id="toastB">Desfazer</button></div>
 
 <script type="module">
@@ -497,7 +501,7 @@ function paresDe(r){
 }
 function filtrosAtivos(){return nFiltros()>0}
 function listaVisivel(){
-  return S.rows.filter(function(r){return (S.aba==='pend'?!r.conferido_em:!!r.conferido_em)&&pedidoOk(r)});
+  return S.rows.filter(function(r){var ok=S.aba==='pend'?!r.conferido_em:(S.aba==='tirados'?(!!r.conferido_em&&!!r.dispensado):(!!r.conferido_em&&!r.dispensado));return ok&&pedidoOk(r)});
 }
 
 /* ===== peças ===== */
@@ -528,7 +532,7 @@ function linha(r,pend,pp){
     '<input type="checkbox" class="ck" data-id="'+esc(r.id)+'" aria-label="Selecionar pedido '+esc(r.pedido)+'">'+mk(r.marketplace)+
     '<div class="info"><div class="skl">'+sku+'</div>'+meta+'</div>'+
     '<span class="lt">'+etiqueta(r)+'<span class="tag">'+ic('caixa')+plural(pp,'par','pares')+'</span></span>'+
-    (pend?'<button type="button" class="btn abate" data-ac="um" data-id="'+esc(r.id)+'" aria-label="Abati na nota: pedido '+esc(r.pedido)+'">'+ic('check')+'Abati na nota</button>'
+    (pend?'<span class="acs"><button type="button" class="btn sec" data-ac="tira" data-id="'+esc(r.id)+'" title="Conferi que não precisa abater (ex.: não foi impresso). Sai da lista e não conta como abatido." aria-label="Tirar da lista: pedido '+esc(r.pedido)+'">Tirar da lista</button><button type="button" class="btn abate" data-ac="um" data-id="'+esc(r.id)+'" aria-label="Abati na nota: pedido '+esc(r.pedido)+'">'+ic('check')+'Abati na nota</button></span>'
          :'<button type="button" class="btn sec" data-ac="volta" data-id="'+esc(r.id)+'" aria-label="Desfazer: pedido '+esc(r.pedido)+'">'+ic('volta')+'Desfazer</button>')+
   '</div>';
 }
@@ -670,7 +674,7 @@ function montaRelatorio(vis){
   var ms=agrupaRel(vis).filter(function(M){return M.peds>0});
   if(!ms.length){
     var filtrado=nFiltros()>0;
-    return '<section class="card vazio"><span class="ico">'+ic(filtrado?'lupa':'check')+'</span><h3>'+(filtrado?'Nenhum pedido com esses filtros':'Nada abatido ainda')+'</h3><p>'+(filtrado?'Tire ou troque um filtro para ver mais pedidos.':'Os pedidos que você marcar como abatidos aparecem aqui, separados por mês e dia.')+'</p></section>';
+    return '<section class="card vazio"><span class="ico">'+ic(filtrado?'lupa':'check')+'</span><h3>'+(filtrado?'Nenhum pedido com esses filtros':(S.aba==='tirados'?'Nada tirado ainda':'Nada abatido ainda'))+'</h3><p>'+(filtrado?'Tire ou troque um filtro para ver mais pedidos.':(S.aba==='tirados'?'Pedidos que você tirar da lista sem abater na nota aparecem aqui. Eles não contam como abatidos.':'Os pedidos que você marcar como abatidos aparecem aqui, separados por mês e dia.'))+'</p></section>';
   }
   var hoje0=hoje();
   S.idx={mod:{},grp:{},marca:{},all:[]};
@@ -686,18 +690,19 @@ function montaRelatorio(vis){
           '<span class="rl-par">'+plural(Number(i.pares),'par','pares')+'</span>'+
           '<span class="rl-mk">'+mk(r.marketplace)+'<span>'+esc(r.loja)+'</span></span>'+
           '<span class="rl-t">Cancelou '+fmt(r.detectado_em,{day:'2-digit',month:'2-digit'})+' '+fmt(r.detectado_em,hh)+'</span>'+
-          '<span class="rl-t">Abatido '+fmt(r.conferido_em,hh)+(r.conferido_nome?' · '+esc(r.conferido_nome):'')+'</span>'+
-          '<button type="button" class="btn sec peq rl-un" data-ac="volta" data-id="'+esc(r.id)+'" aria-label="Desfazer pedido '+esc(r.pedido)+'">'+ic('volta')+'Desfazer</button></div>';
+          '<span class="rl-t">'+(S.aba==='tirados'?'Tirado ':'Abatido ')+fmt(r.conferido_em,hh)+(r.conferido_nome?' · '+esc(r.conferido_nome):'')+'</span>'+
+          '<span class="rl-bt">'+(S.aba==='tirados'?'':'<button type="button" class="btn sec peq rl-un" data-ac="tira-conv" data-id="'+esc(r.id)+'" title="Não foi abatido na nota: só tirei da lista. Sai do relatório de abatidos." aria-label="Só tirei da lista, pedido '+esc(r.pedido)+'">Só tirei</button>')+
+          '<button type="button" class="btn sec peq rl-un" data-ac="volta" data-id="'+esc(r.id)+'" aria-label="Desfazer pedido '+esc(r.pedido)+'">'+ic('volta')+'Desfazer</button></span></div>';
       }).join('');
       return '<div class="rd'+(dAb?' aberto':'')+'"><div class="rd-cab"><button type="button" class="rd-btn" data-trel="d'+d+'" aria-expanded="'+dAb+'"><svg class="i chv" viewBox="0 0 24 24" aria-hidden="true"><path d="'+P.chev+'"/></svg><b>'+esc(fmt(d+'T12:00:00Z',{weekday:'long',day:'2-digit',month:'2-digit'}))+'</b><span class="suave">'+plural(D.peds,'pedido','pedidos')+' · '+plural(D.pares,'par','pares')+'</span></button>'+
-        '<span class="rd-ac"><button type="button" class="btn sec peq" data-ac="rcopia" data-k="'+d+'">Copiar lista</button><button type="button" class="btn sec peq" data-ac="rbaixa" data-k="'+d+'">Baixar planilha</button></span></div>'+
+        (S.aba==='tirados'?'':'<span class="rd-ac"><button type="button" class="btn sec peq" data-ac="rcopia" data-k="'+d+'">Copiar lista</button><button type="button" class="btn sec peq" data-ac="rbaixa" data-k="'+d+'">Baixar planilha</button></span>')+'</div>'+
         '<div class="col'+(dAb?' aberto':'')+'"><div class="col-in"><div class="rd-corpo">'+rows+'</div></div></div></div>';
     }).join('');
     return '<div class="rm"><div class="rm-cab"><button type="button" class="rm-btn" data-trel="m'+M.k+'" aria-expanded="'+mAb+'"><svg class="i chv" viewBox="0 0 24 24" aria-hidden="true"><path d="'+P.chev+'"/></svg><h3>'+esc(nome)+'</h3><span class="suave">'+plural(M.peds,'pedido','pedidos')+' · '+plural(M.pares,'par','pares')+'</span></button>'+
-      '<span class="rd-ac"><button type="button" class="btn sec peq" data-ac="rbaixa" data-k="'+M.k+'">Baixar o mês</button></span></div>'+
+      (S.aba==='tirados'?'':'<span class="rd-ac"><button type="button" class="btn sec peq" data-ac="rbaixa" data-k="'+M.k+'">Baixar o mês</button></span>')+'</div>'+
       '<div class="col'+(mAb?' aberto':'')+'"><div class="col-in">'+dias+'</div></div></div>';
   }).join('');
-  return '<section class="card">'+cabecalho('relatorio','lista','Relatório do que foi abatido','por mês e dia','',false)+'<div class="corpo rel">'+corpo+'</div></section>';
+  return '<section class="card">'+cabecalho('relatorio','lista',S.aba==='tirados'?'Pedidos tirados da lista':'Relatório do que foi abatido',S.aba==='tirados'?'não contam como abatidos':'por mês e dia','',false)+'<div class="corpo rel">'+corpo+'</div></section>';
 }
 function montaModelos(vis){
   var pend=S.aba==='pend';
@@ -737,7 +742,7 @@ function modeloHtml(y,max,pend){
     }).join('');
     h+='<div class="col'+(aberto?' aberto':'')+'"><div class="col-in"><div class="mod-corpo">'+corpoG+
       '<div class="mod-pe"><span class="sp"></span>'+
-      (d.rows.length>1?(pend?'<button type="button" class="btn abate peq" data-ac="mod" data-k="'+esc(k)+'">'+ic('check')+'Abati os '+d.rows.length+' pedidos de '+esc(y.n)+'</button>':'<button type="button" class="btn sec peq" data-ac="modvolta" data-k="'+esc(k)+'">'+ic('volta')+'Desfazer os '+d.rows.length+' pedidos</button>'):'')+'</div></div></div></div>';
+      (d.rows.length>1?(pend?'<button type="button" class="btn sec peq" data-ac="modtira" data-k="'+esc(k)+'">Tirar os '+d.rows.length+' da lista</button><button type="button" class="btn abate peq" data-ac="mod" data-k="'+esc(k)+'">'+ic('check')+'Abati os '+d.rows.length+' pedidos de '+esc(y.n)+'</button>':'<button type="button" class="btn sec peq" data-ac="modvolta" data-k="'+esc(k)+'">'+ic('volta')+'Desfazer os '+d.rows.length+' pedidos</button>'):'')+'</div></div></div></div>';
   }
   return h+'</div>';
 }
@@ -770,11 +775,11 @@ function render(refazer){
   var pares=vis.reduce(function(a,r){return a+paresDe(r)},0);
   var porMk={};vis.forEach(function(r){porMk[r.marketplace]=(porMk[r.marketplace]||0)+paresDe(r)});
   var antigo=vis.length?vis.reduce(function(a,r){return r.dia<a?r.dia:a},vis[0].dia):null;
-  var legenda=vis.length?plural(vis.length,'pedido','pedidos')+(S.aba==='pend'?' · o mais antigo é de '+fmt(antigo+'T12:00:00Z',{day:'2-digit',month:'2-digit'}):' abatidos'):(S.aba==='pend'?'Nada pendente':'Nenhum pedido');
+  var legenda=vis.length?plural(vis.length,'pedido','pedidos')+(S.aba==='pend'?' · o mais antigo é de '+fmt(antigo+'T12:00:00Z',{day:'2-digit',month:'2-digit'}):(S.aba==='tirados'?' tirados':' abatidos')):(S.aba==='pend'?'Nada pendente':'Nenhum pedido');
   if(nFiltros())legenda='Com os filtros · '+legenda;
   var trio=['mercado_livre','shopee','tiktok_shop'].map(function(m){return '<div><span>'+mk(m)+MKN[m]+'</span><b>'+(porMk[m]||0)+'</b></div>'}).join('');
   $('#c-palco').innerHTML='<section class="card escuro"><div class="palco-in">'+
-    '<div class="pal-e"><span class="pal-k">'+(S.aba==='pend'?'Pares a abater':'Pares já abatidos')+'</span><div class="valor v-palco" id="vp" data-v="'+S.prev+'">'+S.prev+'</div><span class="leg">'+esc(legenda)+'</span></div>'+
+    '<div class="pal-e"><span class="pal-k">'+(S.aba==='pend'?'Pares a abater':(S.aba==='tirados'?'Pares tirados da lista':'Pares já abatidos'))+'</span><div class="valor v-palco" id="vp" data-v="'+S.prev+'">'+S.prev+'</div><span class="leg">'+esc(legenda)+'</span></div>'+
     '<div class="pal-e"><span class="pal-k">Por marketplace</span><div class="trio">'+trio+'</div></div></div></section>';
   contar($('#vp'),pares);S.prev=pares;
   $('#c-etapas').innerHTML='';
@@ -804,6 +809,7 @@ function atualizaSel(){
   if(qt){
     $('#selTxt').textContent=plural(qt,'pedido','pedidos')+' · '+plural(paresSel(),'par','pares');
     $('#selAcao').textContent=S.aba==='pend'?'Abati na nota':'Desfazer';
+    $('#selTira').hidden=S.aba!=='pend';
   }
   bar.classList.toggle('on',qt>0);document.body.classList.toggle('tem-barra',qt>0);
 }
@@ -825,6 +831,15 @@ async function abater(ids,msg){
   ids.forEach(function(id){var el=$('.lin[data-id="'+id+'"]');if(el)el.classList.add('sai')});
   try{
     await marcar(ids,true);
+    ids.forEach(function(id){delete S.sel[id]});
+    setTimeout(carregar,reduz?0:230);
+    aviso(msg,async function(){try{await marcar(ids,false);carregar()}catch(e){aviso('Não consegui desfazer. Tente de novo.')}});
+  }catch(e){aviso('Não consegui salvar. Tente de novo.');carregar()}
+}
+async function tirar(ids,msg){
+  ids.forEach(function(id){var el=$('.lin[data-id="'+id+'"]');if(el)el.classList.add('sai')});
+  try{
+    var r=await SB.rpc('cancelados_tirar',{p_ids:ids,p_tirar:true});if(r.error)throw r.error;
     ids.forEach(function(id){delete S.sel[id]});
     setTimeout(carregar,reduz?0:230);
     aviso(msg,async function(){try{await marcar(ids,false);carregar()}catch(e){aviso('Não consegui desfazer. Tente de novo.')}});
@@ -860,7 +875,7 @@ document.addEventListener('click',async function(e){
     }
     S.ult=id;marcaIds([id],ck.checked);atualizaSel();return;
   }
-  var b=t.closest&&t.closest('[data-ac],[data-tog],[data-tm],[data-tmod],[data-tgrp],[data-ldet],[data-trel],[data-etapa],.cp,#tenta,#aba button,#limpaF,#selLimpa,#selAcao');
+  var b=t.closest&&t.closest('[data-ac],[data-tog],[data-tm],[data-tmod],[data-tgrp],[data-ldet],[data-trel],[data-etapa],.cp,#tenta,#aba button,#limpaF,#selLimpa,#selTira,#selAcao');
   if(!b)return;
   if(b.id==='tenta'){S.carregou=false;render(true);carregar();return}
   if(b.closest('#aba')){setAba(b.dataset.v);return}
@@ -873,6 +888,7 @@ document.addEventListener('click',async function(e){
   if(b.dataset.tmod!==undefined){var kk=b.dataset.tmod;S.abertos[kk]=!S.abertos[kk];sync();return}
   if(b.id==='limpaF'){S.f={mk:'',loja:'',marca:'',modelo:'',per:'tudo',q:'',etapa:''};refiltra();return}
   if(b.id==='selLimpa'){S.sel={};atualizaSel();return}
+  if(b.id==='selTira'){var it=Object.keys(S.sel);if(it.length)tirar(it,plural(it.length,'pedido tirado','pedidos tirados')+' da lista, sem contar como abatido');return}
   if(b.id==='selAcao'){
     var ids=Object.keys(S.sel);if(!ids.length)return;
     if(S.aba==='pend')abater(ids,plural(ids.length,'pedido abatido','pedidos abatidos'));else desabater(ids);
@@ -894,6 +910,12 @@ document.addEventListener('click',async function(e){
     sync();return;
   }
   if(ac==='mais'){S.lim[b.dataset.k]=(S.lim[b.dataset.k]||LIM0)+25;render(true);return}
+  if(ac==='modtira'){var it2=(S.idx.mod[b.dataset.k]||[]).slice();if(it2.length)tirar(it2,plural(it2.length,'pedido tirado','pedidos tirados')+' da lista, sem contar como abatido');return}
+  if(ac==='tira'){tirar([b.dataset.id],'Tirado da lista, sem contar como abatido');return}
+  if(ac==='tira-conv'){
+    try{var rc=await SB.rpc('cancelados_tirar',{p_ids:[b.dataset.id],p_tirar:true});if(rc.error)throw rc.error;carregar();aviso('Movido para Tirados: não conta mais como abatido')}catch(e){aviso('Não consegui salvar. Tente de novo.')}
+    return;
+  }
   if(ac==='mod'){var im=(S.idx.mod[b.dataset.k]||[]).slice();if(im.length)abater(im,plural(im.length,'pedido abatido','pedidos abatidos'));return}
   if(ac==='modvolta'){var iv=(S.idx.mod[b.dataset.k]||[]).slice();if(iv.length)desabater(iv);return}
   if(ac==='um'){abater([b.dataset.id],'Marcado como abatido na nota')}
