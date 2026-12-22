@@ -1489,6 +1489,7 @@ function aprov(){
     var sub=subCaso(c);
     var B=function(cls,a,txt,tip){return '<button type="button" class="btn'+(cls?' '+cls:'')+'" data-a="'+a+'" data-v="'+c.id+'"'+(tip?' title="'+tip+'"':'')+'>'+txt+'</button>';};
     var sec=[B('ghost','caso','Ver caso')],pri='';
+    if(!c.semPrazo&&c.prazo<=0)sec.push(B('ghost','tirarLista','Tirar da lista','Prazo vencido: não há mais o que responder'));
     if(c.pedirInfo){sec.push(B('ghost','aceitarDev',ICO.enviar+'Aceitar a devolução'),B('ghost','forcar','Pedir contestação à Sandy','Não envia nada'));pri=B('','fotosCaso','Enviar mais fotos');}
     else if(c.decidir){sec.push(B('ghost','forcar','Pedir contestação à Sandy','Não envia nada'));pri=B('','concordar','Encerrar sem contestar','Não envia nada');}
     else if(/^Fechada/.test(c.mkt||'')){pri='<span class="tag warn">'+tico('alert')+'O Mercado Livre já decidiu</span>';}
@@ -1834,6 +1835,14 @@ async function encerrarSel(){
     },{alvo:m,ok:'Encerrados',carregando:'Encerrando…',aviso:toast,depois:function(){fim();carregarLotes();}});
   });
 }
+async function tirarLista(id){
+  modalMk('<h3>Tirar da lista?</h3><p>O prazo já venceu e não dá mais para responder. O caso é encerrado e sai de Aprovações. Nada é enviado ao marketplace.</p><div class="mdl-a"><button type="button" class="btn ghost" data-r="0">Cancelar</button><button type="button" class="btn" data-r="1">Tirar da lista</button></div>',async function(b,m,fim){
+    await Molas.salvar(b,async function(){
+      var r=await SB.rpc('devol_tirar_da_lista',{p_caso:id});
+      if(r.error){toast(r.error.message);return false;}
+    },{alvo:m,ok:'Pronto',carregando:'Tirando…',aviso:toast,depois:async function(){fim();toast('Caso encerrado e fora da lista.');await carregar();render(true,false);}});
+  });
+}
 function copiarCodigo(btn,v){
   var ok=function(){if(btn){btn.classList.add('ok');var sp=btn.querySelector('span');var t=sp?sp.textContent:'';toast('Copiado: '+v);setTimeout(function(){btn.classList.remove('ok');},1200);}else toast('Copiado: '+v);};
   var tx=String(v);
@@ -2080,6 +2089,7 @@ document.addEventListener('click',function(e){
   else if(a==='enviarLote'){enviarLote();}
   else if(a==='ligarLote'){ligarLote(v);}
   else if(a==='encerrarLote'){encerrarLote(v);}
+  else if(a==='tirarLista'){tirarLista(v);}
   else if(a==='selLote'){selLote(v);}
   else if(a==='selTodos'){selTodos();}
   else if(a==='encerrarSel'){encerrarSel();}
