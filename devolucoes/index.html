@@ -79,6 +79,18 @@ h1,h2,h3,p{margin:0}
 .chead .ci{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--ink2);flex:none}
 .pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--soft);color:var(--ink2)}
 .pill.warn{background:var(--disp-bg);color:var(--disp)}.pill.good{background:var(--pago-bg);color:var(--pago)}.pill.bad{background:var(--sai-bg);color:var(--sai)}.pill.info{background:var(--rec-bg);color:var(--rec)}
+.sy{background:var(--rec-bg);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.sy-h{display:flex;align-items:center;gap:12px}.sy-h b{font-size:16px}
+.sy-av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--card)}
+.sy-tags{display:flex;gap:8px;flex-wrap:wrap}
+.sy-p{margin:0;font-size:15px;line-height:1.5}
+.sy-kv{display:flex;flex-direction:column;gap:12px;padding:12px 16px;border-radius:16px;background:var(--card)}
+.sy-kv .k{font-size:12px;font-weight:500;color:var(--mut)}.sy-kv .v{font-size:14px;line-height:1.45;margin-top:2px}
+.sy-det summary{cursor:pointer;font-size:13px;font-weight:500;color:var(--mut);list-style:none}.sy-det summary::-webkit-details-marker{display:none}
+.sy-det ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
+.sy-al{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:16px;background:var(--disp-bg);color:var(--disp);font-size:14px;line-height:1.45}.sy-al svg{flex:none;margin-top:2px}
+.sy-acts{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:700px){.sy{padding:16px}.sy-acts{display:grid;grid-template-columns:1fr 1fr}.sy-acts .lg{grid-column:1/-1}}
 .tag.pensa{background:var(--soft);color:var(--ink2)}.tag.pensa svg{animation:gira 1s linear infinite;flex:none}
 .pensa-bl{display:flex;align-items:center;gap:12px;padding:16px;border-radius:16px;background:var(--soft);font-size:15px}
 @media(prefers-reduced-motion:reduce){.tag.pensa svg{animation:none}}
@@ -1417,19 +1429,21 @@ function relatoHtml(r){
   var cs=caso(S.casoId)||{};
   var rec={contestar:['Sugere contestar','good'],nao_contestar:['Sugere aceitar a devolução','warn']}[r.recomendacao]||['',''];
   var ci=(r.visao&&r.visao.comparacao_itens)||'';
-  var al=(r.alertas||[]).map(function(a){return '<div class="idrow"><span class="a">Atenção</span><span class="b">'+esc(a)+'</span></div>';}).join('');
-  var pv=(r.provas||[]).map(function(a){return '<li>'+esc(a)+'</li>';}).join('');
+  var al=(r.alertas||[]).filter(function(a,ix,arr){return arr.indexOf(a)===ix;}).map(function(a){return '<div class="sy-al">'+tico('alert')+'<span>'+esc(a)+'</span></div>';}).join('');
+  var pvn=(r.provas||[]).length,pv=(r.provas||[]).map(function(a){return '<li>'+esc(a)+'</li>';}).join('');
   var nm=NOME_MK[cs.mk]||'marketplace';
-  var ind='<div style="display:flex;gap:12px;align-items:flex-start;background:var(--rec-bg);border-radius:16px;padding:16px"><img src="/chat/img/sandy-telegram.jpg" alt="Sandy" width="52" height="52" style="width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--card)"><div style="min-width:0;display:flex;flex-direction:column;gap:8px"><div class="row" style="gap:8px;flex-wrap:wrap"><b style="font-size:14px">Indicação da Sandy para vocês</b><span class="tag '+rec[1]+'">'+rec[0]+'</span>'+(r.categoria?'<span class="tag">'+esc(r.categoria)+'</span>':'')+'</div><p style="font-size:14px;line-height:1.45;margin:0">'+esc(r.motivo||'')+'</p>'+(ci?'<div style="font-size:13px;line-height:1.4"><b>Comprado × voltou:</b> '+esc(ci)+'</div>':'')+(pv?'<div><div class="kk">Provas sugeridas</div><ul style="margin:4px 0 0;padding-left:18px;font-size:13px">'+pv+'</ul></div>':'')+al+'<div class="sub" style="font-size:12px">Isto é só para a equipe. Não vai para o marketplace.</div></div></div>';
+  var CATROT={'dano-fisico':'Dano físico','retorno-nao-recebido':'Devolução não recebida','nao-recebimento-original':'Não recebeu o original','acessorio-faltante':'Peça faltando','mesmo-problema-original':'Mesmo problema já relatado','produto-ausente':'Pacote vazio','produto-diferente':'Produto diferente','retorno-conforme':'Retorno conforme','embalagem-isolada':'Só a embalagem','sujeira-manchas':'Sujeira ou manchas'};
+  var kv='';if(ci){var mm=String(ci).replace(/\s+/g,' ').match(/^\s*Comprado:?\s*(.*?)\.?\s*Voltou:?\s*(.*)$/i);kv='<div class="sy-kv">'+(mm?'<div><div class="k">Comprado</div><div class="v">'+esc(mm[1])+'</div></div><div><div class="k">Voltou</div><div class="v">'+esc(mm[2])+'</div></div>':'<div><div class="k">Comprado × voltou</div><div class="v">'+esc(ci)+'</div></div>')+'</div>';}
+  var ind='<div class="sy"><div class="sy-h"><img class="sy-av" src="/chat/img/sandy-telegram.jpg" alt="Sandy" width="44" height="44"><b>Indicação da Sandy</b></div><div class="sy-tags"><span class="tag '+rec[1]+'">'+tico(rec[1]==='good'?'check':'alert')+rec[0]+'</span>'+(r.categoria?'<span class="tag">'+tico('file')+esc(CATROT[r.categoria]||r.categoria)+'</span>':'')+'<span class="tag mute" title="Isto é só para a equipe. Não vai para o marketplace.">'+tico('shield')+'Só para a equipe</span></div><p class="sy-p">'+esc(r.motivo||'')+'</p>'+kv+(pvn?'<details class="sy-det"><summary>Provas sugeridas · '+pvn+'</summary><ul>'+pv+'</ul></details>':'')+al+'</div>';
   var mkt=r.relato?'<div class="addrule" style="gap:8px"><div class="kk">Texto que a Sandy escreveu para o '+esc(nm)+' (é isto que será enviado; você pode editar na hora de enviar)</div><div style="white-space:pre-wrap;font-size:14px;line-height:1.5">'+esc(r.relato)+'</div>'+(r.pedido_financeiro?'<div class="box az"><div class="kk">Pedido financeiro</div><div class="vl" style="font-weight:400">'+esc(r.pedido_financeiro)+'</div></div>':'')+'</div>':'';
   var fim=cs.status&&['ENVIADO','EM_ANALISE','DECIDIDO'].indexOf(cs.status)>-1;
   var ac='';
   if(!fim&&!cs.expirado&&cs.st<6){
     var b=[];
     if(r.recomendacao==='contestar')b.push('<button type="button" class="btn lg" data-a="aprovar" data-v="'+S.casoId+'">'+ICO.enviar+'Aprovar e enviar ao '+esc(nm)+'</button><button type="button" class="btn ghost" data-a="aceitarDev" data-v="'+S.casoId+'">'+ICO.enviar+'Aceitar a devolução</button>');
-    else if(r.recomendacao==='nao_contestar')b.push('<button type="button" class="btn lg" data-a="aceitarDev" data-v="'+S.casoId+'">'+ICO.enviar+'Aceitar a devolução no '+esc(nm)+'</button><button type="button" class="btn ghost dl" data-a="forcar" data-v="'+S.casoId+'">Pedir contestação à Sandy<small>Não envia nada</small></button>'+(cs.decidir?'<button type="button" class="btn ghost dl" data-a="concordar" data-v="'+S.casoId+'">Encerrar sem contestar<small>Não envia nada</small></button>':''));
+    else if(r.recomendacao==='nao_contestar')b.push('<button type="button" class="btn lg" data-a="aceitarDev" data-v="'+S.casoId+'">'+ICO.enviar+'Aceitar a devolução no '+esc(nm)+'</button><button type="button" class="btn ghost" data-a="forcar" data-v="'+S.casoId+'">Pedir contestação</button>'+(cs.decidir?'<button type="button" class="btn ghost" data-a="concordar" data-v="'+S.casoId+'">Encerrar sem contestar</button>':''));
     var vv0=VIVO[S.casoId];if(vv0&&vv0.ok){b=b.filter(function(x){var a=(x.match(/data-a="(\w+)"/)||[])[1];if((a==='aprovar'||a==='forcar')&&vv0.pode_contestar===false)return false;if(a==='aceitarDev'&&vv0.pode_aceitar===false&&!vv0.ja_aceita)return false;return true;});}
-    if(b.length)ac='<div class="row" style="gap:12px;flex-wrap:wrap">'+b.join('')+'</div><p class="sub" style="font-size:12px">Nada é enviado sem o seu toque e a sua confirmação. Depois de enviado, não dá para desfazer.</p>';
+    if(b.length)ac='<div class="sy-acts">'+b.join('')+'</div>';
   }
   var vv=VIVO[S.casoId];vv=(vv&&vv.ok)?vv:null;
   var ban=(vv&&vv.aviso)?'<div class="mdl-av" style="background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;gap:10px;align-items:flex-start">'+ICO.alerta+'<span><b>Conferido agora no '+esc(nm)+':</b> '+esc(vv.aviso)+'</span></div>':'';
