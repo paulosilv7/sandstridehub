@@ -643,3 +643,9 @@ body.kb-arrastando,body.kb-arrastando *{cursor:grabbing!important;-webkit-user-s
 .av-lista input{margin-top:3px;width:18px;height:18px;accent-color:var(--texto);flex:none}
 .av-lista label>span{display:grid;gap:2px}.av-lista .sub{font-size:13px}
 
+
+/* Abertura animada da logo (uma vez por dia) */
+.abertura{position:fixed;inset:0;z-index:9999;background:#000;display:grid;place-items:center;cursor:pointer;transition:opacity .35s ease-out}
+.abertura .ab-logo{width:min(72vw,380px);height:auto;display:block;opacity:0;transition:opacity .2s ease-out}
+.abertura.entra .ab-logo{opacity:1}
+.abertura.sai{opacity:0;pointer-events:none}
