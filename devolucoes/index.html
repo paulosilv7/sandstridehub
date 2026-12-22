@@ -79,6 +79,9 @@ h1,h2,h3,p{margin:0}
 .chead .ci{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--ink2);flex:none}
 .pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--soft);color:var(--ink2)}
 .pill.warn{background:var(--disp-bg);color:var(--disp)}.pill.good{background:var(--pago-bg);color:var(--pago)}.pill.bad{background:var(--sai-bg);color:var(--sai)}.pill.info{background:var(--rec-bg);color:var(--rec)}
+.tag.pensa{background:var(--soft);color:var(--ink2)}.tag.pensa svg{animation:gira 1s linear infinite;flex:none}
+.pensa-bl{display:flex;align-items:center;gap:12px;padding:16px;border-radius:16px;background:var(--soft);font-size:15px}
+@media(prefers-reduced-motion:reduce){.tag.pensa svg{animation:none}}
 .tag{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;font-weight:600;padding:0 10px;height:26px;border-radius:13px;background:var(--soft);color:var(--ink2)}
 .tag svg,.pill svg{flex:none;width:14px;height:14px}
 .tag.bad{background:var(--sai-bg);color:var(--sai)}.tag.warn{background:var(--disp-bg);color:var(--disp)}.tag.good{background:var(--pago-bg);color:var(--pago)}.tag.info{background:var(--rec-bg);color:var(--rec)}.tag.mute{color:var(--mut)}
@@ -583,7 +586,7 @@ async function carregarMotivos(){if(carregarMotivos.ok)return;try{var r=await SB
 function motivoPt(c){c=String(c||'');if(MOTML[c]&&MOTML[c].rotulo)return MOTML[c].rotulo;if(/^PDD/.test(c))return 'Motivo do comprador (veja no Mercado Livre)';if(/^PNR/.test(c))return 'Produto não recebido';return MOTIVOS_TT[c]||MOTIVOS_SP[c]||'';}
 var TIPOS_ML={mediations:'Reclamação',returns:'Devolução',change:'Troca',cancel_purchase:'Cancelamento',cancel_sale:'Cancelamento'};
 var MOTIVOS_SP={ITEM_NOT_FIT:'Não serviu',ITEM_MISSING:'Item faltando',CHANGE_MIND:'Mudou de ideia',DAMAGED_OTHERS:'Produto danificado',NOT_RECEIPT:'Não recebeu o pedido',WRONG_ITEM:'Item errado',DIFFERENT_DESCRIPTION:'Diferente do anunciado',DAMAGED_ITEM:'Produto danificado',NONFUNCTIONAL:'Não funciona',MISSING_ITEM:'Item faltando',PHYSICAL_DMG:'Produto danificado'};
-var LOJAID={},ANEXOS={},REC={},MSG={},SUG={},THR={},ENV={};
+var LOJAID={},ANEXOS={},REC={},MSG={},SUG={},THR={},ENV={},PENSA={};
 // Fotos de provas: o link assinado é reaproveitado enquanto vale (o navegador só guarda a imagem se o link for o mesmo)
 // e as miniaturas que faltam nas fotos antigas são geradas uma vez, no próprio aparelho.
 var URLC={};try{URLC=JSON.parse(sessionStorage.getItem('devolUrlC')||'{}')||{};}catch(e){URLC={};}
@@ -678,7 +681,8 @@ async function carregar(){S.supCarregado=false;carregarMotivos();
     SB.from('devol_eventos').select('caso_id,criado_em,dados').eq('tipo','resposta_ml_enviada').order('criado_em',{ascending:false}).limit(200),
     SB.from('devol_sugestoes').select('caso_id,recomendada,situacao,pct_ml,valor_pedido,motivo,comparacao,alerta'),
     SB.from('devol_resumo_mensal').select('*'),
-    SB.from('devol_recebimentos').select('id,caso_id,ligacao_detalhe').eq('ligacao_aproximada',true).not('caso_id','is',null)
+    SB.from('devol_recebimentos').select('id,caso_id,ligacao_detalhe').eq('ligacao_aproximada',true).not('caso_id','is',null),
+    SB.from('devol_recebimentos').select('caso_id').eq('forcar_contestacao',true).in('analise',['pendente','processando']).not('caso_id','is',null)
   ]);
   var falha=q.filter(function(x){return x.error;})[0];
   if(falha)throw new Error(falha.error.message);
@@ -689,6 +693,7 @@ async function carregar(){S.supCarregado=false;carregarMotivos();
   REC={};(q[9].data||[]).forEach(function(x){if(!REC[x.caso_id])REC[x.caso_id]=x.recomendacao==='pedir_informacao'?'nao_contestar':x.recomendacao;});
   MSG={};THR={};var _msgs=(q[10].data||[]);var _reais=_msgs.filter(function(x){return x.origem==='loja'&&String(x.chave).indexOf('loja-local:')!==0;});_msgs=_msgs.filter(function(x){if(String(x.chave).indexOf('loja-local:')!==0)return true;var t=new Date(x.enviado_em).getTime();return !_reais.some(function(y){return y.caso_id===x.caso_id&&Math.abs(new Date(y.enviado_em).getTime()-t)<180000;});});_msgs.forEach(function(x){if(x.origem==='mediador'&&!MSG[x.caso_id])MSG[x.caso_id]=x;(THR[x.caso_id]=THR[x.caso_id]||[]);if(THR[x.caso_id].length<6)THR[x.caso_id].push(x);});
   ENV={};(q[11].data||[]).forEach(function(x){if(!ENV[x.caso_id])ENV[x.caso_id]=x;});SUG={};(q[12].data||[]).forEach(function(x){SUG[x.caso_id]=x;});
+  PENSA={};(q[15].data||[]).forEach(function(x){PENSA[x.caso_id]=1;});
   APROX={};(q[14].data||[]).forEach(function(x){APROX[x.caso_id]={rec:x.id,det:x.ligacao_detalhe||''};});
   S.resumo=(q[13].data||[]).map(function(r){var lj=LOJAID[r.loja_id]||{};r.mk=MKS[lj.marketplace]||'ml';r.loja=lj.apelido||'—';return r;});
   var _bruto=WM_CASOS?(function(){var k={};Object.keys(RAWCASOS).forEach(function(i){if(RAWCASOS[i].arquivado_em)k[i]=RAWCASOS[i];});return k;})():{};
@@ -1395,9 +1400,10 @@ function itensHtml(it){
 }
 function proxPasso(c){
   if(c.expirado)return '<div style="flex:1 1 100%;font-size:16px;line-height:1.4;margin-top:4px">A devolução foi aceita e já voltou. O prazo da loja na Shopee <b>já encerrou</b>, então não há mais o que fazer neste caso.</div>';
+  if(sandyPensa(c.id))return '<div style="flex:1 1 100%;display:flex;align-items:center;gap:12px;font-size:16px;line-height:1.4;margin-top:4px"><span class="tag pensa">'+SPIN+'</span><span>'+ESPERA('A Sandy está montando a contestação…')+' Em instantes o texto aparece aqui para você revisar e enviar.</span></div>';
   var ini=['NOVO','AGUARDANDO_ANALISE','AGUARDANDO_PROVAS'].indexOf(c.status)>-1,txt,btn='';
   if(c.decidir)txt='A Sandy sugere <b>não contestar</b>. Veja o relato abaixo e decida.';
-  else if(c.status==='PREPARADO')txt='A Sandy preparou o relato. Confira abaixo.';
+  else if(c.status==='PREPARADO')txt='A contestação está pronta. Revise o texto e envie.';
   else if(ini&&c.fotos>0)txt='Fotos recebidas. A Sandy está analisando.';
   else if(ini){txt='O sistema já reconheceu esta devolução. <b>Falta só tirar as fotos</b> quando o produto chegar ao galpão.';btn='<button type="button" class="btn" data-a="fotosCaso" data-v="'+c.id+'">Enviar fotos deste pedido</button>';}
   else if(c.st<6)txt='Com o marketplace. Por enquanto é só aguardar.'+(c.semPrazo?'':' Há um prazo para a loja: confira também no painel do marketplace.');
@@ -1405,6 +1411,7 @@ function proxPasso(c){
   return '<div style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:4px"><div style="flex:1 1 280px;font-size:16px;line-height:1.4">'+txt+'</div>'+btn+'</div>';
 }
 function relatoHtml(r){
+  if(sandyPensa(S.casoId))return '<div class="pensa-bl"><span class="tag pensa">'+SPIN+'</span><span>'+ESPERA('A Sandy está montando a contestação…')+'</span></div>';
   if(r&&r.recomendacao==='pedir_informacao')r=Object.assign({},r,{recomendacao:'nao_contestar'});
   if(!r)return '<p class="sub" style="font-size:13px">Ainda sem análise. Quando um lote de fotos for ligado a este caso, a Sandy compara o pedido com o que voltou e deixa a indicação aqui.</p>';
   var cs=caso(S.casoId)||{};
@@ -1486,6 +1493,32 @@ function regras(){
 }
 
 
+/* Sandy montando a contestação: aviso animado no cartão e no caso; quando termina, avisa. */
+var SPIN='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.55"/></svg>';
+function sandyPensa(id){return !!PENSA[id]||!!(PEND[id]&&PEND[id].acao==='contestar_mesmo_assim');}
+function sandyTag(c){
+  if(sandyPensa(c.id))return '<span class="tag pensa" role="status">'+SPIN+ESPERA('Sandy montando a contestação')+'</span>';
+  if(c.status==='PREPARADO'&&REC[c.id]==='contestar')return '<span class="tag good">'+tico('check')+'Contestação pronta</span>';
+  return '';
+}
+var VIGIA=null;
+function vigiaSandy(){
+  var ativo=function(){return Object.keys(PENSA).length>0||Object.keys(PEND).some(function(k){return PEND[k]&&PEND[k].acao==='contestar_mesmo_assim';});};
+  if(VIGIA||!ativo())return;
+  VIGIA=setInterval(async function(){
+    if(!ativo()){clearInterval(VIGIA);VIGIA=null;return;}
+    if(S.decidindo||document.hidden)return;
+    var antes=Object.keys(PENSA);
+    try{await carregar();}catch(e){return;}
+    var prontos=antes.filter(function(id){return !PENSA[id];});
+    if(prontos.length){
+      var c=caso(prontos[0]);
+      toast(prontos.length===1?'A Sandy terminou a contestação'+(c?' do pedido '+String(c.pedido).replace('#',''):'')+'. Abra o caso para revisar e enviar.':'A Sandy terminou '+prontos.length+' contestações. Abra os casos para revisar e enviar.');
+      if(S.tela==='caso')await carregarCaso(S.casoId);
+      render(true,false);
+    }
+  },10000);
+}
 function aprov(){
   var l=listaAprov();
   var linhas=l.map(function(c){var p=prazoInfo(c);
@@ -1493,7 +1526,7 @@ function aprov(){
     var B=function(cls,a,txt,tip){return '<button type="button" class="btn'+(cls?' '+cls:'')+'" data-a="'+a+'" data-v="'+c.id+'"'+(tip?' title="'+tip+'"':'')+'>'+txt+'</button>';};
     var sec=[],pri=B('','caso','Ver caso');
     if(!c.semPrazo&&c.prazo<=0)sec.push(B('ghost','tirarLista','Tirar da lista','Prazo vencido: não há mais o que responder'));
-    return '<section class="cardrow ap" id="aprov-'+c.id+'">'+mk(c.mk,true)+'<span class="m"><span class="ap-l1"><b>'+esc(c.produto)+'</b><span class="sub">'+esc(sub)+'</span></span><span class="why">'+esc(c.problema)+'</span></span><span class="ap-tags">'+aproxAviso(c.id)+'<span class="tag '+p.cls+'">'+tico(p.cls==='bad'?'alert':'clock')+p.t+'</span></span><div class="cr-act">'+sec.join('')+pri+'</div></section>';}).join('');
+    return '<section class="cardrow ap" id="aprov-'+c.id+'">'+mk(c.mk,true)+'<span class="m"><span class="ap-l1"><b>'+esc(c.produto)+'</b><span class="sub">'+esc(sub)+'</span></span><span class="why">'+esc(c.problema)+'</span></span><span class="ap-tags">'+sandyTag(c)+aproxAviso(c.id)+'<span class="tag '+p.cls+'">'+tico(p.cls==='bad'?'alert':'clock')+p.t+'</span></span><div class="cr-act">'+sec.join('')+pri+'</div></section>';}).join('');
   var vazio=S.casos.filter(function(c){return c.st===3;}).length===0?'Nada aguardando a sua aprovação agora.':'Nenhum caso com esses filtros.';
   return head()+blocoSuporte()+'<section class="card tight">'+toolbar('aprov','Buscar por produto ou pedido')+'</section>'+(linhas||'<div class="empty">'+vazio+'</div>');
 }
@@ -1669,6 +1702,7 @@ function limpaMsg(t){
 /* ---------- render e eventos ---------- */
 var app=document.getElementById('app');
 function render(keep,enter){
+  setTimeout(vigiaSandy,0);
   var y=window.scrollY,ae=document.activeElement,id=ae&&ae.id,ss=null,se=null,gl=null,g0=document.querySelector('.gtabs');if(g0)gl=g0.scrollLeft;
   if(id&&ae.selectionStart!=null&&ae.type!=='file'){try{ss=ae.selectionStart;se=ae.selectionEnd;}catch(e){}}
   var corpo={home:home,receber:receber,caso:detalhe,resp:responder,aprov:aprov,acomp:acomp,custos:custos,regras:regras}[S.tela]();
@@ -1952,7 +1986,7 @@ function suporteHtml(c,cx){
   var r=c.raw||{},rel=cx&&cx.relato,vis=(rel&&rel.visao)||{};
   if((MOTML[r.motivo_original]||{}).cliente_arrependido)return '';/* arrependimento ou desistência do cliente: o marketplace não cobra da loja, então não há o que pedir de isenção */
   var cancelou=r.tipo_origem==='cancel_purchase';
-  var certo=!!rel&&rel.categoria==='retorno-conforme'&&vis.loja_enviou_errado!==true;
+  var certo=SUP_ATIVO&&!!rel&&rel.categoria==='retorno-conforme'&&vis.loja_enviou_errado!==true;
   if(!cancelou&&!certo)return '';
   var ped=String(c.pedido||'').replace('#',''),sol=String(c.solicitacao||'');
   var tx,tit,sub;
@@ -1970,6 +2004,7 @@ function suporteHtml(c,cx){
 
 /* ---------- pedido de isenção ao suporte do Mercado Livre, em lote por loja ---------- */
 var SUP_LOTE=12;
+var SUP_ATIVO=false;/* isenção ao suporte do ML desligada a pedido do Paulo (21/12): seguimos contestando */
 async function carregarSup(){
   S.supCarregando=true;
   try{
@@ -1999,6 +2034,7 @@ function supTexto(g){
   return 'Olá. Peço a análise '+ped+' da loja '+g.loja+'. '+(um?'O comprador abriu':'Em todos, o comprador abriu')+' a reclamação alegando erro da loja, mas, ao conferir o produto devolvido com fotos, '+(um?'ele corresponde':'ele corresponde')+' ao anúncio e ao que foi vendido. O envio foi feito corretamente, sem erro da loja. Solicito, com prioridade, a isenção do custo do frete (ida e devolução) cobrado da loja '+nes+', e também a isenção de penalidade e do impacto na reputação '+(um?'por esta reclamação':'por essas reclamações')+'.\n\n'+lista+'\n\nTenho as fotos da conferência à disposição. Obrigado.';
 }
 function blocoSuporte(){
+  if(!SUP_ATIVO)return '';
   if(!S.supCarregado&&!S.supCarregando)carregarSup();
   var gs=supGrupos();
   if(!gs.length)return '';
