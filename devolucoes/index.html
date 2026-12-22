@@ -1488,13 +1488,8 @@ function aprov(){
   var linhas=l.map(function(c){var p=prazoInfo(c);
     var sub=subCaso(c);
     var B=function(cls,a,txt,tip){return '<button type="button" class="btn'+(cls?' '+cls:'')+'" data-a="'+a+'" data-v="'+c.id+'"'+(tip?' title="'+tip+'"':'')+'>'+txt+'</button>';};
-    var sec=[B('ghost','caso','Ver caso')],pri='';
+    var sec=[],pri=B('','caso','Ver caso');
     if(!c.semPrazo&&c.prazo<=0)sec.push(B('ghost','tirarLista','Tirar da lista','Prazo vencido: não há mais o que responder'));
-    if(c.pedirInfo){sec.push(B('ghost','aceitarDev',ICO.enviar+'Aceitar a devolução'),B('ghost','forcar','Pedir contestação à Sandy','Não envia nada'));pri=B('','fotosCaso','Enviar mais fotos');}
-    else if(c.decidir){sec.push(B('ghost','forcar','Pedir contestação à Sandy','Não envia nada'));pri=B('','concordar','Encerrar sem contestar','Não envia nada');}
-    else if(/^Fechada/.test(c.mkt||'')){pri='<span class="tag warn">'+tico('alert')+'O Mercado Livre já decidiu</span>';}
-    else if(APROX[c.id]){sec.push('<button type="button" class="btn ghost" data-a="desfazerLig" data-v="'+APROX[c.id].rec+'">Desfazer</button>');pri='<button type="button" class="btn" data-a="confirmarLig" data-v="'+APROX[c.id].rec+'">Confirmar ligação</button>';}
-    else pri=B('','aprovar',ICO.enviar+'Aprovar e enviar');
     return '<section class="cardrow ap" id="aprov-'+c.id+'"><div class="ap-h">'+mk(c.mk,true)+'<span class="m"><b>'+esc(c.produto)+'</b><span class="sub">'+esc(sub)+'</span></span><span class="tag '+p.cls+'">'+tico(p.cls==='bad'?'alert':'clock')+p.t+'</span></div><p class="why">'+esc(c.problema)+'</p>'+aproxAviso(c.id)+'<div class="cr-act">'+sec.join('')+pri+'</div></section>';}).join('');
   var vazio=S.casos.filter(function(c){return c.st===3;}).length===0?'Nada aguardando a sua aprovação agora.':'Nenhum caso com esses filtros.';
   return head()+blocoSuporte()+'<section class="card tight">'+toolbar('aprov','Buscar por produto ou pedido')+'</section>'+(linhas||'<div class="empty">'+vazio+'</div>');
