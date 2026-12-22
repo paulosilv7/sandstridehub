@@ -50,14 +50,15 @@ begin
            case when bool_or(prim)
                 then max(gpd0) - case when bool_or(pk_pech) then coalesce(public.lucro_valor_geral(loja_id, min(dia), 'Embalagem'), 0) else 0 end
                 else 0 end as gpd,
-           string_agg(distinct pnome, ' + ') as produtos, sum(quantidade) as qtd
+           string_agg(distinct pnome, ' + ') as produtos, sum(quantidade) as qtd,
+           (array_agg(produto_id) filter (where produto_id is not null))[1] as prod1
       from it group by pid, loja_id
   ), ult as (
     select * from ped order by pago_em desc limit greatest(least(coalesce(p_n, 5), 20), 1)
   )
   select coalesce(jsonb_agg(jsonb_build_object(
       'id', u.pid, 'pedido', u.ext, 'pago_em', u.pago_em, 'loja', l.apelido, 'mkt', l.marketplace,
-      'produto', u.produtos, 'qtd', u.qtd, 'pares', u.pares, 'fat', u.fat_bruto - u.dv,
+      'produto', u.produtos, 'produto_id', u.prod1, 'qtd', u.qtd, 'pares', u.pares, 'fat', u.fat_bruto - u.dv,
       'lucro', case when u.pend then null else (u.fat_bruto - u.dv) * (1 - u.aliq) - u.custo - u.taxa - u.frete - (u.pares * u.gp + u.gpd) end
     ) order by u.pago_em desc), '[]'::jsonb) into r
   from ult u join public.lojas l on l.id = u.loja_id;

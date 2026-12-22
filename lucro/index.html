@@ -127,21 +127,20 @@ body{overflow-x:clip}
 .pc2 .pv,.pf .pv{font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.05}
 
 
-/* ultimas vendas */
-.ult .ur{display:grid;grid-template-columns:54px 40px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 14px;margin:0 -14px;border-top:1px solid var(--line);border-radius:16px;font-variant-numeric:tabular-nums;transition:background .18s}
-.ult .ur:first-child{border-top:0}
+/* ultimas vendas (briefing: grade de 4 px, pesos 400/500/600, hover 120 ms) */
+.ult .ur{display:grid;grid-template-columns:48px 40px minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:12px 16px;margin:0 -16px;border-radius:16px;font-variant-numeric:tabular-nums;transition:background .12s cubic-bezier(.2,.7,.2,1)}
 .ult .ur:hover{background:#ECECEA}
 :root[data-theme="dark"] .ult .ur:hover{background:#242424}
 .ult .uh{font-size:13px;color:var(--muted)}
-.ult .un{font-size:14.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ult .ul{font-size:12.5px;color:var(--muted);margin-top:2px}
+.ult .un{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ult .ul{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:4px}
 .ult .uf{font-size:13px;color:var(--muted);text-align:right}
-.ult .uv{font-size:17px;font-weight:500;letter-spacing:-.02em;text-align:right;min-width:84px}
-.ult .uv.g{color:var(--good)}.ult .uv.r{color:var(--bad)}.ult .uv.m{color:var(--muted);font-size:13px;font-weight:400}
-.ult .ur.novo{animation:ultnovo 1.6s ease-out}
-@keyframes ultnovo{from{background:var(--info-bg)}to{background:transparent}}
-.ult .th{width:40px;height:40px;border-radius:13px;font-size:12px}
-@media (max-width:700px){.ult .ur{grid-template-columns:46px 36px minmax(0,1fr) auto}.ult .uf{display:none}}
+.ult .uv{font-size:16px;font-weight:600;letter-spacing:-.02em;text-align:right;min-width:96px}
+.ult .uv.g{color:var(--good)}.ult .uv.r{color:var(--bad)}
+.ult .uv .sc{display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:500;color:var(--muted);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 45%,transparent) 0 2px,transparent 2px 6px)}
+.ult .th{width:40px;height:40px;border-radius:12px;font-size:12px}
+@media (prefers-reduced-motion:no-preference){.ult .ur.novo{animation:ultnovo .4s cubic-bezier(.2,.7,.2,1) both}@keyframes ultnovo{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}}
+@media (max-width:700px){.ult .ur{grid-template-columns:40px 40px minmax(0,1fr) auto;gap:12px}.ult .uf{display:none}.ult .uv{min-width:0}}
 
 /* lojas e composição */
 .mid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:stretch}
@@ -572,7 +571,7 @@ html.tv-on,html.tv-on body{overflow:hidden!important;scrollbar-width:none}html.t
   </section>
 
   <section class="card ult">
-    <div class="chead"><h2 class="sech">Últimas vendas</h2><span class="sub" id="ultSub" style="margin:0"></span></div>
+    <div class="chead"><h2 class="sech">Últimas vendas</h2></div>
     <div id="ultList"></div>
   </section>
 
@@ -1513,15 +1512,15 @@ var MKT_ROT={mercado_livre:'Mercado Livre',shopee:'Shopee',tiktok_shop:'TikTok S
 function renderUlt(){
   var el=$('#ultList');if(!el)return;
   var lista=ULT.filter(function(o){return filtro==='all'||(MKTC[o.mkt]||'ml')===filtro}).slice(0,5);
-  $('#ultSub').textContent=lista.length?'as 5 mais recentes de hoje':'';
   if(!lista.length){el.innerHTML='<p class="sub" style="margin:0">Ainda sem vendas confirmadas hoje.</p>';return}
   el.innerHTML=lista.map(function(o){
     var h=new Date(o.pago_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
     var nm=o.produto||'Produto',c=corDe(nm),ini=iniciais(nm);
     var q=+o.qtd>1?' · '+o.qtd+' un.':'';
-    var lv=o.lucro==null?'<div class="uv m">sem custo</div>':'<div class="uv '+(+o.lucro>=0?'g':'r')+'">'+(+o.lucro>=0?'+':'−')+' '+brl(Math.abs(+o.lucro))+'</div>';
+    var lv=o.lucro==null?'<div class="uv"><span class="sc">sem custo</span></div>':'<div class="uv '+(+o.lucro>=0?'g':'r')+'">'+(+o.lucro>=0?'+ ':'− ')+brl(Math.abs(+o.lucro))+'</div>';
     var novo=(ULT_IDS&&!ULT_IDS[o.id])?' novo':'';
-    return '<div class="ur'+novo+'"><div class="uh">'+h+'</div><div class="th" style="background:'+c+'">'+ini+'</div><div style="min-width:0"><div class="un">'+esc(nm)+'</div><div class="ul">'+esc(o.loja)+' · '+(MKT_ROT[o.mkt]||'')+q+'</div></div><div class="uf">'+brl(+o.fat)+'</div>'+lv+'</div>';
+    var th=thumbProd({id:o.produto_id},c,ini),mk=MKTC[o.mkt]||'ml';
+    return '<div class="ur'+novo+'"><div class="uh">'+h+'</div>'+th+'<div style="min-width:0"><div class="un">'+esc(nm)+'</div><div class="ul">'+mkLogo(mk)+'<span>'+esc(o.loja)+q+'</span></div></div><div class="uf">'+brl(+o.fat)+'</div>'+lv+'</div>';
   }).join('');
   ULT_IDS={};ULT.forEach(function(o){ULT_IDS[o.id]=1});
 }
