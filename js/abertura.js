@@ -70,24 +70,24 @@ export async function abertura() {
     { opacity: 0, offset: 0 }, { opacity: 1, offset: .35 }, { opacity: .45, offset: .6 }, { opacity: 0, offset: 1 }], 450, 1300, 'linear');
   anima(q('.ab-escrita'), [
     { opacity: 1, filter: 'blur(0)', transform: 'scale(1)' },
-    { opacity: 0, filter: 'blur(8px)', transform: 'scale(.8)' }], 1250, 420, 'ease-in-out');
+    { opacity: 0, filter: 'blur(8px)', transform: 'scale(.8)' }], 1200, 300, 'ease-in-out');
   anima(q('.ab-simbolo'), [
     { transform: 'translateY(0) scale(1)', opacity: 1 },
-    { transform: `translateY(${alvo}px) scale(1)`, opacity: 1 }], 1250, 520);
+    { transform: `translateY(${alvo}px) scale(1)`, opacity: 1 }], 1450, 450);
   anima(q('.ab-simbolo'), [
     { transform: `translateY(${alvo}px) scale(1)`, opacity: 1 },
-    { transform: `translateY(${alvo}px) scale(.25)`, opacity: 0 }], 1770, 300, 'ease-in');
+    { transform: `translateY(${alvo}px) scale(.25)`, opacity: 0 }], 1900, 280, 'ease-in');
   anima(q('.ab-disco'), [
     { opacity: 0, transform: 'scale(.2)', offset: 0 },
     { opacity: 1, transform: 'scale(1)', offset: .42, easing: 'ease-in' },
-    { opacity: 1, transform: `scale(${S})`, offset: 1 }], 1800, 770, ease);
+    { opacity: 1, transform: `scale(${S})`, offset: 1 }], 1920, 770, ease);
 
   if (irisOk) {
     const max = diag / 2 + 120;
-    el.animate({ '--ab-r': ['-80px', `${max}px`] }, { delay: t(2400), duration: t(620), easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+    el.animate({ '--ab-r': ['-80px', `${max}px`] }, { delay: t(2550), duration: t(620), easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
   } else {
-    el.animate({ opacity: [1, 0] }, { delay: t(2400), duration: t(450), fill: 'forwards' });
+    el.animate({ opacity: [1, 0] }, { delay: t(2550), duration: t(450), fill: 'forwards' });
   }
   if (param === 'lento') el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = 0.12; });
-  else setTimeout(() => { if (!fechado) { fechado = true; el.remove(); } }, t(3100));
+  else setTimeout(() => { if (!fechado) { fechado = true; el.remove(); } }, t(3250));
 }
