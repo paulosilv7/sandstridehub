@@ -104,9 +104,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .skl{display:flex;flex-direction:column;gap:2px;min-width:0}
 .sk{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 var(--e3);min-width:0}
 .sk b{font-size:15px;font-weight:600}
-.sk .md,.sk .qt{font-size:12px;color:var(--suave)}
-.sk .qt{font-weight:600;color:var(--texto)}
-.meta .cp{font-weight:600;color:var(--texto);text-decoration:underline;text-decoration-color:var(--borda)}
+.sk .md{font-size:12px;color:var(--suave)}
+.meta .cp{font-weight:400;color:inherit;text-decoration:underline;text-decoration-color:transparent}
 .meta .cp:hover{text-decoration-color:currentColor}
 .meta{font-size:12px;color:var(--suave);display:flex;flex-wrap:wrap;gap:0 var(--e3)}
 .meta button{color:inherit;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color var(--t-rapido)}
@@ -489,9 +488,9 @@ function linha(r,pend,pp){
   var hh={day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'};
   var sku=(r.itens||[]).map(function(i){
     var v=[i.cor,i.num].filter(Boolean).join(' · ');
-    return '<div class="sk"><b>'+esc(v||i.modelo)+'</b>'+(nomes.length>1?'<span class="md">'+esc(i.modelo)+'</span>':'')+(Number(i.pares)>1?'<span class="qt">'+plural(Number(i.pares),'par','pares')+'</span>':'')+'</div>';
+    return '<div class="sk"><b>'+esc(v||i.modelo)+'</b>'+(nomes.length>1?'<span class="md">'+esc(i.modelo)+'</span>':'')+'</div>';
   }).join('');
-  var meta='<div class="meta"><button type="button" class="cp" data-p="'+esc(r.pedido)+'" title="Copiar número do pedido">#'+esc(r.pedido)+'</button><span>'+esc(r.loja)+'</span><span>Venda '+fmt(r.vendido_em,{day:'2-digit',month:'2-digit'})+'</span><span>Cancelou '+fmt(r.detectado_em,hh).replace(', ',' ')+'</span>'+
+  var meta='<div class="meta"><button type="button" class="cp" data-p="'+esc(r.pedido)+'" title="Copiar número do pedido">#'+esc(r.pedido)+'</button><span>'+esc(r.loja)+'</span><span>Cancelou '+fmt(r.detectado_em,hh).replace(', ',' ')+'</span>'+
     (!pend&&r.conferido_em?'<span>Abatido por '+esc(r.conferido_nome||'a equipe')+' em '+fmt(r.conferido_em,hh).replace(', ',' ')+'</span>':'')+'</div>';
   return '<div class="lin'+(pend?'':' feito')+(S.antes[r.id]?'':' novo')+'" data-id="'+esc(r.id)+'" title="'+esc(titulo)+'">'+
     '<input type="checkbox" class="ck" data-id="'+esc(r.id)+'" aria-label="Selecionar pedido '+esc(r.pedido)+'">'+mk(r.marketplace)+
