@@ -86,9 +86,10 @@ h1,h2,h3,p{margin:0}
 .sy-p{margin:0;font-size:15px;line-height:1.5}
 .sy-kv{display:flex;flex-direction:column;gap:12px;padding:12px 16px;border-radius:16px;background:var(--card)}
 .sy-kv .k{font-size:12px;font-weight:500;color:var(--mut)}.sy-kv .v{font-size:14px;line-height:1.45;margin-top:2px}
+.sy-det summary::after{content:'›';display:inline-block;margin-left:8px;transition:transform .2s cubic-bezier(.2,.7,.2,1)}.sy-det[open] summary::after{transform:rotate(90deg)}@media(prefers-reduced-motion:reduce){.sy-det summary::after{transition:none}}
 .sy-det summary{cursor:pointer;font-size:13px;font-weight:500;color:var(--mut);list-style:none}.sy-det summary::-webkit-details-marker{display:none}
 .sy-det ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
-.sy-al{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:16px;background:var(--disp-bg);color:var(--disp);font-size:14px;line-height:1.45}.sy-al svg{flex:none;width:18px;height:18px;margin-top:1px}
+.sy-al{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:16px;background:var(--disp-bg);color:var(--disp);font-size:14px;line-height:1.45}.sy-al svg{flex:none;width:18px;height:18px;margin-top:1px}.sy-al b{font-weight:600}.sy-al ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
 .sy-acts{display:flex;gap:12px;flex-wrap:wrap}
 @media(max-width:700px){.sy{padding:16px}.sy-acts{display:grid;grid-template-columns:1fr 1fr}.sy-acts .lg{grid-column:1/-1}}
 .tag.pensa{background:var(--soft);color:var(--ink2)}.tag.pensa svg{animation:gira 1s linear infinite;flex:none}
@@ -1429,7 +1430,7 @@ function relatoHtml(r){
   var cs=caso(S.casoId)||{};
   var rec={contestar:['Sugere contestar','good'],nao_contestar:['Sugere aceitar a devolução','warn']}[r.recomendacao]||['',''];
   var ci=(r.visao&&r.visao.comparacao_itens)||'';
-  var al=(r.alertas||[]).filter(function(a,ix,arr){return arr.indexOf(a)===ix;}).map(function(a){return '<div class="sy-al">'+tico('alert')+'<span>'+esc(a)+'</span></div>';}).join('');
+  var alL=(r.alertas||[]).filter(function(a,ix,arr){return arr.indexOf(a)===ix;}),al=alL.length?'<div class="sy-al">'+tico('alert')+'<div><b>Atenção</b><ul>'+alL.map(function(a){return '<li>'+esc(a)+'</li>';}).join('')+'</ul></div></div>':'';
   var pvn=(r.provas||[]).length,pv=(r.provas||[]).map(function(a){return '<li>'+esc(a)+'</li>';}).join('');
   var nm=NOME_MK[cs.mk]||'marketplace';
   var CATROT={'dano-fisico':'Dano físico','retorno-nao-recebido':'Devolução não recebida','nao-recebimento-original':'Não recebeu o original','acessorio-faltante':'Peça faltando','mesmo-problema-original':'Mesmo problema já relatado','produto-ausente':'Pacote vazio','produto-diferente':'Produto diferente','retorno-conforme':'Retorno conforme','embalagem-isolada':'Só a embalagem','sujeira-manchas':'Sujeira ou manchas'};
