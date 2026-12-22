@@ -113,9 +113,36 @@ async function opcoesML(caso: any, tk: string) {
   }
   return { aberto: pode && motivos.length > 0, fechado_ml: fechado, resolucao: c.j?.resolution ?? null, situacao: String(c.j?.status ?? ""), pode_aceitar: ac.includes("return_review_ok") || ac.includes("return_review_unified_ok"), motivos, acoes: ac };
 }
-// Ação de revisão: o ML migrou para /marketplace/v2 (corpo é um objeto). Tenta o caminho novo e, só se der 404, o antigo (corpo em lista).
+// Ação de revisão. O ML unificou tudo em POST /post-purchase/v1/returns/{return_id}/return-review.
+// Um 400 não altera nada no caso, então tentamos os formatos de corpo conhecidos em ordem e paramos no primeiro aceito.
+async function dadosDevolucaoML(caso: any, tk: string): Promise<{ rid: string; orders: string[] }> {
+  const r = await ml("GET", `/post-purchase/v2/claims/${caso.solicitacao_id}/returns`, tk);
+  const rid = String(r.j?.id ?? r.j?.return_id ?? "");
+  const orders = (Array.isArray(r.j?.orders) ? r.j.orders : []).map((o: any) => String(o?.order_id ?? "")).filter(Boolean);
+  return { rid, orders: orders.length ? orders : [String(caso.pedido ?? "")].filter(Boolean) };
+}
 async function revisarML(caso: any, tk: string, acao: "fail" | "ok", corpo?: { reason: string; message: string; attachments: string[] }): Promise<Res> {
   const id = caso.solicitacao_id;
+  // Aceitar (ok) continua no caminho que já funciona; só a contestação usa o endpoint unificado.
+  const { rid, orders } = acao === "fail" ? await dadosDevolucaoML(caso, tk) : { rid: "", orders: [] as string[] };
+  if (rid) {
+    const ord = (extra: (o: string) => any) => ({ orders: orders.map((o) => ({ order_id: Number(o), ...extra(o) })) });
+    const formatos: any[] = [
+          ord(() => ({ status: "failed", reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments })),
+          ord(() => ({ status: "failed", reason_id: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments })),
+          { reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments },
+          { status: "failed", reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments },
+          ord(() => ({ reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments })),
+    ];
+    const erros: string[] = [];
+    for (let i = 0; i < formatos.length; i++) {
+      const r = await ml("POST", `/post-purchase/v1/returns/${rid}/return-review`, tk, { json: formatos[i] });
+      if (r.ok || r.status !== 400) return r.ok ? r : { ...r, erro: `${r.erro} (formato ${i + 1})` };
+      erros.push(r.erro.slice(0, 80));
+    }
+    return { ok: false, status: 400, j: null, erro: `Nenhum formato aceito pelo ML: ${erros[0]}` };
+  }
+  // Sem return_id: caminho antigo por claim.
   const novo = await ml("POST", `/marketplace/v2/claims/${id}/actions/return-review-${acao}`, tk, corpo ? { json: corpo } : {});
   if (novo.ok || novo.status !== 404) return novo;
   const antigo = await ml("POST", `/post-purchase/v1/claims/${id}/actions/return-review-${acao}`, tk, corpo ? { json: [corpo] } : {});

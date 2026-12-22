@@ -658,13 +658,15 @@ var APROX={};
 function aproxAviso(id,grande){var a=APROX[id];if(!a)return '';if(!grande)return '<span class="tag warn">'+tico('alert')+'Ligado por aproximação · confira</span>';return '<span class="tag bad" style="white-space:normal;text-align:left;line-height:1.35;'+(grande?'font-size:14px;padding:10px 12px':'')+'">⚠ LIGADO POR APROXIMAÇÃO: o número da etiqueta não bateu exato. Confira se este lote é mesmo deste caso.</span>';}
 function aproxCaso(id){var a=APROX[id];if(!a)return '';return '<section class="card" style="gap:10px;border:2px solid var(--bad,#D64545)"><h2 class="sech">⚠ Confira a ligação deste lote</h2><div class="sub" style="font-size:14px;line-height:1.5">O sistema ligou este lote a este caso por aproximação, porque o número lido na etiqueta ficou parecido com o do caso, mas não igual. '+esc(a.det)+'</div><div class="sub">Compare a foto da etiqueta com o número do pedido e confirme. Se não for este caso, desfaça.</div><div class="row" style="gap:8px"><button type="button" class="btn" data-a="confirmarLig" data-v="'+a.rec+'">Confirmar: está certo</button><button type="button" class="btn ghost" data-a="desfazerLig" data-v="'+a.rec+'">Desfazer ligação</button></div></section>';}
 async function ligacaoAcao(rec,acao){if(S.decidindo)return;S.decidindo=true;try{var r=await SB.rpc(acao==='c'?'devol_confirmar_ligacao':'devol_desfazer_ligacao',{p_rec:rec});if(r.error)throw new Error(r.error.message);toast(acao==='c'?'Ligação confirmada.':'Ligação desfeita. O lote voltou para Lotes sem caso.');await carregar();if(S.tela==='caso'&&S.casoId&&!APROX[S.casoId]&&acao==='d'){if(S.prev==='aprov')marcarVoltaAprov();S.tela='aprov';render(false,true);}else render(true,false);}catch(e){toast('Não consegui: '+((e&&e.message)||'erro'));}finally{S.decidindo=false;}}
+/* O banco entrega no máximo 1000 linhas por consulta; as fotos já passam disso, então lê em páginas. */
+async function anexosTodos(){var tudo=[],de=0,PG=1000;for(;;){var r=await SB.from('devol_anexos').select('caso_id').neq('estado','excluido').not('caso_id','is',null).order('id',{ascending:true}).range(de,de+PG-1);if(r.error)return r;tudo=tudo.concat(r.data||[]);if(!r.data||r.data.length<PG||de>20000)break;de+=PG;}return {data:tudo,error:null};}
 async function carregar(){S.supCarregado=false;carregarMotivos();
   var qCasos=SB.from('devol_casos').select('id,loja_id,solicitacao_id,pedido,produto,motivo_original,status,prazo_em,valor_em_risco,valor_revertido,valor_conciliado,protocolo,atualizado_em,tipo_origem,etapa_origem,situacao_mkt,acoes_loja,desfecho,valor_reembolsado,valor_pedido,cobertura_ml,custo_frete,frete_lido,arquivado_em,decidido_em,etapa_fisica,etapa_fisica_em,enviado_mkt_em').order('atualizado_em',{ascending:false}).limit(1000);
   if(WM_CASOS)qCasos=qCasos.or('arquivado_em.is.null,atualizado_em.gt.'+WM_CASOS);
   var q=await Promise.all([
     SB.from('lojas').select('id,marketplace,apelido,ativa').eq('ativa',true),
     qCasos,
-    SB.from('devol_anexos').select('caso_id').neq('estado','excluido').not('caso_id','is',null),
+    anexosTodos(),
     SB.from('devol_config').select('chave,valor'),
     SB.from('devol_regras').select('*').order('criado_em'),
     SB.from('devol_economia').select('*,devol_casos(loja_id,pedido,solicitacao_id)').order('criado_em',{ascending:false}),
