@@ -115,16 +115,24 @@ async function opcoesML(caso: any, tk: string) {
 }
 // Ação de revisão. O ML unificou tudo em POST /post-purchase/v1/returns/{return_id}/return-review.
 // Um 400 não altera nada no caso, então tentamos os formatos de corpo conhecidos em ordem e paramos no primeiro aceito.
-async function dadosDevolucaoML(caso: any, tk: string): Promise<{ rid: string; orders: string[] }> {
-  const r = await ml("GET", `/post-purchase/v2/claims/${caso.solicitacao_id}/returns`, tk);
+async function dadosDevolucaoML(caso: any, tk: string): Promise<{ rid: string; orders: string[]; erro: string }> {
+  // O ML responde 429 (muitas requisições) quando há leituras em paralelo: espera e tenta de novo.
+  let r = await ml("GET", `/post-purchase/v2/claims/${caso.solicitacao_id}/returns`, tk);
+  for (const espera of [2000, 4000, 7000]) {
+    if (r.status !== 429 && r.status < 500) break;
+    await new Promise((ok) => setTimeout(ok, espera));
+    r = await ml("GET", `/post-purchase/v2/claims/${caso.solicitacao_id}/returns`, tk);
+  }
   const rid = String(r.j?.id ?? r.j?.return_id ?? "");
   const orders = (Array.isArray(r.j?.orders) ? r.j.orders : []).map((o: any) => String(o?.order_id ?? "")).filter(Boolean);
-  return { rid, orders: orders.length ? orders : [String(caso.pedido ?? "")].filter(Boolean) };
+  return { rid, orders: orders.length ? orders : [String(caso.pedido ?? "")].filter(Boolean), erro: rid ? "" : r.erro };
 }
 async function revisarML(caso: any, tk: string, acao: "fail" | "ok", corpo?: { reason: string; message: string; attachments: string[] }): Promise<Res> {
   const id = caso.solicitacao_id;
   // Aceitar (ok) continua no caminho que já funciona; só a contestação usa o endpoint unificado.
-  const { rid, orders } = acao === "fail" ? await dadosDevolucaoML(caso, tk) : { rid: "", orders: [] as string[] };
+  const dev = acao === "fail" ? await dadosDevolucaoML(caso, tk) : { rid: "", orders: [] as string[], erro: "" };
+  const { rid, orders } = dev;
+  if (acao === "fail" && !rid) return { ok: false, status: 0, j: null, erro: `Não consegui ler o número da devolução no Mercado Livre agora (${dev.erro || "sem resposta"}). Tente de novo em 1 minuto.` };
   if (rid) {
     const ord = (extra: (o: string) => any) => ({ orders: orders.map((o) => ({ order_id: Number(o), ...extra(o) })) });
     const formatos: any[] = [
