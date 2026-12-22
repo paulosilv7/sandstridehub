@@ -106,7 +106,7 @@ body{overflow-x:clip}
 .duo>.card{min-width:0}
 /* ranking de produtos (briefing: 1o lugar em linha de destaque, demais normais) */
 .rkl{display:flex;flex-direction:column;gap:4px}
-.rr2{display:grid;grid-template-columns:40px 40px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 16px;margin:0 -16px;border-radius:16px;font-variant-numeric:tabular-nums;transition:background .12s cubic-bezier(.2,.7,.2,1)}
+.rr2{display:grid;grid-template-columns:40px 64px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 16px;margin:0 -16px;border-radius:16px;font-variant-numeric:tabular-nums;transition:background .12s cubic-bezier(.2,.7,.2,1)}
 .rr2:hover{background:#ECECEA}
 :root[data-theme="dark"] .rr2:hover{background:#242424}
 .rr2 .rn{font-size:16px;font-weight:600;color:var(--muted);text-align:center}
@@ -123,7 +123,9 @@ body{overflow-x:clip}
 .rr2.r1 .ds{color:#C9DAFF}
 .rr2.r1 .pv{font-size:24px}
 .rr2.r1 .bar{background:rgba(255,255,255,.22)}.rr2.r1 .bar span{background:#fff;opacity:1}
-.rr2.r1 .th{width:48px;height:48px;border-radius:16px}
+.rr2.r1{grid-template-columns:40px 76px minmax(0,1fr) auto}
+.rr2.r1 .thw{--s:48px;--ring:var(--accent)}
+.rr2.r1 .th{border-radius:16px}
 .crown{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:no-preference){.rr2.r1 .crown{animation:coroa .6s .5s cubic-bezier(.2,.7,.2,1) both}@keyframes coroa{0%{opacity:0;translate:0 -12px;rotate:-14deg}60%{opacity:1;rotate:6deg}100%{opacity:1;translate:0 0;rotate:0deg}}}
 .ult{display:flex;flex-direction:column}
@@ -136,7 +138,7 @@ body{overflow-x:clip}
 
 
 /* ultimas vendas (briefing: grade de 4 px, pesos 400/500/600, hover 120 ms) */
-.ult .ur{display:grid;grid-template-columns:48px 40px minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:12px 16px;margin:0 -16px;border-radius:16px;font-variant-numeric:tabular-nums;transition:background .12s cubic-bezier(.2,.7,.2,1)}
+.ult .ur{display:grid;grid-template-columns:48px 64px minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:12px 16px;margin:0 -16px;border-radius:16px;font-variant-numeric:tabular-nums;transition:background .12s cubic-bezier(.2,.7,.2,1)}
 .ult .ur:hover{background:#ECECEA}
 :root[data-theme="dark"] .ult .ur:hover{background:#242424}
 .ult .uh{font-size:13px;color:var(--muted)}
@@ -146,9 +148,14 @@ body{overflow-x:clip}
 .ult .uv{font-size:16px;font-weight:600;letter-spacing:-.02em;text-align:right;min-width:96px}
 .ult .uv.g{color:var(--good)}.ult .uv.r{color:var(--bad)}
 .ult .uv .sc{display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:500;color:var(--ink);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 45%,transparent) 0 2px,transparent 2px 6px)}
-.ult .th{width:40px;height:40px;border-radius:12px;font-size:12px}
+.thw{--s:40px;--ring:var(--card);position:relative;width:calc(var(--s)*1.6);height:var(--s);flex:none}
+.thw .th{position:absolute;top:0;width:var(--s);height:var(--s);border-radius:12px;font-size:12px;overflow:hidden}
+.thw.um .th{left:calc(var(--s)*.3)}
+.thw.km .th:nth-child(1){left:0}
+.thw.km .th:nth-child(2){left:calc(var(--s)*.6);box-shadow:0 0 0 2px var(--ring)}
+.thw .th img{width:100%;height:100%;object-fit:cover}
 @media (prefers-reduced-motion:no-preference){.ult .ur.novo{animation:ultnovo .4s cubic-bezier(.2,.7,.2,1) both}@keyframes ultnovo{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}}
-@media (max-width:700px){.ult .ur{grid-template-columns:40px 40px minmax(0,1fr) auto;gap:12px}.ult .uf{display:none}.ult .uv{min-width:0}}
+@media (max-width:700px){.ult .ur{grid-template-columns:40px 64px minmax(0,1fr) auto;gap:12px}.ult .uf{display:none}.ult .uv{min-width:0}}
 
 /* lojas e composição */
 .mid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:stretch}
@@ -1104,7 +1111,7 @@ function render(){
   var maxS=PROD.length?Math.max(PROD[0].luc,1):1;
   var CROWN='<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5L3 8z"/><path d="M5 21h14"/></svg>';
   function card(p,i){
-    var pm=p.fat>0?p.luc/p.fat:0,c=corDe(p.n),ini=iniciais(p.n),th=thumbProd(p,c,ini);
+    var pm=p.fat>0?p.luc/p.fat:0,c=corDe(p.n),ini=iniciais(p.n),th=thumbVenda((RKF[p.id]||{}).fotos,(RKF[p.id]||{}).kit,p,c,ini);
     var low=(pm<mar*.6&&p.fat>0)?' <span class="pill warn">Margem baixa</span>':'';
     var bw=Math.max(2,Math.min(100,p.luc/maxS*100)),sh=T.luc>0?p.luc/T.luc:0;
     var ds=p.pares+' pares · margem '+pct(pm)+(i===0&&T.luc>0?' · '+pct(sh)+' do lucro':'');
@@ -1431,6 +1438,15 @@ function relogio(){
 }
 var FOTOS=null;
 function urlFoto(f,t){if(!f)return '';if(/^https?:|^data:/.test(f))return f;if(f.indexOf('sb:')===0)return window.SB_URL+'/storage/v1/object/public/fotos-estoque/'+encodeURI(f.slice(3));return ''}
+function thumbUrl(f,c,ini){return '<div class="th ft" data-i="'+esc(ini)+'" style="background:'+c+'"><img src="'+esc(urlFoto(f,240))+'" alt="" loading="lazy" onerror="var q=this.parentNode;q.classList.remove(\'ft\');q.textContent=q.dataset.i"></div>'}
+/* foto da cor vendida; kit mostra duas fotos sobrepostas */
+function thumbVenda(fotos,kit,p,c,ini){
+  if(fotos&&fotos.length){
+    if(kit)return '<div class="thw km">'+thumbUrl(fotos[0],c,ini)+thumbUrl(fotos[1]||fotos[0],c,ini)+'</div>';
+    return '<div class="thw um">'+thumbUrl(fotos[0],c,ini)+'</div>';
+  }
+  return '<div class="thw '+(kit?'km':'um')+'">'+thumbProd(p,c,ini)+(kit?thumbProd(p,c,ini):'')+'</div>';
+}
 function thumbProd(p,c,ini){
   var f=FOTOS&&FOTOS[p.id];
   if(!f)return '<div class="th" style="background:'+c+'">'+ini+'</div>';
@@ -1509,7 +1525,7 @@ function agendar(){
   MARCA_TIMER=setTimeout(function(){if(!document.hidden)carregar();agendar()},Math.max(1000,proximaMarca()-Date.now()+500));
 }
 
-var ULT=[],ULT_IDS=null;
+var ULT=[],ULT_IDS=null,RKF={};
 function ajustarUlt(){
   var el=$('#ultList');if(!el)return;
   var rows=[].slice.call(el.querySelectorAll('.ur'));
@@ -1531,7 +1547,7 @@ function renderUlt(){
     var q=+o.qtd>1?' · '+o.qtd+' un.':'';
     var lv=o.lucro==null?'<div class="uv"><span class="sc">sem custo</span></div>':'<div class="uv '+(+o.lucro>=0?'g':'r')+'">'+(+o.lucro>=0?'+ ':'− ')+brl(Math.abs(+o.lucro))+'</div>';
     var novo=(ULT_IDS&&!ULT_IDS[o.id])?' novo':'';
-    var th=thumbProd({id:o.produto_id},c,ini),mk=MKTC[o.mkt]||'ml';
+    var th=thumbVenda(o.fotos,o.kit,{id:o.produto_id},c,ini),mk=MKTC[o.mkt]||'ml';
     return '<div class="ur'+novo+'"><div class="uh">'+h+'</div>'+th+'<div style="min-width:0"><div class="un">'+esc(nm)+'</div><div class="ul">'+mkLogo(mk)+'<span>'+esc(o.loja)+q+'</span></div></div><div class="uf">'+brl(+o.fat)+'</div>'+lv+'</div>';
   }).join('');
   ajustarUlt();
@@ -1539,9 +1555,11 @@ function renderUlt(){
 }
 async function carregarUltimos(){
   try{
-    var r=await SB.rpc('lucro_ultimos_pedidos',{p_n:20});
+    var rs=await Promise.all([SB.rpc('lucro_ultimos_pedidos',{p_n:30}),SB.rpc('lucro_fotos_ranking')]);
+    var r=rs[0];
+    if(!rs[1].error&&rs[1].data)RKF=rs[1].data;
     if(r.error||!Array.isArray(r.data))return;
-    ULT=r.data;renderUlt();
+    ULT=r.data;render();
   }catch(e){}
 }
 async function carregar(){

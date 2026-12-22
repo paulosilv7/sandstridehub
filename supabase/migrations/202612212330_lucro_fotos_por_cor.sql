@@ -1,0 +1,4 @@
+-- Fotos por cor no Lucro ao vivo (Ultimas vendas e ranking).
+-- lucro_fotos_sku(sku): modelo + cor do SKU -> est_produtos.foto; kit devolve uma foto por cor.
+-- lucro_fotos_ranking(dia): para cada produto vendido no dia, as fotos do SKU que mais saiu.
+-- lucro_ultimos_pedidos passou a devolver 'fotos' e 'kit' (definicoes aplicadas direto no banco em 21/12/2026).
