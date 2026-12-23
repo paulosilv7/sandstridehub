@@ -148,7 +148,9 @@ async function revisarOkML(caso: any, tk: string): Promise<Res> {
 async function contestarML(caso: any, tk: string, motivo: any, texto: string, fotos: { blob: Blob; nome: string; mime: string }[]): Promise<Res & { fotos: number }> {
   const nomes: string[] = await em3(fotos, async (f) => {
     const fd = new FormData(); fd.append("file", new File([f.blob], f.nome, { type: f.mime }));
-    const up = await ml("POST", `/post-purchase/v1/claims/${caso.solicitacao_id}/returns/attachments`, tk, { form: fd });
+    const sobe = () => ml("POST", `/post-purchase/v1/claims/${caso.solicitacao_id}/returns/attachments`, tk, { form: fd });
+    let up = await sobe();
+    if (up.status === 429 || up.status >= 500) { await new Promise((ok) => setTimeout(ok, 2000)); up = await sobe(); }
     return up.ok && up.j?.file_name ? String(up.j.file_name) : null;
   });
   if (motivo.exige_fotos && !nomes.length) return { ok: false, status: 0, j: null, erro: "Não consegui enviar as fotos para o Mercado Livre.", fotos: 0 };
