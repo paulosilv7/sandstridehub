@@ -113,52 +113,31 @@ async function opcoesML(caso: any, tk: string) {
   }
   return { aberto: pode && motivos.length > 0, fechado_ml: fechado, resolucao: c.j?.resolution ?? null, situacao: String(c.j?.status ?? ""), pode_aceitar: ac.includes("return_review_ok") || ac.includes("return_review_unified_ok"), motivos, acoes: ac };
 }
-// Ação de revisão. O ML unificou tudo em POST /post-purchase/v1/returns/{return_id}/return-review.
-// Um 400 não altera nada no caso, então tentamos os formatos de corpo conhecidos em ordem e paramos no primeiro aceito.
-async function dadosDevolucaoML(caso: any, tk: string): Promise<{ rid: string; orders: string[]; erro: string }> {
-  // O ML responde 429 (muitas requisições) quando há leituras em paralelo: espera e tenta de novo.
+// Revisão da devolução. Doc oficial: POST /post-purchase/v1/returns/{return_id}/return-review com uma LISTA:
+// [{ reason, message, attachments }]. order_id só para revisar um pedido isolado de um carrinho.
+// ATENÇÃO: corpo {} significa ACEITAR a devolução; por isso a contestação nunca envia objeto solto.
+async function returnIdML(caso: any, tk: string): Promise<{ rid: string; erro: string }> {
   let r = await ml("GET", `/post-purchase/v2/claims/${caso.solicitacao_id}/returns`, tk);
   for (const espera of [2000, 4000, 7000]) {
     if (r.status !== 429 && r.status < 500) break;
     await new Promise((ok) => setTimeout(ok, espera));
     r = await ml("GET", `/post-purchase/v2/claims/${caso.solicitacao_id}/returns`, tk);
   }
-  const rid = String(r.j?.id ?? r.j?.return_id ?? "");
-  const orders = (Array.isArray(r.j?.orders) ? r.j.orders : []).map((o: any) => String(o?.order_id ?? "")).filter(Boolean);
-  return { rid, orders: orders.length ? orders : [String(caso.pedido ?? "")].filter(Boolean), erro: rid ? "" : r.erro };
+  const rid = String(r.j?.id ?? "");
+  return { rid, erro: rid ? "" : r.erro };
 }
-async function revisarML(caso: any, tk: string, acao: "fail" | "ok", corpo?: { reason: string; message: string; attachments: string[] }): Promise<Res> {
+async function revisarFalhaML(caso: any, tk: string, corpo: { reason: string; message: string; attachments: string[] }): Promise<Res> {
+  const { rid, erro } = await returnIdML(caso, tk);
+  if (!rid) return { ok: false, status: 0, j: null, erro: `Não consegui ler o número da devolução agora (${erro || "sem resposta"}). Tente de novo em 2 minutos.` };
+  const item: any = { reason: corpo.reason, message: corpo.message };
+  if (corpo.attachments.length) item.attachments = corpo.attachments;
+  return await ml("POST", `/post-purchase/v1/returns/${rid}/return-review`, tk, { json: [item] });
+}
+async function revisarOkML(caso: any, tk: string): Promise<Res> {
   const id = caso.solicitacao_id;
-  // Aceitar (ok) continua no caminho que já funciona; só a contestação usa o endpoint unificado.
-  const dev = acao === "fail" ? await dadosDevolucaoML(caso, tk) : { rid: "", orders: [] as string[], erro: "" };
-  const { rid, orders } = dev;
-  if (acao === "fail" && !rid) return { ok: false, status: 0, j: null, erro: `Não consegui ler o número da devolução no Mercado Livre agora (${dev.erro || "sem resposta"}). Tente de novo em 1 minuto.` };
-  if (rid) {
-    const ord = (extra: (o: string) => any) => ({ orders: orders.map((o) => ({ order_id: Number(o), ...extra(o) })) });
-    const formatos: any[] = [
-          ord(() => ({ status: "failed", reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments })),
-          ord(() => ({ status: "failed", reason_id: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments })),
-          { reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments },
-          { status: "failed", reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments },
-          ord(() => ({ reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments })),
-          // variantes: mensagem curta, ids como texto, sem anexos vazios
-          ord(() => ({ status: "failed", reason_id: corpo!.reason, message: corpo!.message.slice(0, 450), attachments: corpo!.attachments })),
-          { orders: orders.map((o) => ({ order_id: String(o), status: "failed", reason_id: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments })) },
-          { reason_id: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments, orders: orders.map((o) => ({ order_id: Number(o) })) },
-          { reason: corpo!.reason, message: corpo!.message, attachments: corpo!.attachments, order_id: Number(orders[0]) },
-    ];
-    const erros: string[] = [];
-    for (let i = 0; i < formatos.length; i++) {
-      const r = await ml("POST", `/post-purchase/v1/returns/${rid}/return-review`, tk, { json: formatos[i] });
-      if (r.ok || r.status !== 400) return r.ok ? r : { ...r, erro: `${r.erro} (formato ${i + 1})` };
-      erros.push(r.erro.slice(0, 80));
-    }
-    return { ok: false, status: 400, j: null, erro: `Nenhum formato aceito pelo ML: ${erros[0]}` };
-  }
-  // Sem return_id: caminho antigo por claim.
-  const novo = await ml("POST", `/marketplace/v2/claims/${id}/actions/return-review-${acao}`, tk, corpo ? { json: corpo } : {});
+  const novo = await ml("POST", `/marketplace/v2/claims/${id}/actions/return-review-ok`, tk);
   if (novo.ok || novo.status !== 404) return novo;
-  const antigo = await ml("POST", `/post-purchase/v1/claims/${id}/actions/return-review-${acao}`, tk, corpo ? { json: [corpo] } : {});
+  const antigo = await ml("POST", `/post-purchase/v1/claims/${id}/actions/return-review-ok`, tk);
   return antigo.ok ? antigo : { ...antigo, erro: `${antigo.erro} | caminho novo: ${novo.erro}`.slice(0, 300) };
 }
 async function contestarML(caso: any, tk: string, motivo: any, texto: string, fotos: { blob: Blob; nome: string; mime: string }[]): Promise<Res & { fotos: number }> {
@@ -169,10 +148,10 @@ async function contestarML(caso: any, tk: string, motivo: any, texto: string, fo
     if (up.ok && up.j?.file_name) nomes.push(String(up.j.file_name));
   }
   if (motivo.exige_fotos && !nomes.length) return { ok: false, status: 0, j: null, erro: "Não consegui enviar as fotos para o Mercado Livre.", fotos: 0 };
-  const r = await revisarML(caso, tk, "fail", { reason: motivo.id, message: texto.slice(0, 2000), attachments: nomes });
+  const r = await revisarFalhaML(caso, tk, { reason: motivo.id, message: texto.slice(0, 2000), attachments: nomes });
   return { ...r, fotos: nomes.length };
 }
-async function aceitarML(caso: any, tk: string): Promise<Res> { return await revisarML(caso, tk, "ok"); }
+async function aceitarML(caso: any, tk: string): Promise<Res> { return await revisarOkML(caso, tk); }
 
 // ================= TikTok Shop =================
 const TT = "https://open-api.tiktokglobalshop.com", TT_AUTH = "https://auth.tiktok-shops.com", TT_PADRAO = "6lo1ttda2b1bf";
