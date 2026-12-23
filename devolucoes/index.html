@@ -911,7 +911,7 @@ function aplicar(lista,f){
   });
 }
 function listaAprov(){
-  var f=S.f.aprov,l=aplicar(S.casos.filter(function(c){return c.st===3;}),f).slice();
+  var f=S.f.aprov,l=aplicar(S.casos.filter(function(c){return c.st===3&&!(PEND[c.id]&&PEND[c.id].acao==='concordar_nao_contestar');}),f).slice();
   return l.sort(function(a,b){
     if(f.ordem==='recentes'||f.ordem==='antigos'){
       var atual=String(b.atualizado||'').localeCompare(String(a.atualizado||''));
@@ -1791,7 +1791,8 @@ async function consultarMk(id){
 async function aprovar(id){
   var c=caso(id);if(!c||S.contestando)return;
   var nome=NOME_MK[c.mk]||'o marketplace';
-  S.contestando=true;var d=await consultarMk(id);S.contestando=false;if(!d)return;
+  var vf=vivoFresco(id),d=null;if(vf&&Array.isArray(vf.motivos))d={aberto:vf.pode_contestar,motivos:vf.motivos};
+  else{S.contestando=true;d=await consultarMk(id);S.contestando=false;}if(!d)return;
   var lista=Array.isArray(d.motivos)?d.motivos:[];
   if(!d.aberto||!lista.length){toast(nome+' não aceita mais contestação neste caso: o prazo da loja terminou ou o caso já mudou de fase.');return;}
   var texto='',catSandy='';try{var rr=await SB.from('devol_relatos').select('relato,categoria').eq('caso_id',id).order('criado_em',{ascending:false}).limit(1);texto=(rr.data&&rr.data[0]&&rr.data[0].relato)||'';catSandy=(rr.data&&rr.data[0]&&rr.data[0].categoria)||'';}catch(e){}
@@ -1819,7 +1820,7 @@ async function aprovar(id){
       var x=r.data||{};if(r.error&&!x.mensagem){x=await corpoErro(r.error);}
       toast(x.mensagem||(x.ok?'Enviado.':'Não foi possível enviar.'));
       if(!x.ok)return false;
-    },{alvo:m,ok:'Enviado',carregando:'Enviando…',erro:'Não consegui enviar. Tente de novo.',aviso:toast,depois:function(){fim();aposEnvio();}});
+    },{alvo:m,ok:'Enviado',carregando:'Enviando…',erro:'Não consegui enviar. Tente de novo.',aviso:toast,depois:function(){fim();aposEnvio(id,'ENVIADO');}});
   });
   var sel=m.querySelector('.ct-m'),req=m.querySelector('.ct-r');
   function upd(){req.textContent=nome+' pede: '+(pede[sel.value]||'');}
@@ -1829,7 +1830,7 @@ async function aceitarDev(id){
   var c=caso(id);if(!c||S.contestando)return;
   var nome=NOME_MK[c.mk]||'o marketplace';
   if(c.mk==='tt'){toast('No TikTok Shop, se a loja não recusar, a devolução é aprovada sozinha no prazo.');return;}
-  S.contestando=true;var d=await consultarMk(id);S.contestando=false;if(!d)return;
+  var d=vivoFresco(id);if(!d){S.contestando=true;d=await consultarMk(id);S.contestando=false;}if(!d)return;
   if(!d.pode_aceitar){toast(nome+' não oferece mais essa ação neste caso (prazo encerrado ou já respondido).');return;}
   var freteOk=c.custoFrete!=null&&c.freteLido;
   modalMk('<h3>Aceitar a devolução deste pedido?</h3>'+resumoCaso(c)+custoHtml({tone:'warn',lab:'Custo para a loja',val:freteOk?brl(c.custoFrete):'Frete de devolução',chip:freteOk?'só a etiqueta de devolução':'o valor é informado pelo '+nome})+'<p>'+(c.vped>0?'O cliente recebe '+brl(c.vped)+' de volta e a loja não contesta. ':'O cliente recebe o reembolso e a loja não contesta. ')+'O produto volta ao estoque.</p><div class="mdl-av">'+ICO.alerta+'<span>Vai direto ao '+esc(nome)+'. Não dá para desfazer.</span></div><div class="mdl-a"><button type="button" class="btn ghost" data-r="0">Cancelar</button><button type="button" class="btn" data-r="1">'+ICO.enviar+'Aceitar e enviar ao '+esc(nome)+'</button></div>',async function(b,m,fim){
@@ -1838,15 +1839,20 @@ async function aceitarDev(id){
       var x=r.data||{};if(r.error&&!x.mensagem){x=await corpoErro(r.error);}
       toast(x.mensagem||(x.ok?'Devolução aceita.':'Não foi possível aceitar.'));
       if(!x.ok)return false;
-    },{alvo:m,ok:'Aceita',carregando:'Enviando…',erro:'Não consegui enviar. Tente de novo.',aviso:toast,depois:function(){fim();aposEnvio();}});
+    },{alvo:m,ok:'Aceita',carregando:'Enviando…',erro:'Não consegui enviar. Tente de novo.',aviso:toast,depois:function(){fim();aposEnvio(id,'ENCERRADO');}});
   });
 }
 
-async function aposEnvio(){
-  await carregar();
-  if(S.tela==='caso'){ir(S.prev&&S.prev!=='caso'?S.prev:'aprov');}
+/* Sai da tela na hora: marca o caso como resolvido aqui e atualiza o painel por trás. */
+function aposEnvio(id,status){
+  var c=id&&caso(id);if(c&&ST_MAP[status]!=null)c.st=ST_MAP[status];
+  if(id)delete VIVO[id];
+  if(S.tela==='caso'&&(!id||S.casoId===id))ir(S.prev&&S.prev!=='caso'?S.prev:'aprov');
   else render(true,false);
+  carregar().then(function(){render(true,false);}).catch(function(){});
 }
+/* Reaproveita a leitura ao vivo feita ao abrir o caso (2 min). O servidor confere de novo antes de enviar. */
+function vivoFresco(id){var v=VIVO[id];return v&&v.ok&&v.t&&Date.now()-v.t<120000?v:null;}
 
 var PEND={};
 function pedirContestacao(id){
@@ -1862,7 +1868,8 @@ function decidirCaso(id,acao,instrucao){
   var msg=acao==='concordar_nao_contestar'?'Caso encerrado sem contestação. Nada foi enviado.':'A Sandy vai preparar o texto. Nada foi enviado.';
   var rot=setTimeout(function(){delete PEND[id];decidirCasoJa(id,acao,instrucao);},10000);
   PEND[id]={rot:rot,acao:acao};
-  toastDesfazer(msg,function(){clearTimeout(rot);delete PEND[id];toast('Desfeito. O caso continua como estava.');});
+  if(acao==='concordar_nao_contestar'&&S.tela==='caso'&&S.casoId===id)ir(S.prev&&S.prev!=='caso'?S.prev:'aprov');else render(true,false);
+  toastDesfazer(msg,function(){clearTimeout(rot);delete PEND[id];render(true,false);toast('Desfeito. O caso continua como estava.');});
 }
 async function decidirCasoJa(id,acao,instrucao){
   if(S.decidindo)return;S.decidindo=true;

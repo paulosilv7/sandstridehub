@@ -12,6 +12,12 @@ async function hmac(chave: string, msg: string) {
   const s = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg));
   return Array.from(new Uint8Array(s)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+// Envia as fotos 3 por vez, mantendo a ordem.
+async function em3<T>(l: T[], f: (x: T) => Promise<any>): Promise<any[]> {
+  const out: any[] = [];
+  for (let i = 0; i < l.length; i += 3) out.push(...await Promise.all(l.slice(i, i + 3).map(f)));
+  return out.filter(Boolean);
+}
 type Res = { ok: boolean; status: number; j: any; erro: string };
 
 // ================= Shopee =================
@@ -65,12 +71,11 @@ async function opcoesSp(caso: any, c: any) {
   };
 }
 async function contestarSp(caso: any, c: any, motivo: any, texto: string, fotos: { blob: Blob; nome: string; mime: string }[], email: string): Promise<Res & { fotos: number }> {
-  const urls: string[] = [];
-  for (const f of fotos) {
+  const urls: string[] = await em3(fotos, async (f) => {
     const fd = new FormData(); fd.append("return_sn", caso.solicitacao_id); fd.append("upload_image", new File([f.blob], f.nome, { type: f.mime }));
     const up = await sp("POST", "/api/v2/returns/convert_image", c, { form: fd });
-    const u = up.j?.response?.url; if (up.ok && u) urls.push(String(u));
-  }
+    const u = up.j?.response?.url; return up.ok && u ? String(u) : null;
+  });
   const mods: any[] = motivo._bruto.evidence_module_list ?? [];
   const exig = mods.filter((m: any) => m.is_required);
   if (exig.length && !urls.length) return { ok: false, status: 0, j: null, erro: "Não consegui enviar as fotos para a Shopee.", fotos: 0 };
@@ -141,12 +146,11 @@ async function revisarOkML(caso: any, tk: string): Promise<Res> {
   return antigo.ok ? antigo : { ...antigo, erro: `${antigo.erro} | caminho novo: ${novo.erro}`.slice(0, 300) };
 }
 async function contestarML(caso: any, tk: string, motivo: any, texto: string, fotos: { blob: Blob; nome: string; mime: string }[]): Promise<Res & { fotos: number }> {
-  const nomes: string[] = [];
-  for (const f of fotos) {
+  const nomes: string[] = await em3(fotos, async (f) => {
     const fd = new FormData(); fd.append("file", new File([f.blob], f.nome, { type: f.mime }));
     const up = await ml("POST", `/post-purchase/v1/claims/${caso.solicitacao_id}/returns/attachments`, tk, { form: fd });
-    if (up.ok && up.j?.file_name) nomes.push(String(up.j.file_name));
-  }
+    return up.ok && up.j?.file_name ? String(up.j.file_name) : null;
+  });
   if (motivo.exige_fotos && !nomes.length) return { ok: false, status: 0, j: null, erro: "Não consegui enviar as fotos para o Mercado Livre.", fotos: 0 };
   const r = await revisarFalhaML(caso, tk, { reason: motivo.id, message: texto.slice(0, 2000), attachments: nomes });
   return { ...r, fotos: nomes.length };
@@ -203,12 +207,10 @@ async function cfg(): Promise<Record<string, string>> {
 }
 async function fotosDoCaso(casoId: string) {
   const { data: anexos } = await admin.from("devol_anexos").select("caminho, mime").eq("caso_id", casoId).neq("estado", "excluido").order("criado_em");
-  const l: { blob: Blob; nome: string; mime: string }[] = [];
-  for (const a of (anexos ?? []).filter((a: any) => /^image\/(jpe?g|png)$/i.test(String(a.mime ?? "")) || /\.(jpe?g|png)$/i.test(a.caminho)).slice(0, 9)) {
+  return await em3((anexos ?? []).filter((a: any) => /^image\/(jpe?g|png)$/i.test(String(a.mime ?? "")) || /\.(jpe?g|png)$/i.test(a.caminho)).slice(0, 9), async (a: any) => {
     const { data: blob } = await admin.storage.from("devol-provas").download(a.caminho);
-    if (blob) l.push({ blob, nome: a.caminho.split("/").pop() ?? "foto.jpg", mime: a.mime || "image/jpeg" });
-  }
-  return l;
+    return blob ? { blob, nome: a.caminho.split("/").pop() ?? "foto.jpg", mime: a.mime || "image/jpeg" } : null;
+  });
 }
 const evento = (casoId: string, tipo: string, dados: any) => admin.from("devol_eventos").insert({ caso_id: casoId, tipo, evento_chave: `${tipo}:${casoId}:${Date.now()}`, dados });
 
@@ -264,7 +266,7 @@ Deno.serve(async (req) => {
       if (mk === "mercado_livre" && (o.aberto || o.pode_aceitar)) upd.situacao_mkt = "Devolução aguardando revisão da loja";
       else if (sit) upd.situacao_mkt = sit;
       await admin.from("devol_casos").update(upd).eq("id", caso.id);
-      return resp({ ok: true, marketplace: mk, aviso, pode_contestar: !!o.aberto, pode_aceitar: !!o.pode_aceitar, ja_aceita: !!o.ja_aceita, fechado: !!o.fechado_ml });
+      return resp({ ok: true, marketplace: mk, aviso, motivos: (o.motivos ?? []).map(({ _bruto, ...m }: any) => m), pode_contestar: !!o.aberto, pode_aceitar: !!o.pode_aceitar, ja_aceita: !!o.ja_aceita, fechado: !!o.fechado_ml });
     }
     if (modo === "opcoes") { const o: any = await opcoes(); o.motivos = o.motivos.map(({ _bruto, ...m }: any) => m); const cf = await cfg(); return resp({ ok: true, marketplace: mk, email_ok: mk !== "shopee" || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((cf.email_contestacao ?? "").trim()), ...o }); }
     if (!["contestar", "aceitar"].includes(modo)) return resp({ ok: false, mensagem: "Pedido inválido." }, 400);
