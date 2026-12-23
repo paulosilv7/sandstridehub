@@ -20,11 +20,11 @@ export function lerPechincha(texto){
   let m;
   if((m=/^data\s*:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/i.exec(l))){dia=iso(+m[1],+m[2],+m[3]);if(!dia)return{tipo:'revisao',motivo:'data inválida'};continue}
   if((m=/^total\s*:\s*(?:r\$)?\s*([\d.,]+)$/i.exec(l))){total=dinheiro(m[1]);if(total===null)return{tipo:'revisao',motivo:'total ilegível'};continue}
-  if((m=/^-?\s*(\d+)\s+par(?:es)?\s+cancelad[oa]s?$/i.exec(l))){itens.push({cancelados:Number(m[1])});continue}
+  if((m=/^[−–-]?\s*(\d+)\s*(?:par(?:es)?\s+)?cancelad[oa]s?$/i.exec(l))){itens.push({cancelados:Number(m[1])});continue}
   // "84 Pares de Mizon RMax (-2 cancelados)": a quantidade inclui os cancelados; o abate vem como item à parte.
   if((m=/^(\d+)\s+par(?:es)?\s+(?:de\s+)?(.+?)\s*\(\s*-?\s*(\d+)\s*cancelad[oa]s?\s*\)$/i.exec(l))){const modelo=m[2].trim();itens.push({modelo,qtd:Number(m[1])},{cancelados:Number(m[3]),modelo});continue}
   if((m=/^(\d+)\s+par(?:es)?\s+(?:de\s+)?(.+)$/i.exec(l))){itens.push({modelo:m[2].trim(),qtd:Number(m[1])});continue}
-  if(/\bpar(?:es)?\b/i.test(l))suspeita=true;
+  if(/\bpar(?:es)?\b|cancelad[oa]/i.test(l))suspeita=true;
  }
  if(!dia&&!itens.length&&total===null)return{tipo:'ignorar'};
  if(!dia)return{tipo:'revisao',motivo:'sem data'};
