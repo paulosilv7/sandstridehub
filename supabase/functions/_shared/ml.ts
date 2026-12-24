@@ -32,3 +32,19 @@ export async function tokenML(db: any, lojaId: string, aoFalhar?: (msg: string) 
   await aoFalhar?.(`falha ao renovar o token: ${r.status} ${t?.error ?? ""}`);
   return null;
 }
+
+// Busca de pagamentos no Mercado Pago (payments/search), em páginas de 1000. Único lugar que lê pagamentos.
+export const MP_API = "https://api.mercadopago.com";
+export async function pagamentosMP(token: string, params: Record<string, string>, maximo = 10000): Promise<any[]> {
+  const todos: any[] = [];
+  for (let off = 0; off < maximo; off += 1000) {
+    const qs = new URLSearchParams({ ...params, limit: "1000", offset: String(off) });
+    const r = await fetch(`${MP_API}/v1/payments/search?${qs}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
+    const j: any = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`MP ${r.status}: ${JSON.stringify(j).slice(0, 160)}`);
+    const l: any[] = j.results ?? [];
+    todos.push(...l);
+    if (l.length < 1000 || off + 1000 >= Number(j.paging?.total ?? 0)) break;
+  }
+  return todos;
+}
