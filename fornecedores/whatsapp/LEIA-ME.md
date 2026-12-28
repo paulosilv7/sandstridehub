@@ -26,3 +26,12 @@ Pôr o chip dedicado nos grupos da W-Box e da Pechincha Livre. Ele só lê; não
 - Se a engine NOWEB lê grupos de forma estável; se não, trocar para WEBJS no compose.
 - Se há como o WAHA não guardar mensagens em disco.
 - Configuração de novas tentativas do webhook no WAHA.
+
+## Leitor de etiquetas (PDF do grupo Pechincha Livre)
+Atualizar o PC: copiar `docker-compose.yml` e a pasta `leitor-etiquetas` para `C:\waha` (manter o `.env` e a pasta `waha-sessions`), abrir o PowerShell em `C:\waha` e rodar:
+
+    docker compose pull
+    docker compose up -d --build
+
+Conferir: `docker compose ps` mostra `waha-fornecedores` e `leitor-etiquetas` como `running`.
+Depois de enviar um PDF no grupo: `docker compose logs leitor` mostra quantas etiquetas foram lidas. O PDF é apagado depois de lido.
