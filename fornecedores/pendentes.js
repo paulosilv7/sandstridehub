@@ -11,7 +11,7 @@
 
  function ativos(fornecedor){return db.products.filter(p=>p.supplier===fornecedor&&p.active!==false)}
  function itensDe(p){return estado.itens[p.id]||[]}
- function resolver(p){try{return C.resolver(F,db,p,itensDe(p))}catch(e){return{ok:false,linhas:[],quantidade:0,total:0,declarado:null,diferenca:null,problemas:[e.message||'Não foi possível conferir.']}}}
+ function resolver(p){try{return C.resolver(F,db,p,itensDe(p))}catch(e){return{ok:false,linhas:[],creditos:[],compras:0,credito:0,paresComprados:0,paresCredito:0,quantidade:0,total:0,declarado:null,diferenca:null,problemas:[e.message||'Não foi possível conferir.']}}}
 
  async function carregar(){
   const c=client();if(!c){estado.erro='A conexão ainda não está pronta. Tente atualizar.';return}
@@ -53,10 +53,11 @@
   const compara=r.declarado===null?'<span class="wa-nota">A mensagem não trouxe total para conferir.</span>'
    :r.diferenca===0?'<span class="wa-ok">Confere com o total da mensagem.</span>'
    :`<span class="wa-diverge">Diferente do total da mensagem (${money(r.declarado)}): ${r.diferenca>0?'+':'−'} ${money(Math.abs(r.diferenca))}. Confira no WhatsApp.</span>`;
-  const itens=r.linhas.length?`<ul class="wa-final">${r.linhas.map(l=>`<li><span>${esc(l.nome)}${l.abatido?` <small>(${l.bruta} − ${l.abatido} cancelados)</small>`:''}</span><span>${l.qtd} × ${money(l.unit)}</span><b>${money(l.value)}</b></li>`).join('')}</ul>`:'';
+  const itens=r.linhas.length||r.creditos.length?`<ul class="wa-final">${r.linhas.map(l=>`<li><span>${esc(l.nome)}${l.abatido?` <small>(${l.bruta} − ${l.abatido} cancelados/abatidos)</small>`:''}</span><span>${l.qtd} × ${money(l.unit)}</span><b>${money(l.value)}</b></li>`).join('')}${r.creditos.map(c=>`<li class="wa-credito"><span>Abatimento no saldo · ${esc(c.nome)} <small>(${c.abatido} cancelados/abatidos − ${c.bruta} pares do dia)</small></span><span>${c.pares} × ${money(c.unit)}</span><b>− ${money(c.value)}</b></li>`).join('')}</ul>`:'';
+  const credTxt=r.credito?`<p class="wa-aviso">Os cancelados e abatidos passaram dos pares do dia. ${r.linhas.length?`Serão lançadas as compras (${money(r.compras)}) e`:'Será lançado'} um abatimento de ${money(r.credito)} no saldo de ${esc(p.fornecedor)}. Nenhuma compra fica negativa.</p>`:'';
   const probs=r.problemas.length?`<ul class="wa-problemas">${r.problemas.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';
   const jaTxt=ja?'<p class="wa-aviso">Esta compra já foi gravada no financeiro. Ao aprovar, o pendente só será marcado como aprovado, sem duplicar.</p>':'';
-  return `<div class="wa-total"><div><span>Quantidade</span><strong>${r.quantidade} pares</strong></div><div><span>Total calculado pelo preço do dia</span><strong>${money(r.total)}</strong></div></div><p>${compara}</p>${itens}${probs}${jaTxt}`;
+  return `<div class="wa-total"><div><span>Quantidade${r.credito?' líquida':''}</span><strong>${r.quantidade} pares</strong></div><div><span>${r.credito?'Valor líquido do dia':'Total calculado pelo preço do dia'}</span><strong>${money(r.total)}</strong></div></div><p>${compara}</p>${itens}${credTxt}${probs}${jaTxt}`;
  }
 const ICO={ok:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',atencao:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg>'};
  ICO.diverge=ICO.atencao;
@@ -156,14 +157,19 @@ const ICO={ok:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" strok
   if(typeof window.isInactiveSupplier==='function'&&window.isInactiveSupplier(p.fornecedor)){aviso=p.fornecedor+' está inativo. Reative o fornecedor antes de aprovar.';paint();return}
   const ja=C.jaLancado(db.entries,p.id);
   if(!ja.length){
-   const ok=confirm(`CONFIRA ANTES DE LANÇAR\n\nFornecedor: ${p.fornecedor}\nData: ${br(p.data)}\nQuantidade total: ${r.quantidade}\nValor total: ${money(r.total)}\n\nOs dados acima estão corretos?`);if(!ok)return;
+   const det=r.credito?`\nCompras: ${r.paresComprados} pares = ${money(r.compras)}\nAbatimento no saldo: ${r.paresCredito} pares = − ${money(r.credito)}\nValor líquido do dia: ${money(r.total)}`:`\nQuantidade total: ${r.quantidade}\nValor total: ${money(r.total)}`;
+   const ok=confirm(`CONFIRA ANTES DE LANÇAR\n\nFornecedor: ${p.fornecedor}\nData: ${br(p.data)}${det}\n\nOs dados acima estão corretos?`);if(!ok)return;
   }
   await travar(async()=>{
    let orderId=C.orderIdFor(p.id,p.data);
-   if(ja.length)orderId=ja[0].purchaseOrderId||orderId;
+   if(ja.length)orderId=ja.find(e=>e.purchaseOrderId)?.purchaseOrderId||orderId;
    else{
-    const ids=r.linhas.map((_,i)=>C.entryId(p.id,i));
-    const entries=F.purchaseEntries(db,p.fornecedor,p.data,r.linhas.map(l=>({product:l.produtoId,qty:l.qtd,unit:l.unit})),'Lançado pelo WhatsApp · pendente '+p.id.slice(0,8),ids,orderId);
+    const nota='Lançado pelo WhatsApp · pendente '+p.id.slice(0,8),ids=r.linhas.map((_,i)=>C.entryId(p.id,i));
+    const entries=r.linhas.length?F.purchaseEntries(db,p.fornecedor,p.data,r.linhas.map(l=>({product:l.produtoId,qty:l.qtd,unit:l.unit})),nota,ids,orderId):[];
+    const cred=C.creditEntry(p,r,nota);if(cred)entries.push(cred);
+    // Conferência final: o que vai ser gravado tem que somar exatamente o valor líquido mostrado.
+    const gravado=entries.reduce((s,e)=>s+(e.type==='purchase'?e.value:-e.value),0);
+    if(gravado!==r.total)throw new Error('A soma dos lançamentos não confere com o valor do dia. Nada foi gravado.');
     const next=structuredClone(db);next.entries.push(...entries);F.validateSnapshot(next);db=next;
     const salvo=await save();
     if(!salvo)throw new Error('A compra não foi gravada no financeiro. Confira a mensagem no topo da tela e tente de novo.');
@@ -172,7 +178,7 @@ const ICO={ok:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" strok
    await persistirItens(p);
    const up=await client().from('wa_pendentes').update({status:'aprovado',order_id:orderId,aprovado_em:new Date().toISOString(),aprovado_por:user,editado:true,atualizado_em:new Date().toISOString()}).eq('id',p.id).eq('status','aberto');
    if(up.error)throw new Error('A compra foi gravada, mas não consegui marcar o pendente como aprovado. Clique em Aprovar de novo: a compra não será duplicada.');
-   alterados.delete(p.id);aviso=`Compra lançada: ${r.quantidade} pares de ${p.fornecedor}, ${money(r.total)}.`;
+   alterados.delete(p.id);aviso=r.credito?`Lançado: ${r.paresComprados} pares de ${p.fornecedor} (${money(r.compras)}) e abatimento de ${money(r.credito)} no saldo. Líquido do dia: ${money(r.total)}.`:`Compra lançada: ${r.quantidade} pares de ${p.fornecedor}, ${money(r.total)}.`;
   });
  }
 

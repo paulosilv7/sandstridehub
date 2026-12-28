@@ -86,12 +86,12 @@ async function pendente(c: any) {
   if (!p || p.status !== "aberto") return;
   const { data: it } = await supabase.from("wa_pendentes_itens").select("tipo, produto_id, qtd").eq("pendente_id", id);
   const linhas = (it ?? []).filter((i: any) => i.tipo === "linha"), abate = (it ?? []).filter((i: any) => i.tipo === "abate");
-  if (!linhas.length) return;
+  if (!linhas.length && !abate.length) return;
   if ((await supabase.from("push_enviados").insert({ chave: "pendente:" + id })).error) return; // já avisado
   const bruto = linhas.reduce((s: number, i: any) => s + Number(i.qtd ?? 0), 0), canc = abate.reduce((s: number, i: any) => s + Number(i.qtd ?? 0), 0);
   // valor: o total que o fornecedor declarou; sem ele, quantidade x preço vigente na data (só se todos os modelos têm preço)
   let centavos = p.total_declarado ? Number(p.total_declarado) : 0;
-  if (!centavos) {
+  if (!centavos && !abate.length) { // com cancelados/abatidos sem total na mensagem, não arrisca valor: o painel calcula
     const ids = linhas.map((i: any) => i.produto_id).filter(Boolean);
     const { data: pr } = ids.length === linhas.length ? await supabase.from("fin_prices").select("product_id, valid_from, cents").in("product_id", ids).lte("valid_from", p.data).order("valid_from", { ascending: false }) : { data: [] };
     const preco = (pid: string) => (pr ?? []).find((x: any) => x.product_id === pid)?.cents;

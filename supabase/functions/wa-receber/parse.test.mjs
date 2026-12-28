@@ -83,12 +83,12 @@ test('Palavra "para" não é confundida com "par"',()=>{
 test('Pechincha 18/11: total sem centavos e cancelados entre parênteses',()=>{
  const r=lerPechincha('Data: 18/11/2026\n\n———————\n49 Pares de Vulcstar\n84 Pares de Mizon RMax (-2 cancelados)\n13 Pares de Revelation\n———————\n\nTotal: R$6.048');
  assert.equal(r.tipo,'ok');assert.equal(r.total,604800);
- assert.deepEqual(r.itens,[{modelo:'Vulcstar',qtd:49},{modelo:'Mizon RMax',qtd:84},{cancelados:2},{modelo:'Revelation',qtd:13}]);
+ assert.deepEqual(r.itens,[{modelo:'Vulcstar',qtd:49},{modelo:'Mizon RMax',qtd:84},{cancelados:2,modelo:'Mizon RMax'},{modelo:'Revelation',qtd:13}]);
 });
 test('Pechincha 19/11: sem espaço antes do parêntese e "1 Par" no singular',()=>{
  const r=lerPechincha('Data: 19/11/2026\n22 Pares de Vulcstar\n84 Pares de Mizon RMax(-2 Cancelados)\n13 Pares de Revelation\n1 Par GR3\nTotal: R$4.956');
  assert.equal(r.tipo,'ok');assert.equal(r.total,495600);
- assert.deepEqual(r.itens.map(i=>i.modelo??'ab'),['Vulcstar','Mizon RMax','ab','Revelation','GR3']);
+ assert.deepEqual(r.itens.map(i=>i.cancelados?'ab:'+i.modelo:i.modelo),['Vulcstar','Mizon RMax','ab:Mizon RMax','Revelation','GR3']);
 });
 test('Total sem centavos: 11.088 e 6.342',()=>{
  for(const [t,c] of [['11.088',1108800],['6.342',634200]]){
@@ -112,4 +112,27 @@ test('W-BOX: data + quantidade sem a palavra pares (02/12 340, 04-12 450)',()=>{
  assert.equal(lerWbox('03/12\n410','2026-12-03').itens[0].qtd,410);
  assert.equal(lerWbox('340','2026-12-02').tipo,'ignorar'); // número solto, sem data, continua ignorado
  assert.equal(lerWbox('ok 02/12','2026-12-02').tipo,'ignorar');
+});
+
+// Casos reais de dezembro/2026: dia negativo com "Pares Abatidos" e modelo com 0 pares.
+test('pechincha 23/12: abatidos e cancelados passam dos pares e o total vem negativo',()=>{
+ const t='Data: 23/12/2026\n\n———————\n7 Pares de Vulcstar\n3 Pares de Mizon RMax\n40 Pares de Revelation\n\n\n-52 Pares Abatidos\n-54 Pares Cancelados\n\n———————\n\nTotal: *-R$1.932,00*';
+ const r=lerPechincha(t);
+ assert.equal(r.tipo,'ok');assert.equal(r.dia,'2026-12-23');assert.equal(r.total,-193200);
+ assert.deepEqual(r.itens,[{modelo:'Vulcstar',qtd:7},{modelo:'Mizon RMax',qtd:3},{modelo:'Revelation',qtd:40},{cancelados:52,abatidos:true},{cancelados:54}]);
+});
+test('pechincha: total negativo com espaço depois do sinal e do R$',()=>{
+ assert.equal(lerPechincha('Data: 23/12/2026\n4 Pares de Vulcstar\n-61 Pares Cancelados\nTotal: - R$ 2.394,00').total,-239400);
+ assert.equal(lerPechincha('Data: 23/12/2026\n4 Pares de Vulcstar\nTotal: R$ 168,00').total,16800);
+});
+test('pechincha 21/12: modelo com 0 pares é ignorado, sem mandar para revisão',()=>{
+ const r=lerPechincha('Data: 21/12/2026\n\n———————\n94 Pares de Vulcstar\n0 Pares de Mizon RMax\n132 Pares de Revelation\n———————\n\nTotal: R$ 9.492,00');
+ assert.equal(r.tipo,'ok');assert.deepEqual(r.itens,[{modelo:'Vulcstar',qtd:94},{modelo:'Revelation',qtd:132}]);assert.equal(r.total,949200);
+});
+test('pechincha 22/12: cancelados soltos com espaço depois do traço',()=>{
+ const r=lerPechincha('Data: 22/12/2026\n\n———————\n10 Pares de Vulcstar\n4 Pares de Mizon RMax\n48 Pares de Revelation\n\n-  45 Cancelados\n\n———————\n\nTotal: R$ 714,00');
+ assert.equal(r.tipo,'ok');assert.deepEqual(r.itens.at(-1),{cancelados:45});assert.equal(r.total,71400);
+});
+test('pechincha: linha de abatidos escrita de outro jeito ainda manda para revisão',()=>{
+ assert.equal(lerPechincha('Data: 23/12/2026\n7 Pares de Vulcstar\nAbatidos: 52 pares\nTotal: R$ 10,00').tipo,'revisao');
 });

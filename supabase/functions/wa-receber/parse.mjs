@@ -19,12 +19,17 @@ export function lerPechincha(texto){
  for(const l of linhas){
   let m;
   if((m=/^data\s*:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/i.exec(l))){dia=iso(+m[1],+m[2],+m[3]);if(!dia)return{tipo:'revisao',motivo:'data inválida'};continue}
-  if((m=/^total\s*:\s*(?:r\$)?\s*([\d.,]+)$/i.exec(l))){total=dinheiro(m[1]);if(total===null)return{tipo:'revisao',motivo:'total ilegível'};continue}
+  // O total pode vir negativo ("Total: -R$ 1.932,00") quando os abatimentos passam dos pares do dia.
+  if((m=/^total\s*:\s*([−–-])?\s*(?:r\$)?\s*([−–-])?\s*([\d.,]+)$/i.exec(l))){total=dinheiro(m[3]);if(total===null)return{tipo:'revisao',motivo:'total ilegível'};if(m[1]||m[2])total=-total;continue}
   if((m=/^[−–-]?\s*(\d+)\s*(?:par(?:es)?\s+)?cancelad[oa]s?$/i.exec(l))){itens.push({cancelados:Number(m[1])});continue}
+  // "-52 Pares Abatidos": pedidos nossos que o fornecedor despachou com o estoque dele; desconta como os cancelados.
+  if((m=/^[−–-]?\s*(\d+)\s*(?:par(?:es)?\s+)?abatid[oa]s?$/i.exec(l))){itens.push({cancelados:Number(m[1]),abatidos:true});continue}
+  // "0 Pares de Mizon RMax": modelo sem pares no dia, não entra na lista.
+  if(/^0+\s+par(?:es)?\s+(?:de\s+)?[^(]+$/i.test(l))continue;
   // "84 Pares de Mizon RMax (-2 cancelados)": a quantidade inclui os cancelados; o abate vem como item à parte.
   if((m=/^(\d+)\s+par(?:es)?\s+(?:de\s+)?(.+?)\s*\(\s*-?\s*(\d+)\s*cancelad[oa]s?\s*\)$/i.exec(l))){const modelo=m[2].trim();itens.push({modelo,qtd:Number(m[1])},{cancelados:Number(m[3]),modelo});continue}
   if((m=/^(\d+)\s+par(?:es)?\s+(?:de\s+)?(.+)$/i.exec(l))){itens.push({modelo:m[2].trim(),qtd:Number(m[1])});continue}
-  if(/\bpar(?:es)?\b|cancelad[oa]/i.test(l))suspeita=true;
+  if(/\bpar(?:es)?\b|cancelad[oa]|abatid[oa]/i.test(l))suspeita=true;
  }
  if(!dia&&!itens.length&&total===null)return{tipo:'ignorar'};
  if(!dia)return{tipo:'revisao',motivo:'sem data'};

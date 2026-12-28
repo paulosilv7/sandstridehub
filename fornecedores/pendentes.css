@@ -108,3 +108,4 @@ body.wa-ocupado .wa-quadro button,body.wa-ocupado .wa-quadro select,body.wa-ocup
  .wa-corpo>footer button{flex:1}.wa-final li{grid-template-columns:minmax(0,1fr) auto}.wa-final li b{grid-column:1/-1;text-align:right}
 }
 @media(prefers-reduced-motion:reduce){.wa-abrir::after,.wa-abrir{transition:none}}
+.wa-final li.wa-credito b{color:#e5484d}
