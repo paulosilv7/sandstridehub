@@ -565,7 +565,7 @@ function linha(r,pend,pp){
     var v=[i.cor,i.num].filter(Boolean).join(' · ');
     return '<div class="sk"><b>'+esc(v||i.modelo)+'</b>'+(nomes.length>1?'<span class="md">'+esc(i.modelo)+'</span>':'')+'</div>';
   }).join('');
-  var meta='<div class="meta"><button type="button" class="cp" data-p="'+esc(r.pedido)+'" title="Copiar número do pedido">#'+esc(r.pedido)+'</button><span>'+esc(r.loja)+'</span><span>Cancelou '+fmt(r.detectado_em,hh).replace(', ',' ')+'</span>'+(fabEm(r)?'<span>Enviado à fábrica '+fabEm(r)+'</span>':'')+
+  var meta='<div class="meta"><button type="button" class="cp" data-p="'+esc(r.pedido)+'" title="Copiar número do pedido">#'+esc(r.pedido)+'</button><span>'+esc(r.loja)+'</span><span>Cancelou '+fmt(r.detectado_em,hh).replace(', ',' ')+'</span>'+
     (!pend&&r.conferido_em?'<span>Abatido por '+esc(r.conferido_nome||'a equipe')+' em '+fmt(r.conferido_em,hh).replace(', ',' ')+'</span>':'')+'</div>';
   return '<div class="lin '+(origemDe(r)==='fabrica'?'of':(origemDe(r)==='nosso'?'on':''))+(pend?'':' feito')+(S.antes[r.id]?'':' novo')+'" data-id="'+esc(r.id)+'" title="'+esc(titulo)+'">'+
     '<input type="checkbox" class="ck" data-id="'+esc(r.id)+'" aria-label="Selecionar pedido '+esc(r.pedido)+'">'+mk(r.marketplace)+
@@ -729,7 +729,7 @@ function montaRelatorio(vis){
           '<span class="rl-ped"><button type="button" class="cp" data-p="'+esc(r.pedido)+'" title="Copiar número do pedido">#'+esc(r.pedido)+'</button></span>'+
           '<span class="rl-par">'+plural(Number(i.pares),'par','pares')+'</span>'+
           '<span class="rl-mk">'+mk(r.marketplace)+'<span>'+esc(r.loja)+'</span></span>'+
-          '<span class="rl-t">Cancelou '+fmt(r.detectado_em,{day:'2-digit',month:'2-digit'})+' '+fmt(r.detectado_em,hh)+(fabEm(r)?'<br>Fábrica '+fabEm(r):'')+'</span>'+
+          '<span class="rl-t">Cancelou '+fmt(r.detectado_em,{day:'2-digit',month:'2-digit'})+' '+fmt(r.detectado_em,hh)+'</span>'+
           '<span class="rl-t">'+(S.aba==='tirados'?'Tirado ':'Abatido ')+fmt(r.conferido_em,hh)+(r.conferido_nome?' · '+esc(r.conferido_nome):'')+'</span>'+
           '<span class="rl-bt">'+(S.aba==='tirados'?'':'<button type="button" class="btn sec peq rl-un" data-ac="tira-conv" data-id="'+esc(r.id)+'" title="Não foi abatido na nota: só tirei da lista. Sai do relatório de abatidos." aria-label="Só tirei da lista, pedido '+esc(r.pedido)+'">Só tirei</button>')+
           '<button type="button" class="btn sec peq rl-un" data-ac="volta" data-id="'+esc(r.id)+'" aria-label="Desfazer pedido '+esc(r.pedido)+'">'+ic('volta')+'Desfazer</button></span></div>';
