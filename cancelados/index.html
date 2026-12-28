@@ -57,6 +57,9 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .v-palco{font-size:clamp(48px,6vw,72px)}
 .tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:var(--r-pilula);font-size:12px;font-weight:500;white-space:nowrap;background:var(--elevado)}
 .tag svg.i{width:14px;height:14px}
+.tag.org{font-weight:600}
+.tag.org-f{background:color-mix(in srgb,#e0a100 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#e0a100 45%,transparent)}
+.tag.org-n{color:var(--recebido-t);background:color-mix(in srgb,var(--recebido) 13%,transparent)}
 .tag.rec{color:var(--recebido-t);background:color-mix(in srgb,var(--recebido) 13%,transparent)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--e2);height:40px;padding:0 var(--e5);border-radius:var(--r-pilula);font-weight:500;font-size:13.5px;white-space:nowrap;transition:transform var(--t-rapido) var(--ease),background var(--t-medio)}
 .btn:active{transform:scale(.97)}
@@ -414,7 +417,7 @@ function plural(n,u,p){return n+' '+(n===1?u:p)}
 
 var S={rab:{},aba:'pend',rows:[],erro:null,carregou:false,ultimo:null,antes:{},sel:{},ult:null,sig:'',prev:0,
   abertos:{},gab:{},mar:{},lim:{},idx:{mod:{},grp:{},marca:{},all:[]},fecha:{filtros:window.innerWidth<=760,modelos:false},
-  f:{mk:'',loja:'',marca:'',modelo:'',per:'tudo',q:'',etapa:''}};
+  f:{mk:'',loja:'',marca:'',modelo:'',per:'tudo',q:'',etapa:'',origem:''}};
 try{var _fx=JSON.parse(localStorage.getItem('cancelados-fecha')||'null');if(_fx&&typeof _fx==='object')S.fecha=Object.assign(S.fecha,_fx)}catch(e){}
 function salvaFecha(){try{localStorage.setItem('cancelados-fecha',JSON.stringify(S.fecha))}catch(e){}}
 var LIM0=15;
@@ -489,12 +492,14 @@ function pedidoOk(r,semEtapa){
   var f=S.f;
   if(!semEtapa){if(f.etapa){if(etapaDe(r)!==f.etapa)return false}else if(oculto(r))return false}
   if(f.mk&&r.marketplace!==f.mk)return false;
+  if(f.origem&&origemDe(r)!==f.origem)return false;
   if(f.loja&&(r.marketplace+'|'+r.loja)!==f.loja)return false;
   var l=limiteDia();if(l&&(S.aba==='pend'?r.dia<l:diaConf(r)<l))return false;
   if(f.q&&String(r.pedido).toLowerCase().indexOf(f.q.toLowerCase())<0)return false;
   if(ativoItem()&&!(r.itens||[]).some(itemOk))return false;
   return true;
 }
+function origemDe(r){return r.origem==='fabrica'?'fabrica':'nosso'}
 function paresDe(r){
   if(!ativoItem())return Number(r.pares);
   return (r.itens||[]).filter(itemOk).reduce(function(a,i){return a+Number(i.pares)},0);
@@ -518,6 +523,11 @@ function grupos(lista){
   ordem.sort(function(a,b){return a<b?1:-1});
   return ordem.map(function(d){return {dia:d,itens:m[d]}});
 }
+function tagOrigem(r){
+  var f=origemDe(r)==='fabrica';
+  var tt=f?('Enviado à fábrica'+(r.fabrica_em?' em '+fmt(r.fabrica_em,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(', ',' '):'')+' (Pechincha embala e envia)'):'Não foi enviado à fábrica: nós embalamos';
+  return '<span class="tag org '+(f?'org-f':'org-n')+'" title="'+esc(tt)+'">'+(f?'Fábrica':'Nosso')+'</span>';
+}
 function linha(r,pend,pp){
   var nomes=[];(r.itens||[]).forEach(function(i){if(nomes.indexOf(i.modelo)<0)nomes.push(i.modelo)});
   var titulo=nomes.join(' + ');
@@ -531,7 +541,7 @@ function linha(r,pend,pp){
   return '<div class="lin'+(pend?'':' feito')+(S.antes[r.id]?'':' novo')+'" data-id="'+esc(r.id)+'" title="'+esc(titulo)+'">'+
     '<input type="checkbox" class="ck" data-id="'+esc(r.id)+'" aria-label="Selecionar pedido '+esc(r.pedido)+'">'+mk(r.marketplace)+
     '<div class="info"><div class="skl">'+sku+'</div>'+meta+'</div>'+
-    '<span class="lt">'+etiqueta(r)+'<span class="tag">'+ic('caixa')+plural(pp,'par','pares')+'</span></span>'+
+    '<span class="lt">'+tagOrigem(r)+etiqueta(r)+'<span class="tag">'+ic('caixa')+plural(pp,'par','pares')+'</span></span>'+
     (pend?'<span class="acs"><button type="button" class="btn sec" data-ac="tira" data-id="'+esc(r.id)+'" title="Conferi que não precisa abater (ex.: não foi impresso). Sai da lista e não conta como abatido." aria-label="Tirar da lista: pedido '+esc(r.pedido)+'">Tirar da lista</button><button type="button" class="btn abate" data-ac="um" data-id="'+esc(r.id)+'" aria-label="Abati na nota: pedido '+esc(r.pedido)+'">'+ic('check')+'Abati na nota</button></span>'
          :'<button type="button" class="btn sec" data-ac="volta" data-id="'+esc(r.id)+'" aria-label="Desfazer: pedido '+esc(r.pedido)+'">'+ic('volta')+'Desfazer</button>')+
   '</div>';
@@ -540,7 +550,7 @@ function opcoes(arr,atual,todos){
   return '<option value="">'+esc(todos)+'</option>'+arr.map(function(o){return '<option value="'+esc(o.v)+'"'+(o.v===atual?' selected':'')+'>'+esc(o.t)+'</option>'}).join('');
 }
 function pedidoTemEtapa(){return S.rows.length>0}
-function nFiltros(){var f=S.f;return (f.etapa?1:0)+(f.mk?1:0)+(f.loja?1:0)+(f.marca?1:0)+(f.modelo?1:0)+(f.q?1:0)+(f.per!=='tudo'?1:0)}
+function nFiltros(){var f=S.f;return (f.etapa?1:0)+(f.origem?1:0)+(f.mk?1:0)+(f.loja?1:0)+(f.marca?1:0)+(f.modelo?1:0)+(f.q?1:0)+(f.per!=='tudo'?1:0)}
 function cabecalho(id,icone,titulo,sub,extra,colapsa){
   var aberto=!S.fecha[id];
   var tit='<span class="ico">'+ic(icone)+'</span><h3>'+esc(titulo)+'</h3>'+(sub?'<span class="suave">'+sub+'</span>':'');
@@ -567,6 +577,7 @@ function montaFiltros(visiveis){
   var corpo='<div class="col'+(S.fecha.filtros?'':' aberto')+'"><div class="col-in"><div class="corpo"><div class="grade-f">'+
     campo('Marketplace','<select class="campo" data-f="mk">'+opcoes(mkt,f.mk,'Todos os marketplaces')+'</select>')+
     campo('Loja','<select class="campo" data-f="loja">'+opcoes(lj,f.loja,'Todas as lojas')+'</select>')+
+    campo('Origem','<select class="campo" data-f="origem">'+opcoes([{v:'fabrica',t:'Fábrica (Pechincha)'},{v:'nosso',t:'Nosso'}],f.origem,'Todas')+'</select>')+
     campo('Etiqueta','<select class="campo" data-f="etapa">'+opcoes(ETAPAS.map(function(e){return {v:e.k,t:e.t}}),f.etapa,'Todas')+'</select>')+
     campo('Marca','<select class="campo" data-f="marca">'+opcoes(mc,f.marca,'Todas as marcas')+'</select>')+
     campo('Modelo','<select class="campo" data-f="modelo">'+opcoes(md,f.modelo,'Todos os modelos')+'</select>')+
@@ -654,8 +665,8 @@ function relDados(chave){
 function csvRel(chave){
   var hh={hour:'2-digit',minute:'2-digit'},dt={day:'2-digit',month:'2-digit',year:'numeric'};
   var q=function(v){v=String(v==null?'':v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  var cab=['Dia do abatimento','Hora','Abatido por','Marketplace','Loja','Pedido','Modelo','Cor','Tamanho','Pares','Cancelamento percebido em'];
-  var linhas=relDados(chave).map(function(e){var r=e.x.r,i=e.x.i;return [fmt(r.conferido_em,dt),fmt(r.conferido_em,hh),r.conferido_nome||'',MKN[r.marketplace]||r.marketplace,r.loja,r.pedido,i.modelo,i.cor||'',i.num||'',i.pares,fmt(r.detectado_em,Object.assign({},dt,hh)).replace(', ',' ')]});
+  var cab=['Dia do abatimento','Hora','Abatido por','Marketplace','Loja','Origem','Pedido','Modelo','Cor','Tamanho','Pares','Cancelamento percebido em'];
+  var linhas=relDados(chave).map(function(e){var r=e.x.r,i=e.x.i;return [fmt(r.conferido_em,dt),fmt(r.conferido_em,hh),r.conferido_nome||'',MKN[r.marketplace]||r.marketplace,r.loja,(origemDe(r)==='fabrica'?'Fábrica':'Nosso'),r.pedido,i.modelo,i.cor||'',i.num||'',i.pares,fmt(r.detectado_em,Object.assign({},dt,hh)).replace(', ',' ')]});
   return '\ufeff'+[cab].concat(linhas).map(function(l){return l.map(q).join(';')}).join('\r\n');
 }
 function baixaRel(chave){
@@ -666,7 +677,7 @@ function baixaRel(chave){
 }
 async function copiaRel(chave){
   var hh={hour:'2-digit',minute:'2-digit'};
-  var t=relDados(chave).map(function(e){var r=e.x.r,i=e.x.i;return r.pedido+'\t'+skuTxt(i)+'\t'+i.pares+(Number(i.pares)===1?' par':' pares')+'\t'+(MKN[r.marketplace]||'')+' '+r.loja}).join('\n');
+  var t=relDados(chave).map(function(e){var r=e.x.r,i=e.x.i;return r.pedido+'\t'+skuTxt(i)+'\t'+i.pares+(Number(i.pares)===1?' par':' pares')+'\t'+(MKN[r.marketplace]||'')+' '+r.loja+'\t'+(origemDe(r)==='fabrica'?'Fábrica':'Nosso')}).join('\n');
   try{await navigator.clipboard.writeText(t);aviso('Lista copiada: pedido, SKU e pares')}catch(x){aviso('Não consegui copiar')}
 }
 function montaRelatorio(vis){
@@ -828,6 +839,8 @@ async function marcar(ids,feito){
   return r.data;
 }
 async function abater(ids,msg){
+  var nossos=ids.filter(function(id){var r=S.rows.find(function(x){return x.id===id});return r&&origemDe(r)==='nosso'}).length;
+  if(nossos&&!window.confirm((nossos===1?'1 pedido é NOSSO':nossos+' pedidos são NOSSOS')+' (não foi enviado à fábrica).\n\nAbater na nota da fábrica mesmo assim? Se for só para tirar da lista, use "Tirar da lista".'))return;
   ids.forEach(function(id){var el=$('.lin[data-id="'+id+'"]');if(el)el.classList.add('sai')});
   try{
     await marcar(ids,true);
@@ -886,7 +899,7 @@ document.addEventListener('click',async function(e){
   if(b.dataset.tgrp!==undefined){var gk2=b.dataset.tgrp,gg=b.closest('.gr');S.gab[gk2]=!gg.classList.contains('aberto');sync();return}
   if(b.dataset.ldet!==undefined){var ln=b.closest('.lin'),on=!ln.classList.contains('det-ab');ln.classList.toggle('det-ab',on);b.setAttribute('aria-expanded',String(on));return}
   if(b.dataset.tmod!==undefined){var kk=b.dataset.tmod;S.abertos[kk]=!S.abertos[kk];sync();return}
-  if(b.id==='limpaF'){S.f={mk:'',loja:'',marca:'',modelo:'',per:'tudo',q:'',etapa:''};refiltra();return}
+  if(b.id==='limpaF'){S.f={mk:'',loja:'',marca:'',modelo:'',per:'tudo',q:'',etapa:'',origem:''};refiltra();return}
   if(b.id==='selLimpa'){S.sel={};atualizaSel();return}
   if(b.id==='selTira'){var it=Object.keys(S.sel);if(it.length)tirar(it,plural(it.length,'pedido tirado','pedidos tirados')+' da lista, sem contar como abatido');return}
   if(b.id==='selAcao'){
