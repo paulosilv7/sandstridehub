@@ -1,5 +1,5 @@
 // Cancelados: descobre em que etapa o envio estava quando o pedido cancelou e ACOMPANHA até abater (somente leitura nos marketplaces).
-// Mercado Livre: histórico do envio. TikTok Shop: campo rts_time (envio organizado = etiqueta gerada) e motivo do cancelamento.
+// Shopee: retirada pela transportadora. Mercado Livre: histórico do envio. TikTok Shop: campo rts_time (envio organizado = etiqueta gerada) e motivo do cancelamento.
 // Guarda também a data em que o ENVIO foi cancelado (critério do UpSeller 'Problema de Retirada': cancelado recente).
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -7,6 +7,9 @@ const API = "https://api.mercadolibre.com";
 const CLIENT_ID = Deno.env.get("ML_CLIENT_ID") ?? "7039466443806040";
 const CLIENT_SECRET = Deno.env.get("ML_CLIENT_SECRET") ?? "";
 const TT_PADRAO = "6lo1ttda2b1bf";
+const PARTNER_ID = Deno.env.get("SHOPEE_PARTNER_ID") ?? "2050970";
+const KEY = Deno.env.get("SHOPEE_PARTNER_KEY") ?? "";
+const HOST = Deno.env.get("SHOPEE_HOST") ?? "https://partner.shopeemobile.com";
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-lucro-token", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const resp = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -82,12 +85,63 @@ async function tiktokLote(lojaId: string, ids: string[]): Promise<Map<string, an
   return m;
 }
 
+async function publica(path: string, corpo: any) {
+  const ts = Math.floor(Date.now() / 1000);
+  const sign = await hmac(KEY, `${PARTNER_ID}${path}${ts}`);
+  const r = await fetch(`${HOST}${path}?` + new URLSearchParams({ partner_id: PARTNER_ID, timestamp: String(ts), sign }), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...corpo, partner_id: Number(PARTNER_ID) }) });
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(`Shopee ${r.status} ${path}: ${j.error ?? ""} ${String(j.message ?? "").slice(0, 160)}`);
+  return j;
+}
+async function chamar(path: string, token: string, shopId: string, params: Record<string, string> = {}) {
+  const ts = Math.floor(Date.now() / 1000);
+  const sign = await hmac(KEY, `${PARTNER_ID}${path}${ts}${token}${shopId}`);
+  const r = await fetch(`${HOST}${path}?${new URLSearchParams({ ...params, partner_id: PARTNER_ID, timestamp: String(ts), access_token: token, shop_id: shopId, sign })}`);
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(`Shopee ${r.status} ${path}: ${j.error ?? ""} ${String(j.message ?? "").slice(0, 160)}`);
+  return j.response ?? j;
+}
+async function credShopee(lojaId: string): Promise<{ token: string; shopId: string } | null> {
+  const ler = () => supabase.from("credenciais_lojas").select("token_acesso, token_renovacao, expira_em, dados_extras").eq("loja_id", lojaId).maybeSingle();
+  const { data: cred } = await ler();
+  if (!cred) return null;
+  const shopId = String((cred.dados_extras as any)?.shop_id ?? "");
+  if (!shopId) return null;
+  const valido = (c: any) => c?.expira_em && new Date(c.expira_em).getTime() - Date.now() > 300_000;
+  if (valido(cred)) return { token: cred.token_acesso, shopId };
+  if (!cred.token_renovacao) return null;
+  try {
+    const t = await publica("/api/v2/auth/access_token/get", { refresh_token: cred.token_renovacao, shop_id: Number(shopId) });
+    await supabase.from("credenciais_lojas").update({ token_acesso: t.access_token, token_renovacao: t.refresh_token ?? cred.token_renovacao, expira_em: new Date(Date.now() + Number(t.expire_in ?? 14400) * 1000).toISOString(), atualizado_em: new Date().toISOString() }).eq("loja_id", lojaId);
+    return { token: t.access_token, shopId };
+  } catch (_) {
+    const { data: outra } = await ler();
+    return valido(outra) ? { token: outra!.token_acesso, shopId } : null;
+  }
+}
+
+// Shopee: o que interessa e se o pacote foi para a transportadora (pickup_done_time / situacao do pacote).
+// Quem saiu volta como devolucao para o galpao (nao abater). Quem nao saiu fica 'sem_dado' (a Shopee nao informa a etiqueta).
+const SP_SAIU = ["LOGISTICS_PICKUP_DONE", "LOGISTICS_DELIVERY_DONE", "LOGISTICS_DELIVERY_FAILED", "LOGISTICS_LOST"];
+async function shopeeLote(lojaId: string, ids: string[]): Promise<Map<string, string> | null> {
+  const c = await credShopee(lojaId);
+  if (!c) return null;
+  const r = await chamar("/api/v2/order/get_order_detail", c.token, c.shopId, { order_sn_list: ids.join(","), response_optional_fields: "package_list,pickup_done_time" });
+  const m = new Map<string, string>();
+  for (const o of r.order_list ?? []) {
+    const pac: string[] = (o.package_list ?? []).map((p: any) => String(p.logistics_status ?? ""));
+    const saiu = Number(o.pickup_done_time ?? 0) > 0 || pac.some((x) => SP_SAIU.includes(x));
+    m.set(String(o.order_sn), saiu ? "postado" : "sem_dado");
+  }
+  return m;
+}
+
 async function trabalhar(limite: number) {
   const dezMin = new Date(Date.now() - 10 * 60_000).toISOString();
   const quinzeDias = new Date(Date.now() - 15 * 864e5).toISOString();
   const { data: pend, error: erroPend } = await supabase.from("cancelados_conferencia")
     .select("pedido_id, lucro_pedidos!inner(loja_id, pedido_externo, dados, lojas!inner(marketplace))")
-    .or(`etapa.is.null,and(etapa.in.(impresso,nao_impresso),conferido_em.is.null,etapa_conferida_em.lt.${dezMin},detectado_em.gt.${quinzeDias})`)
+    .or(`etapa.is.null,and(etapa.in.(impresso,nao_impresso,sem_dado),conferido_em.is.null,etapa_conferida_em.lt.${dezMin},detectado_em.gt.${quinzeDias})`)
     .order("etapa_conferida_em", { ascending: true, nullsFirst: true }).limit(limite);
   if (erroPend) throw new Error("consulta: " + erroPend.message);
   const lista = (pend ?? []) as any[];
@@ -113,7 +167,23 @@ async function trabalhar(limite: number) {
       }
     }
   }
-  const fila = lista.filter((c) => c.lucro_pedidos?.lojas?.marketplace !== "tiktok_shop");
+  // Shopee em lote, por loja
+  const spLoja = new Map<string, any[]>();
+  for (const c of lista.filter((x) => x.lucro_pedidos?.lojas?.marketplace === "shopee")) { const l = c.lucro_pedidos.loja_id; spLoja.set(l, [...(spLoja.get(l) ?? []), c]); }
+  for (const [lojaId, cs] of spLoja) {
+    for (let i = 0; i < cs.length; i += 50) {
+      const parte = cs.slice(i, i + 50);
+      let res: Map<string, string> | null = null;
+      try { res = await shopeeLote(lojaId, parte.map((c) => String(c.lucro_pedidos.pedido_externo))); } catch { res = null; }
+      if (!res) { falhas += parte.length; continue; }
+      for (const c of parte) {
+        const etapa = res.get(String(c.lucro_pedidos.pedido_externo));
+        if (!etapa) { falhas++; continue; }
+        await marcaId(c.pedido_id, etapa, null); if (etapa === "sem_dado") semDado++; else ok++;
+      }
+    }
+  }
+  const fila = lista.filter((c) => !["tiktok_shop", "shopee"].includes(c.lucro_pedidos?.lojas?.marketplace));
   async function um(c: any) {
     const p = c.lucro_pedidos; const mk = p?.lojas?.marketplace;
     const marca = (etapa: string, impressoEm: string | null, canceladoEm: string | null = null) => marcaId(c.pedido_id, etapa, impressoEm, canceladoEm);
