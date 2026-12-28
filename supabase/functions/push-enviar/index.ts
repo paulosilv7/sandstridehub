@@ -119,6 +119,15 @@ async function leitor(c: any) {
   await enviar((await equipe()).map((u) => u.usuario_id), { titulo: "📵 Leitor do WhatsApp parado", corpo: `Nada dos grupos de fornecedores desde ${ult}. Ligue o PC do WAHA (Docker) para os pedidos entrarem.`, url: SITE + "/fornecedores/", tag: "leitor-" + hojeBR() }, "desconhecida");
 }
 
+// Lista do fornecedor que não bate com o total escrito por ele: avisa para conferir nas etiquetas (não diz qual está errado).
+async function soma(c: any) {
+  const chave = `soma:${c.id}:${c.declarado}`;
+  if ((await supabase.from("push_enviados").insert({ chave })).error) return; // já avisado para esta versão da lista
+  const dif = Number(c.calculado) - Number(c.declarado);
+  const sinal = (n: number) => (n < 0 ? "−" : "") + dinheiro(Math.abs(n) / 100);
+  await enviar((await equipe()).map((u) => u.usuario_id), { titulo: `⚠️ Soma não confere: ${c.fornecedor} ${dm(String(c.dia))}`, corpo: `A lista dá ${plural(Number(c.pares), "par", "pares")} = ${sinal(Number(c.calculado))}, mas o total escrito é ${sinal(Number(c.declarado))} (diferença de ${sinal(dif)}). Confira nas etiquetas antes de aprovar.`, url: SITE + "/fornecedores/", tag: "soma-" + c.id }, "desconhecida");
+}
+
 async function meta(c: any) {
   const { data: m } = await supabase.from("central_metas").select("id, titulo, unidade, alvo, atual, mes, sentido").eq("id", c.meta_id).maybeSingle();
   if (!m) return;
@@ -204,6 +213,7 @@ Deno.serve(async (req) => {
       else if (c.tipo === "pendente") await pendente(c);
       else if (c.tipo === "desconhecida") await desconhecida(c);
       else if (c.tipo === "leitor") await leitor(c);
+      else if (c.tipo === "soma") await soma(c);
       else if (c.tipo === "meta") await meta(c);
       else if (c.tipo === "meta_lucro") await metaLucro();
       else if (c.tipo === "resumo") await resumo();
