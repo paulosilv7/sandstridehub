@@ -109,3 +109,10 @@ body.wa-ocupado .wa-quadro button,body.wa-ocupado .wa-quadro select,body.wa-ocup
 }
 @media(prefers-reduced-motion:reduce){.wa-abrir::after,.wa-abrir{transition:none}}
 .wa-final li.wa-credito b{color:#e5484d}
+.wa-soma{display:flex;gap:10px;align-items:flex-start;background:var(--sai-bg);border:1px solid var(--sai);border-radius:12px;padding:12px 14px;color:var(--ink)}
+.wa-soma>svg{flex:none;color:var(--sai);margin-top:1px}
+.wa-soma strong{display:block;color:var(--sai);font-size:13px;font-weight:600;margin-bottom:2px}
+.wa-soma p{margin:0;font-size:13px;line-height:20px}
+.wa-soma b{font-weight:600}
+.wa-soma small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.wa-soma-box:empty{display:none}

@@ -65,14 +65,22 @@ const ICO={ok:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" strok
  function situacao(p){
   const r=resolver(p);
   if(!r.ok)return{r,cls:'atencao',txt:'Precisa de atenção'};
-  if(r.declarado!==null&&r.diferenca!==0)return{r,cls:'diverge',txt:'Total diferente'};
+  if(r.declarado!==null&&r.diferenca!==0)return{r,cls:'diverge',txt:'Soma não confere'};
   return{r,cls:'ok',txt:r.declarado===null?'Pronto para conferir':'Confere'};
+ }
+ // Faixa de alerta: a lista do pedido não bate com o total que o fornecedor escreveu. Não diz qual está certo.
+ function somaHtml(p){
+  const r=resolver(p);if(r.declarado===null||r.diferenca===0||!r.ok)return '';
+  const unidades=new Set([...r.linhas,...r.creditos].map(l=>l.unit)),unit=unidades.size===1?[...unidades][0]:null;
+  const pares=unit&&r.diferenca%unit===0?Math.abs(r.diferenca/unit):null;
+  return `<div class="wa-soma" role="alert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 16.5v.01"/><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><div><strong>A lista do fornecedor não bate com o total que ele escreveu</strong><p>A lista dá <b>${r.quantidade} ${Math.abs(r.quantidade)===1?'par':'pares'} = ${money(r.total)}</b>, mas o total escrito é <b>${money(r.declarado)}</b> (diferença de ${money(Math.abs(r.diferenca))}${pares?`, ${pares} ${pares===1?'par':'pares'}`:''}).</p><small>Confira nas etiquetas qual número está certo antes de aprovar.</small></div></div>`;
  }
  function itemHtml(p){
   const msgs=mensagensDe(p),editado=alterados.has(p.id)||p.editado,st=situacao(p),aberto=abertosUI.has(p.id);
   return `<details class="wa-item" data-id="${esc(p.id)}" ${aberto?'open':''}><summary><span class="wa-quem"><strong>${esc(p.fornecedor)}</strong><small>Compra do dia ${br(p.data)}</small></span><span class="wa-num"><b>${st.r.quantidade} pares</b><small>${money(st.r.total)}</small></span><span class="wa-estado ${st.cls}">${tagEstado(st)}</span><span class="wa-abrir" aria-hidden="true"><span>Conferir e aprovar</span></span></summary>
   <div class="wa-corpo"><div class="wa-topo"><span class="wa-badge ${editado?'edit':''}">${editado?'Corrigido por você':'Lido da mensagem'}</span></div>
   ${p.aviso?`<p class="wa-aviso">${esc(p.aviso)}</p>`:''}
+  <div class="wa-soma-box">${somaHtml(p)}</div>
   <div class="wa-tabela"><table><thead><tr><th></th><th>Como veio na mensagem</th><th>Modelo</th><th>Pares</th></tr></thead><tbody>${linhasHtml(p)}</tbody></table></div>
   <div class="wa-resumo">${resumoHtml(p)}</div>
   <details class="wa-msgs"><summary>Mensagens lidas (${msgs.length})</summary>${msgs.map(m=>`<div class="wa-msg ${m.status}"><small>${hora(m.enviada_em)}${m.status==='apagada'?' · apagada':''}${m.status==='revisao'?' · não entendida':''}</small><pre>${esc(m.texto)}</pre></div>`).join('')||'<p class="wa-nota">Nenhuma mensagem guardada para este dia.</p>'}</details>
@@ -112,6 +120,7 @@ const ICO={ok:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" strok
  function atualizarCard(card){
   const p=estado.pendentes.find(x=>x.id===card.dataset.id);if(!p)return;
   card.querySelector('.wa-resumo').innerHTML=resumoHtml(p);
+  const sb=card.querySelector('.wa-soma-box');if(sb)sb.innerHTML=somaHtml(p);
   const badge=card.querySelector('.wa-badge');badge.textContent='Corrigido por você';badge.classList.add('edit');
   const st=situacao(p),e=card.querySelector('.wa-estado'),n=card.querySelector('.wa-num');
   e.className='wa-estado '+st.cls;e.innerHTML=tagEstado(st);n.innerHTML=`<b>${st.r.quantidade} pares</b><small>${money(st.r.total)}</small>`;
@@ -156,6 +165,7 @@ const ICO={ok:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" strok
   const r=resolver(p);if(!r.ok){aviso='Corrija os pontos em vermelho antes de aprovar.';paint();return}
   if(typeof window.isInactiveSupplier==='function'&&window.isInactiveSupplier(p.fornecedor)){aviso=p.fornecedor+' está inativo. Reative o fornecedor antes de aprovar.';paint();return}
   const ja=C.jaLancado(db.entries,p.id);
+  if(!ja.length&&r.declarado!==null&&r.diferenca!==0&&!confirm(`A SOMA NÃO CONFERE\n\nA lista dá ${money(r.total)}, mas o total escrito pelo fornecedor é ${money(r.declarado)} (diferença de ${money(Math.abs(r.diferenca))}).\n\nVocê conferiu nas etiquetas e quer lançar assim mesmo?`))return;
   if(!ja.length){
    const det=r.credito?`\nCompras: ${r.paresComprados} pares = ${money(r.compras)}\nAbatimento no saldo: ${r.paresCredito} pares = − ${money(r.credito)}\nValor líquido do dia: ${money(r.total)}`:`\nQuantidade total: ${r.quantidade}\nValor total: ${money(r.total)}`;
    const ok=confirm(`CONFIRA ANTES DE LANÇAR\n\nFornecedor: ${p.fornecedor}\nData: ${br(p.data)}${det}\n\nOs dados acima estão corretos?`);if(!ok)return;
