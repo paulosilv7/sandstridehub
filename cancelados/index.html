@@ -57,9 +57,19 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .v-palco{font-size:clamp(48px,6vw,72px)}
 .tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:var(--r-pilula);font-size:12px;font-weight:500;white-space:nowrap;background:var(--elevado)}
 .tag svg.i{width:14px;height:14px}
-.tag.org{font-weight:600}
-.tag.org-f{background:color-mix(in srgb,#e0a100 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#e0a100 45%,transparent)}
-.tag.org-n{color:var(--recebido-t);background:color-mix(in srgb,var(--recebido) 13%,transparent)}
+.org-g{display:inline-flex;align-items:center;gap:8px;flex:none}
+.chip-o{box-sizing:border-box;display:inline-flex;align-items:center;height:36px;gap:9px;padding:0 16px 0 12px;border-radius:var(--r-pilula);font-size:13px;font-weight:700;color:#fff;white-space:nowrap}
+.chip-o.f{background:#0497e3}
+.chip-o.n{background:#121212}
+.chip-o svg.i{width:18px;height:18px;flex:none;stroke:#fff;fill:none}
+.chip-o img{width:24px;height:24px;border-radius:7px;object-fit:cover;display:block;flex:none}
+.lin.of,.lin.on{position:relative;padding-left:calc(var(--e3) + 10px)}
+.gr .lin.of,.gr .lin.on{padding-left:calc(var(--e2) + 12px)}
+.lin.of::before,.lin.on::before{content:'';position:absolute;left:5px;top:8px;bottom:8px;width:4px;border-radius:4px}
+.lin.of::before{background:#0497e3}
+.lin.on::before{background:#121212}
+.lin.of{background:color-mix(in srgb,#0497e3 8%,transparent)}
+.lt:has(.org-g){gap:14px}
 .tag.rec{color:var(--recebido-t);background:color-mix(in srgb,var(--recebido) 13%,transparent)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--e2);height:40px;padding:0 var(--e5);border-radius:var(--r-pilula);font-weight:500;font-size:13.5px;white-space:nowrap;transition:transform var(--t-rapido) var(--ease),background var(--t-medio)}
 .btn:active{transform:scale(.97)}
@@ -332,9 +342,11 @@ body.tem-barra .toast{bottom:104px}
   .pal-e+.pal-e{border-left:0;padding-left:0;border-top:1px solid var(--palco-borda);padding-top:var(--e4)}
   .trio{gap:var(--e3)} .trio b{font-size:26px}
   .marca>.col>.col-in{padding-left:var(--e4)} .gr{margin-left:var(--e3)}
-  .lin{grid-template-columns:20px 28px minmax(0,1fr) auto auto;grid-template-areas:"ck mk info info info" ". par par ac ac";row-gap:var(--e3)}
+  .lin{grid-template-columns:20px 28px minmax(0,1fr) auto auto;grid-template-areas:"ck mk info info info" ". par par par par" ". ac ac ac ac";row-gap:var(--e3)}
   .gr .lin{grid-template-columns:20px 22px minmax(0,1fr) auto auto}
-  .lin>.ck{grid-area:ck;align-self:start} .lin>.mkic{grid-area:mk} .lin>.info{grid-area:info} .lin>.lt{grid-area:par;justify-self:start;justify-content:flex-start} .lin>.acs{grid-area:ac;justify-self:end}
+  .lin>.ck{grid-area:ck;align-self:start} .lin>.mkic{grid-area:mk} .lin>.info{grid-area:info} .lin>.lt{grid-area:par;justify-self:start;justify-content:flex-start} .lin>.acs{grid-area:ac;justify-self:start;flex-wrap:wrap}
+  .gr .lin .acs{gap:6px}
+  .gr .lin .acs .btn{padding:0 10px;font-size:12px}
   .res-lin{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nome par" "barra barra";row-gap:var(--e2)}
   .mod-btn{grid-template-columns:minmax(0,1fr) auto 20px;grid-template-areas:"nome par chv" "barra barra barra";row-gap:var(--e2);gap:var(--e2) var(--e3)}
   .mod-btn .res-nome{grid-area:nome} .mod-btn .res-par{grid-area:par} .mod-btn .res-barra{grid-area:barra} .mod-btn .chv{grid-area:chv}
@@ -348,6 +360,18 @@ body.tem-barra .toast{bottom:104px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:100ms!important}
+}
+@media (max-width:760px){
+  .gr{margin-left:0}
+  .gr>.col>.col-in{margin-left:4px;padding-left:6px}
+  .lin,.gr .lin{grid-template-columns:20px 28px minmax(0,1fr);grid-template-areas:"ck mk info" "lt lt lt" "ac ac ac";row-gap:12px;column-gap:12px;padding:14px 12px 14px 20px;align-items:start}
+  .gr .lin{grid-template-columns:20px 28px minmax(0,1fr)}
+  .gr .mkic{width:28px;height:28px;border-radius:8px}
+  .lin>.lt{grid-area:lt;justify-self:stretch;justify-content:flex-start;gap:10px 12px}
+  .lin>.acs{grid-area:ac;display:grid;grid-template-columns:1fr 1fr;gap:10px;justify-self:stretch}
+  .gr .lin .acs .btn,.lin .acs .btn{width:100%;height:42px;justify-content:center;font-size:13px}
+  .lin>.btn[data-ac="volta"]{grid-area:ac;width:100%;height:42px;justify-content:center}
+  
 }
 </style>
 </head>
@@ -386,6 +410,7 @@ var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelect
 var reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var P={
+ etiqueta:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 7.5h6M7 10.5h3.5M7 14.5v3.5M9.5 14.5v3.5M12 14.5v3.5M14.5 14.5v3.5M17 14.5v3.5",
  volta:"M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
  check:"M5 12.5 10 17 19 7",
  impressora:"M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z",
@@ -524,9 +549,10 @@ function grupos(lista){
   return ordem.map(function(d){return {dia:d,itens:m[d]}});
 }
 function tagOrigem(r){
-  var f=origemDe(r)==='fabrica';
-  var tt=f?('Enviado à fábrica'+(r.fabrica_em?' em '+fmt(r.fabrica_em,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(', ',' '):'')+' (Pechincha embala e envia)'):'Não foi enviado à fábrica: nós embalamos';
-  return '<span class="tag org '+(f?'org-f':'org-n')+'" title="'+esc(tt)+'">'+(f?'Fábrica':'Nosso')+'</span>';
+  var f=origemDe(r)==='fabrica',k=f?'f':'n';
+  var tt=f?('Etiqueta enviada à fábrica'+(r.fabrica_em?' em '+fmt(r.fabrica_em,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(', ',' '):'')+': a Pechincha embala e envia'):'Etiqueta nossa: nós embalamos';
+  var logo=f?'<img src="../img/marcas/pechincha-livre-icone.png" alt="" width="24" height="24">Pechincha':'<img src="../img/marcas/sandstride-icone-1x1-fundo-preto.png" alt="" width="24" height="24">Sandstride';
+  return '<span class="chip-o '+k+'" title="'+esc(tt)+'">'+ic('etiqueta')+logo+'</span>';
 }
 function linha(r,pend,pp){
   var nomes=[];(r.itens||[]).forEach(function(i){if(nomes.indexOf(i.modelo)<0)nomes.push(i.modelo)});
@@ -538,7 +564,7 @@ function linha(r,pend,pp){
   }).join('');
   var meta='<div class="meta"><button type="button" class="cp" data-p="'+esc(r.pedido)+'" title="Copiar número do pedido">#'+esc(r.pedido)+'</button><span>'+esc(r.loja)+'</span><span>Cancelou '+fmt(r.detectado_em,hh).replace(', ',' ')+'</span>'+
     (!pend&&r.conferido_em?'<span>Abatido por '+esc(r.conferido_nome||'a equipe')+' em '+fmt(r.conferido_em,hh).replace(', ',' ')+'</span>':'')+'</div>';
-  return '<div class="lin'+(pend?'':' feito')+(S.antes[r.id]?'':' novo')+'" data-id="'+esc(r.id)+'" title="'+esc(titulo)+'">'+
+  return '<div class="lin '+(origemDe(r)==='fabrica'?'of':'on')+(pend?'':' feito')+(S.antes[r.id]?'':' novo')+'" data-id="'+esc(r.id)+'" title="'+esc(titulo)+'">'+
     '<input type="checkbox" class="ck" data-id="'+esc(r.id)+'" aria-label="Selecionar pedido '+esc(r.pedido)+'">'+mk(r.marketplace)+
     '<div class="info"><div class="skl">'+sku+'</div>'+meta+'</div>'+
     '<span class="lt">'+tagOrigem(r)+etiqueta(r)+'<span class="tag">'+ic('caixa')+plural(pp,'par','pares')+'</span></span>'+
