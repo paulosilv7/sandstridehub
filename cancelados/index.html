@@ -524,7 +524,7 @@ function pedidoOk(r,semEtapa){
   if(ativoItem()&&!(r.itens||[]).some(itemOk))return false;
   return true;
 }
-function origemDe(r){return r.origem==='fabrica'?'fabrica':'nosso'}
+function origemDe(r){return r.origem==='fabrica'?'fabrica':(r.origem==='nosso'?'nosso':'')}
 function paresDe(r){
   if(!ativoItem())return Number(r.pares);
   return (r.itens||[]).filter(itemOk).reduce(function(a,i){return a+Number(i.pares)},0);
@@ -549,6 +549,7 @@ function grupos(lista){
   return ordem.map(function(d){return {dia:d,itens:m[d]}});
 }
 function tagOrigem(r){
+  if(!origemDe(r))return '';
   var f=origemDe(r)==='fabrica',k=f?'f':'n';
   var tt=f?('Etiqueta enviada à fábrica'+(r.fabrica_em?' em '+fmt(r.fabrica_em,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(', ',' '):'')+': a Pechincha embala e envia'):'Etiqueta nossa: nós embalamos';
   var logo=f?'<img src="../img/marcas/pechincha-livre-icone.png" alt="" width="24" height="24">Pechincha':'<img src="../img/marcas/sandstride-icone-1x1-fundo-preto.png" alt="" width="24" height="24">Sandstride';
@@ -564,7 +565,7 @@ function linha(r,pend,pp){
   }).join('');
   var meta='<div class="meta"><button type="button" class="cp" data-p="'+esc(r.pedido)+'" title="Copiar número do pedido">#'+esc(r.pedido)+'</button><span>'+esc(r.loja)+'</span><span>Cancelou '+fmt(r.detectado_em,hh).replace(', ',' ')+'</span>'+
     (!pend&&r.conferido_em?'<span>Abatido por '+esc(r.conferido_nome||'a equipe')+' em '+fmt(r.conferido_em,hh).replace(', ',' ')+'</span>':'')+'</div>';
-  return '<div class="lin '+(origemDe(r)==='fabrica'?'of':'on')+(pend?'':' feito')+(S.antes[r.id]?'':' novo')+'" data-id="'+esc(r.id)+'" title="'+esc(titulo)+'">'+
+  return '<div class="lin '+(origemDe(r)==='fabrica'?'of':(origemDe(r)==='nosso'?'on':''))+(pend?'':' feito')+(S.antes[r.id]?'':' novo')+'" data-id="'+esc(r.id)+'" title="'+esc(titulo)+'">'+
     '<input type="checkbox" class="ck" data-id="'+esc(r.id)+'" aria-label="Selecionar pedido '+esc(r.pedido)+'">'+mk(r.marketplace)+
     '<div class="info"><div class="skl">'+sku+'</div>'+meta+'</div>'+
     '<span class="lt">'+tagOrigem(r)+etiqueta(r)+'<span class="tag">'+ic('caixa')+plural(pp,'par','pares')+'</span></span>'+
@@ -692,7 +693,7 @@ function csvRel(chave){
   var hh={hour:'2-digit',minute:'2-digit'},dt={day:'2-digit',month:'2-digit',year:'numeric'};
   var q=function(v){v=String(v==null?'':v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   var cab=['Dia do abatimento','Hora','Abatido por','Marketplace','Loja','Origem','Pedido','Modelo','Cor','Tamanho','Pares','Cancelamento percebido em'];
-  var linhas=relDados(chave).map(function(e){var r=e.x.r,i=e.x.i;return [fmt(r.conferido_em,dt),fmt(r.conferido_em,hh),r.conferido_nome||'',MKN[r.marketplace]||r.marketplace,r.loja,(origemDe(r)==='fabrica'?'Fábrica':'Nosso'),r.pedido,i.modelo,i.cor||'',i.num||'',i.pares,fmt(r.detectado_em,Object.assign({},dt,hh)).replace(', ',' ')]});
+  var linhas=relDados(chave).map(function(e){var r=e.x.r,i=e.x.i;return [fmt(r.conferido_em,dt),fmt(r.conferido_em,hh),r.conferido_nome||'',MKN[r.marketplace]||r.marketplace,r.loja,(origemDe(r)==='fabrica'?'Fábrica':(origemDe(r)==='nosso'?'Nosso':'')),r.pedido,i.modelo,i.cor||'',i.num||'',i.pares,fmt(r.detectado_em,Object.assign({},dt,hh)).replace(', ',' ')]});
   return '\ufeff'+[cab].concat(linhas).map(function(l){return l.map(q).join(';')}).join('\r\n');
 }
 function baixaRel(chave){
@@ -703,7 +704,7 @@ function baixaRel(chave){
 }
 async function copiaRel(chave){
   var hh={hour:'2-digit',minute:'2-digit'};
-  var t=relDados(chave).map(function(e){var r=e.x.r,i=e.x.i;return r.pedido+'\t'+skuTxt(i)+'\t'+i.pares+(Number(i.pares)===1?' par':' pares')+'\t'+(MKN[r.marketplace]||'')+' '+r.loja+'\t'+(origemDe(r)==='fabrica'?'Fábrica':'Nosso')}).join('\n');
+  var t=relDados(chave).map(function(e){var r=e.x.r,i=e.x.i;return r.pedido+'\t'+skuTxt(i)+'\t'+i.pares+(Number(i.pares)===1?' par':' pares')+'\t'+(MKN[r.marketplace]||'')+' '+r.loja+'\t'+(origemDe(r)==='fabrica'?'Fábrica':(origemDe(r)==='nosso'?'Nosso':''))}).join('\n');
   try{await navigator.clipboard.writeText(t);aviso('Lista copiada: pedido, SKU e pares')}catch(x){aviso('Não consegui copiar')}
 }
 function montaRelatorio(vis){

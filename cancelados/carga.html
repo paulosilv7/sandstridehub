@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Carga do caderno da fábrica · Sandstride</title>
+<link rel="icon" type="image/png" href="../favicon-64.png">
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#EDEDEC;color:#1A1A1A;margin:0;padding:32px 16px}
+main{max-width:560px;margin:0 auto;background:#fff;border-radius:20px;padding:28px}
+h1{font-size:20px;margin:0 0 8px}
+p{color:#63635F;font-size:14px;line-height:1.5;margin:6px 0 16px}
+input[type=file]{display:block;margin:16px 0;font-size:14px}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;background:#121212;color:#fff;padding:12px 22px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.barra{height:10px;border-radius:99px;background:#E4E4E1;overflow:hidden;margin:18px 0 8px}
+.barra i{display:block;height:100%;width:0;background:#2A4FB3;transition:width .2s}
+#msg{font-size:14px;min-height:20px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Carga do caderno da fábrica</h1>
+  <p>Escolha o arquivo <b>carga-etiquetas-dezembro.json</b> (gerado a partir dos PDFs do grupo Pechincha Livre). Os dados vão para uma fila no sistema e nada é gravado no caderno ainda. Os PDFs não são guardados.</p>
+  <input type="file" id="arq" accept=".json,application/json">
+  <button type="button" id="go" disabled>Enviar para a fila</button>
+  <div class="barra"><i id="pb"></i></div>
+  <div id="msg"></div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
+const SB = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const $ = (s) => document.querySelector(s);
+const msg = (t) => { $('#msg').textContent = t; };
+let itens = null;
+const s = await SB.auth.getSession();
+if (!s.data.session) { location.replace('../?next=' + encodeURIComponent(location.pathname)); }
+$('#arq').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { itens = JSON.parse(await f.text()); if (!Array.isArray(itens)) throw 0; msg(itens.length + ' etiquetas no arquivo. Pronto para enviar.'); $('#go').disabled = false; }
+  catch { itens = null; $('#go').disabled = true; msg('Arquivo inválido.'); }
+});
+$('#go').addEventListener('click', async () => {
+  if (!itens) return;
+  $('#go').disabled = true; let enviados = 0; const TAM = 250;
+  try {
+    for (let i = 0; i < itens.length; i += TAM) {
+      const r = await SB.rpc('fabrica_fila_enviar', { p_itens: itens.slice(i, i + TAM) });
+      if (r.error) throw r.error;
+      enviados += Number(r.data) || 0;
+      $('#pb').style.width = Math.round(Math.min(i + TAM, itens.length) / itens.length * 100) + '%';
+      msg('Enviando… ' + enviados + ' de ' + itens.length);
+    }
+    msg('Pronto: ' + enviados + ' etiquetas enviadas para a fila. Pode fechar esta página.');
+  } catch (e) { msg('Parou no meio: ' + (e.message || 'erro') + '. Não repita sem me avisar, para não duplicar na fila.'); }
+});
+</script>
+</body>
+</html>
