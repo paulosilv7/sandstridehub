@@ -219,6 +219,32 @@ dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-he
 .ano th:first-child,.ano td:first-child{width:164px}
 @media (min-width:1000px) and (max-width:1365px){.ano th:first-child,.ano td:first-child{width:148px}.linha th,.linha td{padding-inline:6px}.cat{gap:6px}.cat svg.i{width:17px;height:17px}}
 @media (max-width:599px){.ano th:first-child,.ano td:first-child{width:112px}.rola th,.rola td{padding-inline:4px}.cat{gap:5px}.cat svg.i{width:16px;height:16px}}
+/* movimento (briefing): pílula que desliza, número em três tempos, nota nova que aparece, janela em 160 ms */
+.seg .polegar{transition:top .2s var(--ease);bottom:auto}
+.seg:has(.polegar) button.on{background:none}
+.titulo .polegar{background:var(--ativo)}
+td.tot.neg{color:var(--saida-t)}
+dialog.cfg.xml{height:fit-content;max-height:90vh}
+.xitem{align-items:flex-end}.xitem b{line-height:44px}
+.vlista .nota{padding-left:var(--e2)}
+@media (max-width:599px){.so-pc{display:none}.topo{gap:var(--e2);flex-wrap:nowrap}.topo h1{font-size:21px;white-space:nowrap}.topo .btn{padding-inline:14px}.vtopo{gap:var(--e2);flex-wrap:nowrap}.vtopo .tag{font-size:11px;padding-inline:8px}.vtopo .total{font-size:12px}.titulo .seg button{padding-inline:13px}}
+.abas .polegar,.vtopo .polegar,.secao .polegar{background:var(--cartao)!important}
+@keyframes assenta{40%{transform:scale(1.025)}}
+.assenta{animation:assenta .4s var(--ease);transform-origin:left center}
+@keyframes clareia{from{opacity:.15}}
+.ano.troca td,.fixo.troca .vlista,.emp.troca td{animation:clareia .24s var(--ease)}
+@keyframes chegou{0%,45%{background:color-mix(in srgb,var(--recebido) 18%,transparent)}}
+.nota.nova{animation:sobe var(--t-entrada) var(--ease),chegou 1.8s var(--ease);border-radius:var(--r-m)}
+.abre .dentro{animation:sobe .24s var(--ease)}
+.solta svg.i{transition:transform var(--t-medio) var(--ease)}.solta:hover svg.i{transform:translateY(-2px)}.solta.sobre svg.i{transform:translateY(-5px)}
+#xRel{transition:opacity var(--t-medio)}#xRel.espera{opacity:.45}
+.rsaldo.listrado{height:128px;background-color:var(--elevado)}
+dialog{opacity:0;transform:translateY(8px);transition:opacity .16s var(--ease),transform .16s var(--ease),overlay .16s allow-discrete,display .16s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+dialog::backdrop{opacity:0;transition:opacity .16s,overlay .16s allow-discrete,display .16s allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;transform:translateY(8px)}dialog[open]::backdrop{opacity:0}}
+@media print{body.imprimindo *,body.imprimindo dialog::backdrop{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -229,9 +255,9 @@ dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-he
     <span class="sp"></span>
     <button type="button" class="ibtn" id="btnProd" aria-label="Pares por produto" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M14 4v4M8 10v4M18 16v4"/></svg></button>
     <button type="button" class="ibtn" id="btnRel" aria-label="Relatório" title="Relatório" disabled><svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M10 17v-3M13 17v-6M16 17v-2"/></svg></button>
-    <button type="button" class="btn pri" id="btnNota" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Lançar nota</button>
+    <button type="button" class="btn pri" id="btnNota" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Lançar<span class="so-pc"> nota</span></span></button>
   </header>
-  <div id="conteudo" style="display:flex;flex-direction:column;gap:var(--e4)" aria-live="polite">
+  <div id="conteudo" style="display:flex;flex-direction:column;gap:var(--e4)">
     <section class="card palco"><div><div class="rot">Saldo de notas, em pares</div><div class="listrado esp"></div></div></section>
   </div>
 </main>
@@ -285,6 +311,7 @@ dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-he
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
 import { montarShell } from '../js/shell.js';
+import { pilula, botaoAcao } from '../js/molas.js';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 window.SB = sb;
 montarShell({ ativo: 'notas', raiz: '/' }).catch((e) => console.error('menu lateral', e));
@@ -365,7 +392,7 @@ function resumoAno() {
     cel(soma(K.map(antes))) + corta(yms.map((_, i) => cel(soma(sm.map((l) => l[i])), fut[i]))).join(''));
   const seg = (nome, ops, atual) => `<div class="seg" role="group" aria-label="${nome}">${ops.map(([v, t]) => `<button type="button" data-${nome}="${v}" class="${v === atual ? 'on' : ''}" aria-pressed="${v === atual}">${t}</button>`).join('')}</div>`;
   const quadro = (icone, cor, titulo, corpo) => `<section class="card ano"><div class="ch"><span class="ico ${cor}">${ic(icone)}</span><h2>${titulo}</h2></div>${corpo}</section>`;
-  return `<div class="titulo"><h2>Resumo do ano</h2>${seg('cnpj', [['G', 'Geral'], ...EMP.map((x) => [x[0], x[1]])], aba)}${seg('ano', anos.map((a) => [a, a]), ano)}${blocos > 1 ? seg('bloco', faixas, b) : ''}</div>` +
+  return `<div class="titulo"><h2>Resumo do ano</h2>${seg('cnpj', [['G', 'Geral'], ...EMP.map((x) => [x[0], `<span class="so-pc">Sandstride </span>${x[0]}`])], aba)}${seg('ano', anos.map((a) => [a, a]), ano)}${blocos > 1 ? seg('bloco', faixas, b) : ''}</div>` +
     quadro('entra', 'rec', 'Entradas', fluxo('Entradas', entradaMes)) +
     quadro('sai', 'sai', 'Saídas', fluxo('Saídas', saidaMes)) +
     quadro('volta', 'rec', 'Devoluções que voltaram', fluxo('Devoluções que voltaram', voltouMes)) +
@@ -402,7 +429,9 @@ function listaVoltou() {
   }).join('') || '<div class="mini">Nada por aqui.</div>';
 }
 
-function render() {
+let vistos = null, antesN = null;
+function render(troca) {
+  const foco = $('#conteudo').contains(document.activeElement) ? Object.entries(document.activeElement.dataset)[0] : null, rolLista = $('.fixo .vlista')?.scrollTop || 0;
   const rolagens = [...document.querySelectorAll('.rola')].map((r) => r.scrollLeft);
   const mesAtual = D.hoje.slice(0, 7), nomeMes = MESN[Number(mesAtual.slice(5)) - 1], K = cats();
   const agora = '9999-12';
@@ -428,28 +457,66 @@ function render() {
   const entradas = D.lancamentos.filter((x) => x.tipo === 'entrada');
   const manuais = entradas.filter((x) => x.origem === 'manual');
   const planilha = entradas.filter((x) => x.origem === 'planilha').sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.cnpj.length - b.cnpj.length));
-  const arquivos = ARQ.map((x) => `<div class="nota"><div class="t">${esc(x.emitente)}<div class="mini">Sandstride ${x.cnpj} · ${br(x.data)} · nota ${esc(x.numero)}${x.somou ? '' : ' · só arquivo'}</div></div><b${x.somou ? '' : ' class="zero"'}>${x.somou ? '+ ' : ''}${n(x.pares)}</b>` +
-    `<button type="button" class="ibtn" data-baixa="${x.chave}" aria-label="Baixar XML da nota ${esc(x.numero)}" title="Baixar XML">${ic('baixa')}</button><button type="button" class="ibtn" data-tira="${x.chave}" aria-label="Apagar nota ${esc(x.numero)}">${ic('x')}</button></div>`).join('');
-  const ultimas = arquivos + [...manuais, ...planilha].slice(0, 6).map((x) => {
-    const [a, m, d] = x.data.split('-');
-    const quando = x.origem === 'planilha' ? `${MESN[m - 1]}/${a}` : `${d}/${m}/${a}${x.nota ? ' · nota ' + esc(x.nota) : ''}`;
-    return `<div class="nota"><div class="t">Sandstride ${x.cnpj} · ${x.categoria.toLowerCase()}<div class="mini">${quando}</div></div><b>+ ${n(x.pares)}</b>` +
-      (x.origem === 'manual' ? `<button type="button" class="ibtn" data-apaga="${x.id}" aria-label="Apagar nota de ${n(x.pares)} pares da Sandstride ${x.cnpj}">${ic('x')}</button>` : '') + '</div>';
-  }).join('');
+  const linha = (id, titulo, sub, pares, botoes, fraco) => `<div class="nota"${id ? ` data-id="${id}"` : ''}><div class="t">${titulo}<div class="mini">${sub}</div></div><b${fraco ? ' class="zero"' : ''}>${fraco ? '' : '+ '}${n(pares)}</b>${botoes}</div>`;
+  const lancadas = [
+    ...ARQ.map((x) => [x.data, linha(x.chave, esc(x.emitente), `Sandstride ${x.cnpj} · ${br(x.data)} · nota ${esc(x.numero)}${x.somou ? '' : ' · só arquivo'}`, x.pares,
+      `<button type="button" class="ibtn" data-baixa="${x.chave}" aria-label="Baixar XML da nota ${esc(x.numero)}" title="Baixar XML">${ic('baixa')}</button><button type="button" class="ibtn" data-tira="${x.chave}" aria-label="Apagar nota ${esc(x.numero)}">${ic('x')}</button>`, !x.somou)]),
+    ...manuais.map((x) => [x.data, linha(x.id, `Sandstride ${x.cnpj} · ${x.categoria.toLowerCase()}`, br(x.data) + (x.nota ? ` · nota ${esc(x.nota)}` : ''), x.pares,
+      `<button type="button" class="ibtn" data-apaga="${x.id}" aria-label="Apagar nota de ${n(x.pares)} pares da Sandstride ${x.cnpj}">${ic('x')}</button>`)]),
+  ].sort((a, b) => b[0].localeCompare(a[0])).map((x) => x[1]);
+  const ultimas = lancadas.join('') + planilha.slice(0, 6).map((x) => linha('', `Sandstride ${x.cnpj} · ${x.categoria.toLowerCase()}`, `${MESN[Number(x.data.slice(5, 7)) - 1]}/${x.data.slice(0, 4)}`, x.pares, '')).join('');
   const notas = `<section class="card q notas-card" style="flex:1 1 390px"><div class="seg abas" role="group" aria-label="Notas e devoluções">${[['notas', 'Últimas notas', 'nota'], ['voltou', 'O que voltou', 'volta']].map(([v, t, i]) => `<button type="button" data-aba="${v}" class="${v === aCard ? 'on' : ''}" aria-pressed="${v === aCard}">${ic(i)}${t}</button>`).join('')}</div>` +
     (aCard === 'notas' ? `<div class="fixo"><div class="vlista" id="xNotas">${ultimas}</div></div>` : quadroVoltou()) + '</section>';
 
   $('#conteudo').innerHTML = palco + quadros + `<div class="linha">${porCat}${notas}</div>` + resumoAno();
   listaVoltou();
   document.querySelectorAll('.rola').forEach((r, i) => { r.scrollLeft = rolagens[i] || 0; });
+  pilulas($('#conteudo')); encaixa();
+  if (troca === 'ano') document.querySelectorAll('.ano').forEach((x) => x.classList.add('troca'));
+  if (troca === 'card') $('.fixo').classList.add('troca'); else $('.fixo .vlista').scrollTop = rolLista;
+  if (foco) document.querySelector(`#conteudo [data-${foco[0]}="${CSS.escape(foco[1])}"]`)?.focus({ preventScroll: true });
+  // nota que acabou de entrar aparece marcada, e o saldo rola do valor antigo para o novo
+  const ids = [...ARQ.map((x) => x.chave), ...manuais.map((x) => x.id)];
+  if (vistos) document.querySelectorAll('#xNotas [data-id]').forEach((x) => { if (!vistos.has(x.dataset.id)) { x.classList.add('nova'); x.parentElement.scrollTop = Math.max(0, x.offsetTop - 60); } });
+  vistos = new Set(ids);
+  const agoraN = [total, ...porEmp];
+  if (antesN) [$('#num'), ...document.querySelectorAll('.saldo b')].forEach((el, i) => { if (agoraN[i] !== antesN[i]) conta(el, agoraN[i], antesN[i]); });
+  antesN = agoraN;
   if (!contou) { contou = true; conta($('#num'), total); document.querySelectorAll('#conteudo .card').forEach((c, i) => { c.classList.add('entra'); c.style.setProperty('--o', Math.min(i, 6)); }); }
 }
-function conta(el, ate) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// número em três tempos: listrado enquanto carrega, contagem, e um assentar curto no fim
+function conta(el, ate, inicio = 0) {
+  if (!el || semMovimento() || document.hidden) return;
   const t0 = performance.now();
-  const passo = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = n(Math.round(ate * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(passo); };
-  requestAnimationFrame(passo);
+  const passo = (t) => { const k = Math.min(1, Math.max(0, t - t0) / 900); el.textContent = n(Math.round(inicio + (ate - inicio) * (1 - (1 - k) ** 3))); if (k < 1) { if (el.isConnected) requestAnimationFrame(passo); } else el.classList.add('assenta'); };
+  passo(t0); requestAnimationFrame(passo);
 }
+// a pílula do seletor sai de onde estava antes de a tela ser redesenhada
+const lugar = new Map();
+function pilulas(raiz) {
+  raiz.querySelectorAll('.seg').forEach((sg) => {
+    const on = sg.querySelector('button.on'), k = sg.getAttribute('aria-label'); if (!on || !on.offsetWidth) return;
+    const el = document.createElement('span'); el.className = 'polegar'; sg.prepend(el);
+    el.style.top = on.offsetTop + 'px'; el.style.height = on.offsetHeight + 'px';
+    const p = pilula(el), antes = lugar.get(k), agora = [on.offsetLeft, on.offsetWidth];
+    if (antes && antes[2] === on.offsetTop) p.de(antes[0], antes[1]);
+    p.ir(...agora); lugar.set(k, [...agora, on.offsetTop]);
+  });
+}
+// a lista termina sempre numa linha inteira, nunca cortada ao meio
+function encaixa() {
+  document.querySelectorAll('.fixo .vlista').forEach((l) => {
+    l.style.bottom = ''; const h = l.clientHeight; if (l.scrollHeight <= h + 1) return;
+    let soma2 = 0; const topo = l.getBoundingClientRect().top - l.scrollTop;
+    for (const x of l.querySelectorAll('summary,.nota')) { if (!x.offsetHeight) continue; const q = x.getBoundingClientRect().bottom - topo; if (q > h + 1) break; soma2 = q; }
+    if (soma2) l.style.bottom = `${Math.max(0, h - soma2 - 1)}px`;
+  });
+}
+// botão carregando → ✓; troca por um limpo cada vez que a janela abre
+function limpo(b, rotulo) { const c = b.cloneNode(false); c.classList.remove('ba-b'); c.removeAttribute('style'); c.disabled = false; c.textContent = rotulo; b.replaceWith(c); return c; }
+const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function age(b, ok, fn) { const certo = await (b._ba ||= botaoAcao(b, { ok, carregando: 'Lançando…' })).rodar(fn); if (certo) await espera(600); return certo; }
 
 function fotoUrl(f) {
   if (!f) return '';
@@ -508,16 +575,18 @@ function marcaPeriodo() {
   $('#xPer').innerHTML = presets().map((p) => `<button type="button" data-per="${p[0]}" class="${p[2] === de1 && p[3] === ate ? 'on' : ''}">${p[1]}</button>`).join('');
 }
 function periodo(k) { const p = presets().find((x) => x[0] === k); $('#rDe').value = p[2]; $('#rAte').value = p[3]; geraRel(); }
-function abreRelatorio() { $('#xLogo').innerHTML = logo(); $('#rDe').max = $('#rAte').max = D.hoje; $('#dRel').showModal(); periodo('mes'); }
+let relAntes = null;
+function abreRelatorio() { relAntes = null; $('#xRel').innerHTML = ''; $('#xRel').scrollTop = 0; $('#xLogo').innerHTML = logo(); $('#rDe').max = $('#rAte').max = D.hoje; $('#dRel').showModal(); periodo('mes'); }
 let pedidoRel = 0;
 async function geraRel() {
   const de1 = $('#rDe').value, ate = $('#rAte').value, meu = ++pedidoRel;
   marcaPeriodo(); R = null; $('#btnCsv').disabled = $('#btnImprime').disabled = true;
-  if (!de1 || !ate || ate < de1) { $('#xRel').innerHTML = '<h3>Escolha um período válido</h3>'; return; }
-  $('#xRel').innerHTML = '<h3>Montando o relatório…</h3>';
+  if (!de1 || !ate || ate < de1) { relAntes = null; $('#xRel').classList.remove('espera'); $('#xRel').innerHTML = '<h3>Escolha um período válido</h3>'; return; }
+  if (relAntes === null) $('#xRel').innerHTML = '<div class="rsaldo listrado" role="status" aria-label="Montando o relatório"></div>'; else $('#xRel').classList.add('espera');
   const r = await sb.rpc('nf_relatorio', { p_de: de1, p_ate: ate });
   if (meu !== pedidoRel) return;
-  if (r.error) { $('#xRel').innerHTML = '<h3>Não consegui montar o relatório. Tente de novo.</h3>'; return; }
+  $('#xRel').classList.remove('espera');
+  if (r.error) { relAntes = null; $('#xRel').innerHTML = '<h3>Não consegui montar o relatório. Tente de novo.</h3>'; return; }
   R = montaRel(r.data, de1, ate); $('#btnCsv').disabled = $('#btnImprime').disabled = false; pintaRel();
 }
 // junta lançamentos, vendas e devoluções; até 2026 a saída que vale é a da planilha
@@ -583,6 +652,9 @@ function pintaRel() {
   $('#xRel').innerHTML = topo + `<h3 class="secao">Por empresa</h3>${empresas || '<p class="aviso">Nada neste período.</p>'}` +
     `<div class="secao"><h3>Movimentação</h3><div class="seg" role="group" aria-label="Detalhar por">${[['mes', 'Por mês'], ['dia', 'Por dia']].map(([v, t]) => `<button type="button" data-vis="${v}" class="${v === rVis ? 'on' : ''}" aria-pressed="${v === rVis}">${t}</button>`).join('')}</div></div>` +
     `<section class="emp"><table aria-label="Movimentação">${cab([['', rVis === 'dia' ? 'Data' : 'Mês'], ...mov])}${corpo || `<tbody><tr><td colspan="${mov.length + 1}" class="nome">Nada neste período</td></tr></tbody>`}</table></section>`;
+  pilulas($('#xRel')); R.fim = total.fim;
+  if (total.fim !== relAntes) conta($('#xRel .principal b'), total.fim, relAntes ?? 0);
+  relAntes = total.fim;
   $('#xPeriodo').textContent = `${br(R.de)} a ${br(R.ate)}`;
 }
 // imprime só o relatório, numa cópia solta no fim da página
@@ -590,6 +662,7 @@ function imprime() {
   let el = $('#impressao');
   if (!el) { el = document.createElement('div'); el.id = 'impressao'; }
   el.innerHTML = `<header class="ptopo"><img src="../img/sandstride-escuro.png" alt="Sandstride"><div><b>Relatório de notas</b><span>${br(R.de)} a ${br(R.ate)} · gerado em ${br(D.hoje)}</span></div></header>${$('#xRel').innerHTML}`;
+  el.querySelector('.principal b').textContent = n(R.fim); // nunca imprime a contagem pela metade
   document.body.append(el); document.body.classList.add('imprimindo'); window.print();
 }
 addEventListener('afterprint', () => document.body.classList.remove('imprimindo'));
@@ -669,7 +742,7 @@ function jaContado(x) {
   for (const it of x.itens) {
     const planilha = lanc((l) => l.origem === 'planilha' && l.tipo === 'entrada' && l.cnpj === x.cnpj && l.categoria === it.categoria && l.data.startsWith(mes));
     if (planilha && x.data < CARGA_PLANILHA) motivos.push(`A planilha já tem ${n(planilha)} pares de ${it.categoria.toLowerCase()} em ${MESN[Number(mes.slice(5)) - 1]} nesta empresa.`);
-    if (D.lancamentos.some((l) => l.origem === 'manual' && l.cnpj === x.cnpj && l.categoria === it.categoria && l.data === x.data && l.pares === it.pares)) motivos.push(`Já existe um lançamento digitado de ${n(it.pares)} pares nesta data.`);
+    if (D.lancamentos.some((l) => l.origem === 'manual' && l.cnpj === x.cnpj && l.categoria === it.categoria && ((l.data === x.data && l.pares === it.pares) || (l.nota && l.nota.replace(/^0+/, '') === x.numero)))) motivos.push(`Já existe um lançamento digitado de ${it.categoria.toLowerCase()} que parece ser esta nota.`);
   }
   return motivos;
 }
@@ -686,8 +759,7 @@ function pintaXml() {
   }).join('');
   const boas = XML.filter((x) => !x.erro), pares = boas.filter((x) => x.somar).reduce((t, x) => t + x.itens.reduce((s2, i) => s2 + i.pares, 0), 0);
   $('#tXml').textContent = XML.length > 1 ? `Conferir ${XML.length} notas` : 'Conferir nota';
-  $('#btnXml').hidden = !boas.length;
-  $('#btnXml').textContent = pares ? `Lançar ${n(pares)} pares` : 'Guardar arquivo';
+  limpo($('#btnXml'), pares ? `Lançar ${n(pares)} pares` : 'Guardar arquivo').hidden = !boas.length;
 }
 async function recebeXml(lista) {
   const arquivos = [...lista]; if (!arquivos.length || !D) return;
@@ -697,19 +769,21 @@ async function recebeXml(lista) {
     if (!x.erro && XML.some((y) => y.chave === x.chave)) x.erro = 'Esse arquivo foi escolhido duas vezes.';
     XML.push(x);
   }
-  $('#dNota').close(); $('#eXml').hidden = true; pintaXml(); $('#dXml').showModal();
+  $('#dNota').close(); $('#eXml').hidden = true; pintaXml(); document.querySelectorAll('#xXml .xnota').forEach((x, i) => { x.classList.add('entra'); x.style.setProperty('--o', Math.min(i, 6)); }); $('#dXml').showModal();
 }
 async function enviaXml() {
-  const bt = $('#btnXml'); bt.disabled = true; bt.textContent = 'Lançando…';
-  const falhas = [];
-  for (const x of XML.filter((y) => !y.erro)) {
-    const r = await sb.rpc('nf_enviar_xml', { p_xml: x.texto.replace(/^\ufeff/, '').replace(/^\s*<\?xml[^>]*\?>/, ''), p_itens: x.itens.map((i) => ({ categoria: i.categoria, pares: i.pares })), p_somar: x.somar });
-    if (r.error) { x.erro = RECUSA[r.error.message] || 'Não consegui lançar esta nota. Tente de novo.'; falhas.push(x); }
-  }
-  bt.disabled = false;
+  const boas = XML.filter((y) => !y.erro), falhas = [];
+  await age($('#btnXml'), boas.some((x) => x.somar) ? 'Lançado' : 'Guardado', async () => {
+    for (const x of boas) {
+      const r = await sb.rpc('nf_enviar_xml', { p_xml: x.texto.replace(/^\ufeff/, '').replace(/^\s*<\?xml[^>]*\?>/, ''), p_itens: x.itens.map((i) => ({ categoria: i.categoria, pares: i.pares })), p_somar: x.somar });
+      if (r.error) { x.erro = RECUSA[r.error.message] || 'Não consegui lançar esta nota. Tente de novo.'; falhas.push(x); }
+    }
+    return !falhas.length;
+  });
+  aCard = 'notas';
+  if (!falhas.length) $('#dXml').close();
+  else { XML = falhas; pintaXml(); $('#eXml').textContent = 'Algumas notas não entraram.'; $('#eXml').hidden = false; }
   await carregar();
-  if (!falhas.length) return $('#dXml').close();
-  XML = falhas; pintaXml(); $('#eXml').textContent = 'Algumas notas não entraram.'; $('#eXml').hidden = false;
 }
 async function baixaXml(chave) {
   const r = await sb.rpc('nf_arquivo_baixar', { p_chave: chave });
@@ -723,20 +797,20 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.hasAttribute('data-fecha')) b.closest('dialog').close();
   else if (b.hasAttribute('data-recarrega')) carregar();
-  else if (b.dataset.aba) { aCard = b.dataset.aba; render(); }
+  else if (b.dataset.aba) { aCard = b.dataset.aba; render('card'); }
   else if (b.dataset.busca) { buscando = b.dataset.busca === '1'; bVolta = ''; render(); $('#bVolta')?.focus(); }
   else if (b.id === 'btnRel') abreRelatorio()
   ;else if (b.dataset.per) periodo(b.dataset.per)
   ;else if (b.id === 'btnCsv') baixaCsv()
   ;else if (b.id === 'btnImprime') imprime()
-  ;else if (b.dataset.vis) { rVis = b.dataset.vis; pintaRel(); }
-  else if (b.dataset.cnpj) { aba = b.dataset.cnpj; render(); }
-  else if (b.dataset.ano) { ano = Number(b.dataset.ano); bloco = null; render(); }
-  else if (b.dataset.bloco) { bloco = Number(b.dataset.bloco); render(); }
+  ;else if (b.dataset.vis) { rVis = b.dataset.vis; pintaRel(); $('#xRel [aria-label="Movimentação"]').parentElement.classList.add('troca'); $(`#xRel [data-vis="${rVis}"]`).focus({ preventScroll: true }); }
+  else if (b.dataset.cnpj) { aba = b.dataset.cnpj; render('ano'); }
+  else if (b.dataset.ano) { ano = Number(b.dataset.ano); bloco = null; render('ano'); }
+  else if (b.dataset.bloco) { bloco = Number(b.dataset.bloco); render('ano'); }
   else if (b.id === 'btnProd') { $('#busca').value = ''; modoEdicao(false); $('#dProd').showModal(); }
   else if (b.id === 'btnDesfaz') modoEdicao(false);
   else if (b.id === 'btnEdita') editando ? salvaProdutos() : modoEdicao(true);
-  else if (b.id === 'btnNota') { const f = $('#fNota'); f.reset(); f.cnpj.value = aba === 'G' ? 'I' : aba; f.data.value = D.hoje; f.data.max = D.hoje; $('#eNota').hidden = true; $('#dNota').showModal(); }
+  else if (b.id === 'btnNota') { const f = $('#fNota'); f.reset(); f.cnpj.value = aba === 'G' ? 'I' : aba; f.data.value = D.hoje; f.data.max = D.hoje; $('#eNota').hidden = true; limpo($('#fNota [type=submit]'), 'Lançar'); $('#dNota').showModal(); }
   else if (b.id === 'btnXml') enviaXml();
   else if (b.dataset.baixa) baixaXml(b.dataset.baixa);
   else if (b.dataset.tira) { const x = ARQ.find((a) => a.chave === b.dataset.tira); apagar = { chave: x.chave }; $('#xApaga').textContent = `Nota ${x.numero} de ${x.emitente}: o arquivo é apagado${x.somou ? ` e os ${n(x.pares)} pares saem do saldo` : ''}.`; $('#eApaga').hidden = true; $('#dApaga').showModal(); }
@@ -747,32 +821,39 @@ $('#fXml').addEventListener('change', (ev) => { recebeXml(ev.target.files).then(
 for (const [tipo, liga] of [['dragover', true], ['dragleave', false], ['drop', false]]) $('#solta').addEventListener(tipo, (ev) => { ev.preventDefault(); $('#solta').classList.toggle('sobre', liga); if (tipo === 'drop') recebeXml(ev.dataTransfer.files); });
 $('#xXml').addEventListener('change', (ev) => { const t = ev.target; if (t.dataset.soma) { XML[t.dataset.soma].somar = t.value === '1'; pintaXml(); } else if (t.dataset.x) { const x = XML[t.dataset.x]; x.itens[t.dataset.j].categoria = t.value; x.somar = undefined; pintaXml(); } });
 // ao abrir uma categoria, ela sobe para o topo do quadro, que não muda de tamanho
-$('#conteudo').addEventListener('click', (ev) => { const sm = ev.target.closest('.vlista summary'); if (sm) requestAnimationFrame(() => { const d = sm.parentElement, l = d.parentElement; if (d.open) l.scrollTop = d.offsetTop; }); });
+$('#conteudo').addEventListener('click', (ev) => { const sm = ev.target.closest('.vlista summary'); if (sm) requestAnimationFrame(() => { const d = sm.parentElement, l = d.parentElement; d.classList.toggle('abre', d.open); encaixa(); if (d.open) l.scrollTo({ top: d.offsetTop, behavior: semMovimento() ? 'auto' : 'smooth' }); }); });
 $('#rDe').addEventListener('change', geraRel);
 $('#rAte').addEventListener('change', geraRel);
 $('#conteudo').addEventListener('toggle', (ev) => { const m = ev.target.dataset?.mod; if (m) ev.target.open ? abertos.add(m) : abertos.delete(m); }, true);
-$('#conteudo').addEventListener('input', (ev) => { if (ev.target.id === 'bVolta') { bVolta = ev.target.value; listaVoltou(); } });
+$('#conteudo').addEventListener('input', (ev) => { if (ev.target.id === 'bVolta') { bVolta = ev.target.value; listaVoltou(); encaixa(); } });
 // foto antiga da precificação que só existe como arquivo do site
 $('#xProd').addEventListener('error', (ev) => { const im = ev.target; if (im.tagName !== 'IMG') return; if (/^[0-9a-f]{32}$/i.test(im.dataset.id) && !im.dataset.alt) { im.dataset.alt = '1'; im.src = `../precificacao/assets/${im.dataset.id}.png`; } else im.replaceWith(document.createElement('i')); }, true);
 $('#xProd').addEventListener('input', (ev) => { if (ev.target.dataset.prod) mudou[ev.target.dataset.prod] = ev.target.value; });
 document.addEventListener('mouseover', (ev) => { destacaMes(ev.target.closest('.ano thead th')); });
-addEventListener('resize', () => { if (D && cabem() !== quantos) { bloco = null; render(); } });
+addEventListener('resize', () => { if (D && cabem() !== quantos) { bloco = null; render(); } else if (D) encaixa(); });
 // dois cliques numa data coloca o dia de hoje
-document.addEventListener('dblclick', (ev) => { if (ev.target.type === 'date' && D) ev.target.value = D.hoje; });
+document.addEventListener('dblclick', (ev) => { if (ev.target.type === 'date' && D && ev.target.value !== D.hoje) { ev.target.value = D.hoje; ev.target.dispatchEvent(new Event('change', { bubbles: true })); } });
+document.fonts?.ready.then(() => D && encaixa());
 $('#fNota').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const f = ev.target, bt = ev.submitter;
-  bt.disabled = true; bt.textContent = 'Lançando…';
-  const r = await sb.rpc('nf_lancar', { p_cnpj: f.cnpj.value, p_categoria: f.categoria.value, p_pares: Number(f.pares.value), p_data: f.data.value, p_nota: f.nota.value });
-  bt.disabled = false; bt.textContent = 'Lançar';
-  if (r.error) { $('#eNota').textContent = 'Não consegui lançar. Confira os campos e tente de novo.'; $('#eNota').hidden = false; return; }
-  if (aba !== 'G') aba = f.cnpj.value; ano = Number(f.data.value.slice(0, 4));
+  const f = ev.target, bt = ev.submitter || $('#fNota [type=submit]');
+  const erro = (m) => { $('#eNota').textContent = m; $('#eNota').hidden = !m; };
+  erro('');
+  const v = { cnpj: f.cnpj.value, categoria: f.categoria.value, data: f.data.value, nota: f.nota.value.trim() }, num = v.nota.replace(/^0+/, '');
+  const mesma = (x, nota) => num && x.cnpj === v.cnpj && x.data === v.data && String(nota || '').replace(/^0+/, '') === num;
+  if (ARQ.some((x) => mesma(x, x.numero)) || D.lancamentos.some((x) => x.origem === 'manual' && x.categoria === v.categoria && mesma(x, x.nota))) return erro(`A nota ${v.nota} já foi lançada nesta empresa.`);
+  const certo = await age(bt, 'Lançado', async () => !(await sb.rpc('nf_lancar', { p_cnpj: v.cnpj, p_categoria: v.categoria, p_pares: Number(f.pares.value), p_data: v.data, p_nota: v.nota })).error);
+  if (!certo) return erro('Não consegui lançar. Confira os campos e tente de novo.');
+  if (aba !== 'G') aba = v.cnpj; ano = Number(v.data.slice(0, 4)); aCard = 'notas';
   $('#dNota').close(); await carregar();
 });
 $('#btnApaga').addEventListener('click', async () => {
   const r = apagar.chave ? await sb.rpc('nf_arquivo_apagar', { p_chave: apagar.chave }) : await sb.rpc('nf_apagar', { p_id: apagar.id });
   if (r.error) { $('#eApaga').textContent = 'Não consegui apagar. Tente de novo.'; $('#eApaga').hidden = false; return; }
-  $('#dApaga').close(); await carregar();
+  $('#dApaga').close();
+  const some = document.querySelector(`#xNotas [data-id="${CSS.escape(apagar.chave || apagar.id)}"]`);
+  if (some && !semMovimento()) { some.style.overflow = 'hidden'; await some.animate([{ height: `${some.offsetHeight}px`, opacity: 1 }, { height: 0, minHeight: 0, paddingBlock: 0, opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' }).finished; }
+  await carregar();
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !document.querySelector('dialog[open]')) carregar(); });
 carregar().catch(() => falha('Não consegui carregar as notas'));
