@@ -226,7 +226,6 @@ dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-he
 <main class="wrap">
   <header class="topo">
     <h1>Notas fiscais</h1>
-    <span class="tag ex">teste</span>
     <span class="sp"></span>
     <button type="button" class="ibtn" id="btnProd" aria-label="Pares por produto" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M14 4v4M8 10v4M18 16v4"/></svg></button>
     <button type="button" class="ibtn" id="btnRel" aria-label="Relatório" title="Relatório" disabled><svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M10 17v-3M13 17v-6M16 17v-2"/></svg></button>
@@ -664,11 +663,12 @@ function leXml(texto, arquivo) {
   return x;
 }
 // o que já existe no saldo e pode ser a mesma nota
+const CARGA_PLANILHA = '2026-12-29';
 function jaContado(x) {
   const mes = x.data.slice(0, 7), motivos = [];
   for (const it of x.itens) {
     const planilha = lanc((l) => l.origem === 'planilha' && l.tipo === 'entrada' && l.cnpj === x.cnpj && l.categoria === it.categoria && l.data.startsWith(mes));
-    if (planilha) motivos.push(`A planilha já tem ${n(planilha)} pares de ${it.categoria.toLowerCase()} em ${MESN[Number(mes.slice(5)) - 1]} nesta empresa.`);
+    if (planilha && x.data < CARGA_PLANILHA) motivos.push(`A planilha já tem ${n(planilha)} pares de ${it.categoria.toLowerCase()} em ${MESN[Number(mes.slice(5)) - 1]} nesta empresa.`);
     if (D.lancamentos.some((l) => l.origem === 'manual' && l.cnpj === x.cnpj && l.categoria === it.categoria && l.data === x.data && l.pares === it.pares)) motivos.push(`Já existe um lançamento digitado de ${n(it.pares)} pares nesta data.`);
   }
   return motivos;
