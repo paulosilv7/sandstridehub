@@ -197,7 +197,7 @@ dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-he
 .acoes{display:flex;gap:var(--e2);justify-content:flex-end}
 .erro{color:var(--saida-t);font-size:13px}
 .cfg{width:min(520px,calc(100vw - 32px));padding:0;height:min(640px,85vh);overflow:hidden}
-.cfg[open]{display:flex;flex-direction:column}
+.cfg{flex-direction:column}.cfg[open]{display:flex}
 .cfg-topo{display:flex;flex-direction:column;gap:var(--e3);padding:var(--e5) var(--e5) var(--e3);border-bottom:1px solid var(--borda)}
 .cfg-topo h2{flex:1}
 .cfg-topo .f input{height:40px}
@@ -226,7 +226,7 @@ dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-he
 td.tot.neg{color:var(--saida-t)}
 dialog.cfg.xml{height:fit-content;max-height:90vh}
 .xitem{align-items:flex-end}.xitem b{line-height:44px}
-.vlista .nota{padding-left:var(--e2)}
+.vlista .nota{padding-left:var(--e2)}.um{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lanc{color:var(--texto);white-space:nowrap}
 @media (max-width:599px){.so-pc{display:none}.topo{gap:var(--e2);flex-wrap:nowrap}.topo h1{font-size:21px;white-space:nowrap}.topo .btn{padding-inline:14px}.vtopo{gap:var(--e2);flex-wrap:nowrap}.vtopo .tag{font-size:11px;padding-inline:8px}.vtopo .total{font-size:12px}.titulo .seg button{padding-inline:13px}}
 .abas .polegar,.vtopo .polegar,.secao .polegar{background:var(--cartao)!important}
 @keyframes assenta{40%{transform:scale(1.025)}}
@@ -239,8 +239,8 @@ dialog.cfg.xml{height:fit-content;max-height:90vh}
 .solta svg.i{transition:transform var(--t-medio) var(--ease)}.solta:hover svg.i{transform:translateY(-2px)}.solta.sobre svg.i{transform:translateY(-5px)}
 #xRel{transition:opacity var(--t-medio)}#xRel.espera{opacity:.45}
 .rsaldo.listrado{height:128px;background-color:var(--elevado)}
-dialog{opacity:0;transform:translateY(8px);transition:opacity .16s var(--ease),transform .16s var(--ease),overlay .16s allow-discrete,display .16s allow-discrete}
-dialog[open]{opacity:1;transform:none}
+dialog{position:fixed;inset:0;height:fit-content;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .16s var(--ease),transform .16s var(--ease),overlay .16s allow-discrete,display .16s allow-discrete}
+dialog[open]{opacity:1;transform:none;pointer-events:auto}
 dialog::backdrop{opacity:0;transition:opacity .16s,overlay .16s allow-discrete,display .16s allow-discrete}
 dialog[open]::backdrop{opacity:1}
 @starting-style{dialog[open]{opacity:0;transform:translateY(8px)}dialog[open]::backdrop{opacity:0}}
@@ -458,12 +458,13 @@ function render(troca) {
   const manuais = entradas.filter((x) => x.origem === 'manual');
   const planilha = entradas.filter((x) => x.origem === 'planilha').sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.cnpj.length - b.cnpj.length));
   const linha = (id, titulo, sub, pares, botoes, fraco) => `<div class="nota"${id ? ` data-id="${id}"` : ''}><div class="t">${titulo}<div class="mini">${sub}</div></div><b${fraco ? ' class="zero"' : ''}>${fraco ? '' : '+ '}${n(pares)}</b>${botoes}</div>`;
+  const lancada = (x, extra = '') => (x.criado ? `<br><span class="lanc">lançada em ${br(x.criado.slice(0, 10))}</span>${extra}` : extra);
   const lancadas = [
-    ...ARQ.map((x) => [x.data, linha(x.chave, esc(x.emitente), `Sandstride ${x.cnpj} · ${br(x.data)} · nota ${esc(x.numero)}${x.somou ? '' : ' · só arquivo'}`, x.pares,
+    ...ARQ.map((x) => [x.criado, linha(x.chave, `<span class="um" title="${esc(x.emitente)}">${esc(x.emitente)}</span>`, `Sandstride ${x.cnpj} · nota ${esc(x.numero)} de ${br(x.data)}${lancada(x, x.somou ? '' : ' · só arquivo')}`, x.pares,
       `<button type="button" class="ibtn" data-baixa="${x.chave}" aria-label="Baixar XML da nota ${esc(x.numero)}" title="Baixar XML">${ic('baixa')}</button><button type="button" class="ibtn" data-tira="${x.chave}" aria-label="Apagar nota ${esc(x.numero)}">${ic('x')}</button>`, !x.somou)]),
-    ...manuais.map((x) => [x.data, linha(x.id, `Sandstride ${x.cnpj} · ${x.categoria.toLowerCase()}`, br(x.data) + (x.nota ? ` · nota ${esc(x.nota)}` : ''), x.pares,
+    ...manuais.map((x) => [x.criado, linha(x.id, `Sandstride ${x.cnpj} · ${x.categoria.toLowerCase()}`, `${x.nota ? `nota ${esc(x.nota)}` : 'nota'} de ${br(x.data)}${lancada(x)}`, x.pares,
       `<button type="button" class="ibtn" data-apaga="${x.id}" aria-label="Apagar nota de ${n(x.pares)} pares da Sandstride ${x.cnpj}">${ic('x')}</button>`)]),
-  ].sort((a, b) => b[0].localeCompare(a[0])).map((x) => x[1]);
+  ].sort((a, b) => String(b[0]).localeCompare(String(a[0]))).map((x) => x[1]);
   const ultimas = lancadas.join('') + planilha.slice(0, 6).map((x) => linha('', `Sandstride ${x.cnpj} · ${x.categoria.toLowerCase()}`, `${MESN[Number(x.data.slice(5, 7)) - 1]}/${x.data.slice(0, 4)}`, x.pares, '')).join('');
   const notas = `<section class="card q notas-card" style="flex:1 1 390px"><div class="seg abas" role="group" aria-label="Notas e devoluções">${[['notas', 'Últimas notas', 'nota'], ['voltou', 'O que voltou', 'volta']].map(([v, t, i]) => `<button type="button" data-aba="${v}" class="${v === aCard ? 'on' : ''}" aria-pressed="${v === aCard}">${ic(i)}${t}</button>`).join('')}</div>` +
     (aCard === 'notas' ? `<div class="fixo"><div class="vlista" id="xNotas">${ultimas}</div></div>` : quadroVoltou()) + '</section>';
