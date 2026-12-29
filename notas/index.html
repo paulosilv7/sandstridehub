@@ -111,6 +111,11 @@ dialog form,dialog .col{display:flex;flex-direction:column;gap:var(--e4)}
 @media (min-width:1000px) and (max-width:1365px){.wrap{padding-inline:var(--e5)}.ano{padding-inline:var(--e4)}.ano th,.ano td{font-size:12px;padding-inline:5px}.ano th:first-child,.ano td:first-child{width:118px}.linha>.q .ch .mini{display:none}}
 @media (max-width:379px){.rola th,.rola td{padding-inline:3px;font-size:11.5px}}
 @media (max-width:599px){th,td{padding-inline:6px}.ano{padding-inline:var(--e4)}.ano th,.ano td{font-size:12px;padding-inline:4px}.ano th:first-child,.ano td:first-child{width:96px;padding-left:4px}th.curto.curto{font-size:0}.curto::after{content:attr(data-curto);font-size:12px}}
+.cat{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.cat svg.i{color:var(--suave);width:21px;height:21px;stroke-width:1.6}
+.ano th:first-child,.ano td:first-child{width:164px}
+@media (min-width:1000px) and (max-width:1365px){.ano th:first-child,.ano td:first-child{width:148px}.linha th,.linha td{padding-inline:6px}.cat{gap:6px}.cat svg.i{width:17px;height:17px}}
+@media (max-width:599px){.ano th:first-child,.ano td:first-child{width:112px}.rola th,.rola td{padding-inline:4px}.cat{gap:5px}.cat svg.i{width:16px;height:16px}}
 </style>
 </head>
 <body>
@@ -171,18 +176,22 @@ const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out
 const MESN = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const MK = { mercado_livre: ['mercadolivre-icone.png', 'Mercado Livre'], shopee: ['shopee-icone.jpg', 'Shopee'], tiktok_shop: ['tiktokshop-icone.png', 'TikTok Shop'] };
 const IC = {
+  tenis: 'M2.500 18V7.500L6.500 6c1 2.500 3.500 3.500 5.500 2l2.500 3.500c2.500 1.500 7 1.500 7 6.500zM2.500 14.500h17M12.500 10.500l-2 1.500M14.500 12.500l-2 1.500',
+  chuteira: 'M2.500 15V6L6.500 4.500c1 2.500 3.500 3.500 5.500 2L14.500 10c2.500 1.500 7 1.500 7 5zM5 15v4M9.500 15v4M15 15v4M19.500 15v4',
+  chinelo: 'M12 2.500c3.500 0 5.500 3 5.500 6.500 0 3-1 4.500-1 7.500 0 3-2 5-4.500 5s-4.500-2-4.500-5c0-3-1-4.500-1-7.500 0-3.500 2-6.500 5.500-6.500zM7.500 12.500C9.500 11.500 11 9.500 12 6.500c1 3 2.500 5 4.500 6',
   loja: 'M4 9l1-5h14l1 5M5 9v11h14V9M9 20v-6h6v6', nota: 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7', grade: 'M4 4h16v16H4zM4 10h16M10 4v16',
   entra: 'M12 4v12M6 11l6 6 6-6M5 21h14', sai: 'M12 20V8M6 13l6-6 6 6M5 3h14', saldo: 'M4 20V10m6 10V4m6 16v-7m5 7H3',
   alerta: 'M12 4 2.5 20h19zM12 10v4M12 17h.01', check: 'M5 12.5 10 17 19 7', x: 'M6 6l12 12M18 6 6 18',
 };
 const ic = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
+const cat = (k) => { const i = k.startsWith('Tênis') ? 'tenis' : k.startsWith('Chuteira') ? 'chuteira' : k.startsWith('Chinelo') ? 'chinelo' : 'alerta'; return `<span class="cat">${ic(i)}<span>${k}</span></span>`; };
 const n = (v) => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('pt-BR');
 const cel = (v, vazio) => (vazio ? '<td></td>' : v === 0 ? '<td class="zero">0</td>' : `<td class="${v < 0 ? 'neg' : ''}">${n(v)}</td>`);
 const soma = (a) => a.reduce((t, v) => t + v, 0);
 
 const de = (e, x) => e === 'G' || x.cnpj === e;
 let bloco = null, quantos = 12;
-const cabem = () => { const w = $('#conteudo').clientWidth - (innerWidth < 600 ? 32 : 48); return w >= 880 ? 12 : w >= 480 ? 6 : 3; };
+const cabem = () => { const w = $('#conteudo').clientWidth - (innerWidth < 600 ? 32 : 48); return w >= 880 ? 12 : w >= 600 ? 6 : 3; };
 let PROD = [], editando = false, mudou = {};
 let D = null, aba = 'G', ano = null, apagar = null, contou = false;
 
@@ -217,13 +226,13 @@ function resumoAno() {
   const colunas = (primeira) => `<th scope="col" class="tot">${primeira}</th>` + meses;
   const fluxo = (rotulo, fn) => {
     const m = K.map((k) => yms.map((ym) => fn(e, k, ym)));
-    const linhas = K.map((k, j) => `<tr><th scope="row">${k}</th><td class="tot">${n(soma(m[j]))}</td>${corta(m[j].map((v, i) => cel(v, fut[i]))).join('')}</tr>`).join('');
+    const linhas = K.map((k, j) => `<tr><th scope="row">${cat(k)}</th><td class="tot">${n(soma(m[j]))}</td>${corta(m[j].map((v, i) => cel(v, fut[i]))).join('')}</tr>`).join('');
     const tot = `<td>${n(soma(m.map(soma)))}</td>` + corta(yms.map((_, i) => cel(soma(m.map((l) => l[i])), fut[i]))).join('');
     return tabela(rotulo, colunas('Total'), linhas, tot);
   };
   const sm = K.map((k) => yms.map((ym) => saldoAte(e, k, ym)));
   const saldos = tabela('Saldo no fim de cada mês', colunas('Início'),
-    K.map((k, j) => `<tr><th scope="row">${k}</th>${cel(antes(k))}${corta(sm[j].map((v, i) => cel(v, fut[i]))).join('')}</tr>`).join(''),
+    K.map((k, j) => `<tr><th scope="row">${cat(k)}</th>${cel(antes(k))}${corta(sm[j].map((v, i) => cel(v, fut[i]))).join('')}</tr>`).join(''),
     cel(soma(K.map(antes))) + corta(yms.map((_, i) => cel(soma(sm.map((l) => l[i])), fut[i]))).join(''));
   const seg = (nome, ops, atual) => `<div class="seg" role="group" aria-label="${nome}">${ops.map(([v, t]) => `<button type="button" data-${nome}="${v}" class="${v === atual ? 'on' : ''}" aria-pressed="${v === atual}">${t}</button>`).join('')}</div>`;
   const quadro = (icone, cor, titulo, corpo) => `<section class="card ano"><div class="ch"><span class="ico ${cor}">${ic(icone)}</span><h2>${titulo}</h2></div>${corpo}</section>`;
@@ -253,7 +262,7 @@ function render() {
     return `<section class="card q"><div class="ch"><span class="ico">${ic('loja')}</span><h2>${nome}</h2><span class="mini">${quem}</span></div><div class="saldo"><b class="${porEmp[i] < 0 ? 'neg' : ''}">${n(porEmp[i])}</b>${tag}</div><div class="mini">${n(venda((v) => v.cnpj === e && v.mes === mesAtual))} pares vendidos em ${nomeMes}</div><div class="canais">${canais}</div></section>`;
   }).join('')}</div>`;
 
-  const catLinhas = K.map((k, j) => { const v = S.map((l) => l[j]); return `<tr><th scope="row">${k}</th>${v.map((x) => cel(x)).join('')}<td class="tot${soma(v) < 0 ? ' neg' : ''}">${n(soma(v))}</td></tr>`; }).join('');
+  const catLinhas = K.map((k, j) => { const v = S.map((l) => l[j]); return `<tr><th scope="row">${cat(k)}</th>${v.map((x) => cel(x)).join('')}<td class="tot${soma(v) < 0 ? ' neg' : ''}">${n(soma(v))}</td></tr>`; }).join('');
   const porCat = `<section class="card q" style="flex:2 1 420px"><div class="ch"><span class="ico">${ic('grade')}</span><h2>Saldo por categoria</h2></div>` +
     tabela('Saldo por categoria', EMP.map((x) => `<th scope="col" class="curto" data-curto="${x[0]}">${x[1]}</th>`).join('') + '<th scope="col" class="tot">Total</th>', catLinhas, porEmp.map((v) => cel(v)).join('') + cel(total)) + '</section>';
   const entradas = D.lancamentos.filter((x) => x.tipo === 'entrada');
