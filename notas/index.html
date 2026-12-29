@@ -72,7 +72,7 @@ td.tot,thead th.tot{font-weight:600;color:var(--texto)}
 .seg button.on{background:var(--ativo)}
 .nota{display:flex;align-items:center;gap:var(--e3)}
 .nota .t{flex:1;min-width:0;line-height:1.35}
-.nota b{font-weight:600;color:var(--recebido-t)}
+.nota b{font-weight:600;color:var(--recebido-t)}.nota b.zero{color:var(--suave)}
 .nota .ibtn{width:32px;height:32px}
 .esp{height:56px;width:240px;max-width:100%;border-radius:var(--r-g)}
 dialog{border:0;border-radius:var(--r-painel);padding:var(--e6);width:min(400px,calc(100vw - 32px));max-height:85vh;background:var(--cartao);color:var(--texto);margin:auto}
@@ -94,9 +94,10 @@ dialog form,dialog .col{display:flex;flex-direction:column;gap:var(--e4)}
 .vtopo{display:flex;flex-wrap:wrap;gap:var(--e3);align-items:center}
 .vtopo .seg{background:var(--elevado)}.vtopo .seg button.on{background:var(--cartao)}
 .vtopo{min-height:40px}.vtopo .f{flex:1 1 0}.vtopo .f input{height:40px}
-.vlista{display:flex;flex-direction:column;max-height:183px;overflow-y:auto;scroll-snap-type:y proximity}
-.vlista summary,.vlista .nota{scroll-snap-align:start}
-.vlista:has(details[open]){max-height:420px}
+.fixo{position:relative;flex:1;min-height:180px}
+@media (max-width:999px){.notas-card{height:440px}}
+.vlista{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin}
+.vlista>.nota{flex:none}
 .abas{background:var(--elevado);align-self:flex-start;max-width:100%}.abas button.on{background:var(--cartao)}
 .abas button{display:inline-flex;align-items:center;gap:var(--e2)}
 .porcat{container-type:inline-size}
@@ -111,36 +112,90 @@ dialog form,dialog .col{display:flex;flex-direction:column;gap:var(--e4)}
 .vlista summary b{font-weight:600;color:var(--recebido-t);white-space:nowrap}
 .vlista summary .ico{width:40px;height:40px;flex:none;background:var(--elevado)}
 .vtopo .total{font-size:13px;color:var(--suave);white-space:nowrap}.vtopo .total b{font-size:20px;font-weight:600;color:var(--texto)}.vtopo .sp{flex:1}
-.vlista summary svg.i{color:var(--suave);transition:transform .2s}
-.vlista details[open] summary svg.i{transform:rotate(180deg)}
+.vlista summary svg.i{color:var(--suave)}
+.vlista summary>svg.i{transition:transform .2s}
+.vlista details[open] summary>svg.i{transform:rotate(180deg)}
 .vlista .dentro{padding-left:var(--e4)}
 .vlista .dentro .nota:last-child{border-bottom:0}
 .vlista .nota{flex:none;min-height:52px;padding-block:8px;border-bottom:1px solid var(--borda);padding-right:var(--e2)}
 .vlista .dentro img{border-radius:6px;object-fit:cover;flex:none}
 .vlista .t{overflow-wrap:anywhere}
 @media (max-width:599px){.vlista .dentro{padding-left:0}.ch .tag.ex{display:none}}
-dialog.rel.cfg{width:min(1040px,calc(100vw - 32px));height:min(760px,90vh);max-height:90vh}
+.marca,.logo{display:inline-flex;align-items:center}.marca img{width:22px;height:auto}.logo img{height:20px;width:auto}
+.no-escuro{display:none}:root[data-theme="dark"] .no-escuro{display:inline}:root[data-theme="dark"] .no-claro{display:none}
+dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-height:92vh}
+.rcab{gap:var(--e4)}.rtit{flex:1;display:flex;flex-direction:column;border-left:1px solid var(--borda);padding-left:var(--e4);line-height:1.3}.rtit h2{white-space:normal}
+.filtros{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--e3)}
 .periodos{display:flex;flex-wrap:wrap;gap:var(--e2)}
 .periodos button{min-height:36px;border:0;border-radius:999px;padding:0 var(--e4);background:var(--elevado);color:var(--texto);font:inherit;font-size:13px;cursor:pointer}
 .periodos button.on{background:var(--texto);color:var(--cartao)}
-.datas{display:flex;gap:var(--e3)}.datas .f{flex:1}.datas input{height:40px}
-.rel h3{background:var(--cartao)}.rel .rola{margin-bottom:var(--e3)}
-.rel table th,.rel table td{padding:8px 6px}.rel th:first-child,.rel td:first-child{position:static;text-align:left}
-@media (max-width:599px){.rel .rola .extra{display:none}.rel table th,.rel table td{font-size:11.5px;padding:7px 3px;white-space:normal}.rel .cfg-lista{padding-inline:var(--e4)}}
-#impressao th:first-child,#impressao td:first-child{text-align:left}
-.rel .seg{background:var(--elevado)}.rel .seg button.on{background:var(--cartao)}
+.datas{display:flex;gap:var(--e3)}.datas .f{flex:1;flex-direction:row;align-items:center;gap:var(--e2)}.datas input{height:36px;min-width:0;width:148px}
+.cfg-lista.rcorpo{padding-top:var(--e4)}
+.rcorpo>*+*{margin-top:var(--e4)}
+.rsaldo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e5) var(--e8);background:var(--palco);color:#fff;border-radius:var(--r-g);padding:var(--e5) var(--e6)}
+.rsaldo .rot{display:block;font-size:12px;color:#9C9C9C}
+.rsaldo .principal b{display:block;font-size:48px;font-weight:600;line-height:1.1;letter-spacing:-.02em}
+.rsaldo .conta{flex:1 1 360px;display:grid;grid-template-columns:repeat(4,1fr)}
+.parc{display:flex;gap:var(--e3);align-items:flex-end;border-left:1px solid #333;padding-left:var(--e4)}
+.parc .op{font-size:18px;color:#9C9C9C;width:10px}.parc b{font-size:20px;font-weight:600}
+.parc .mais{color:#5FCB8B}.parc .menos{color:#F0605A}.rsaldo .neg{color:#F0605A}
+.aviso{font-size:12px;color:var(--suave)}.aviso b{color:var(--texto);font-weight:600}
+.rel .rcorpo h3{font-size:16px;font-weight:600;position:static;color:var(--texto);padding:0;background:none}
+.rel .rcorpo h3.secao{margin-top:var(--e6)}
+.secao:not(h3){display:flex;align-items:center;justify-content:space-between;gap:var(--e3);margin-top:var(--e6)}
+.secao .seg{background:var(--elevado)}.secao .seg button.on{background:var(--cartao)}
+.emp{border:1px solid var(--borda);border-radius:var(--r-g);overflow:hidden}
+.emp header{display:flex;align-items:center;gap:var(--e3);padding:var(--e3) var(--e4)}
+.emp header .ico{width:36px;height:36px}
+.emp .quem{flex:1;display:flex;flex-direction:column;line-height:1.3;min-width:0}.emp .quem b{font-size:15px;font-weight:600}.emp .quem span,.emp .fim span{font-size:12px;color:var(--suave)}
+.emp .fim{text-align:right;line-height:1.2}.emp .fim span{display:block}.emp .fim b{font-size:24px;font-weight:600}
+.emp table{table-layout:fixed}
+.emp th,.emp td{padding:9px 10px;text-align:right;border-bottom:0;border-top:1px solid var(--borda)}
+.emp th:first-child,.emp td:first-child{position:static;text-align:left;width:30%;padding-left:var(--e4);background:none;white-space:normal}
+.emp thead th{background:var(--elevado);font-size:11px;font-weight:600;color:var(--suave);white-space:normal;border-radius:0}
+.emp thead th:first-child{background:var(--elevado)}
+.emp tbody th{font-weight:400}
+.emp td.forte,.emp tfoot td,.emp tfoot th{font-weight:600}
+.emp td.fraco,.emp td.fraco span{color:var(--suave)}
+.emp tfoot th,.emp tfoot td,.emp tfoot th:first-child{background:var(--elevado);border-radius:0}
+.emp tr.grupo>*,.emp tr.grupo>th:first-child{font-weight:600;background:color-mix(in srgb,var(--texto) 5%,var(--cartao))}
+.emp tbody td.nome{padding-left:var(--e6)}
+@media (max-width:599px){.emp .extra{display:none}.emp th,.emp td{font-size:11.5px;padding:8px 4px}.emp th:first-child,.emp td:first-child{width:34%;padding-left:10px}.emp tbody td.nome{padding-left:var(--e4)}
+.emp thead th{font-size:10px}.rsaldo{padding:var(--e4)}.rsaldo .conta{flex-basis:100%;grid-template-columns:repeat(2,1fr);gap:var(--e3)}.rcab .logo img{height:13px}.datas{width:100%;gap:var(--e2)}.datas .f{min-width:0}.datas input{width:100%;padding:0 var(--e2)}.rel .cfg-lista,.rel .cfg-topo{padding-inline:var(--e4)}}
 #impressao{display:none}
 @media print{
   body.imprimindo>*:not(#impressao){display:none!important}
   body.imprimindo{background:#fff;padding:0;margin:0}
-  body.imprimindo #impressao{display:block;color:#000;font-size:11px}
-  #impressao .rola{overflow:visible;margin-bottom:12px}
+  body.imprimindo #impressao{display:block;color:#000;font-size:11px;--texto:#000;--suave:#555;--borda:#ccc;--elevado:#f0f0ef;--cartao:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #impressao>*+*{margin-top:12px}
+  #impressao .ptopo{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:10px}
+  #impressao .ptopo img{height:22px}#impressao .ptopo div{text-align:right}#impressao .ptopo b{display:block;font-size:15px}
+  #impressao .marca .no-claro{display:inline}#impressao .marca .no-escuro{display:none}
+  #impressao .rsaldo{background:#f0f0ef;color:#000}#impressao .rsaldo .rot,#impressao .parc .op{color:#555}#impressao .parc{border-color:#ccc}
+  #impressao .parc .mais{color:#14733f}#impressao .parc .menos,#impressao .rsaldo .neg{color:#b3261e}
+  #impressao .rsaldo .principal b{font-size:30px}
   #impressao .seg{display:none}
-  #impressao h3{font-size:12px;margin:8px 0}
-  #impressao table th,#impressao table td{padding:4px 6px;color:#000;position:static;border-color:#ccc}
-  #impressao tfoot th,#impressao tfoot td{background:#eee}
-  #impressao thead{display:table-header-group}#impressao tr{break-inside:avoid}
+  #impressao .emp tbody{break-inside:avoid}
+  #impressao .emp{overflow:visible}
+  #impressao .emp th,#impressao .emp td{padding:4px 8px}
+  #impressao thead{display:table-header-group}#impressao tr,#impressao .emp header{break-inside:avoid}#impressao .emp header{break-after:avoid}
 }
+.solta{display:flex;flex-direction:column;align-items:center;gap:var(--e1);padding:var(--e3) var(--e4);border:1.5px dashed var(--borda);border-radius:var(--r-g);cursor:pointer;text-align:center;font-weight:600}
+.solta:hover,.solta.sobre{background:var(--elevado);border-color:var(--texto)}.solta .mini{font-weight:400}
+.solta input{position:absolute;opacity:0;width:1px;height:1px}.solta:focus-within{outline:2px solid var(--foco);outline-offset:2px}
+.ou{display:flex;align-items:center;gap:var(--e3);font-size:12px;color:var(--suave)}.ou::before,.ou::after{content:'';flex:1;border-top:1px solid var(--borda)}
+.cfg.xml{width:min(560px,calc(100vw - 32px));height:auto}
+.xnota{border:1px solid var(--borda);border-radius:var(--r-g);padding:var(--e4);display:flex;flex-direction:column;gap:var(--e3);margin-top:var(--e4)}
+.xnota.ruim{border-color:var(--saida)}
+.xcab{display:flex;justify-content:space-between;gap:var(--e3);flex-wrap:wrap}.xcab b{font-weight:600}
+.xdest{display:flex;align-items:center;gap:var(--e3);background:var(--elevado);border-radius:var(--r-m);padding:var(--e2) var(--e3)}.xdest .ico{width:32px;height:32px;background:var(--cartao)}.xdest .mini{display:block}
+.xitem{display:flex;align-items:center;gap:var(--e3)}.xitem .f{flex:1;min-width:0}.xitem b{font-size:20px;font-weight:600;white-space:nowrap}
+.xaviso{border-radius:var(--r-m);background:color-mix(in srgb,#F2B544 16%,transparent);padding:var(--e3);display:flex;flex-direction:column;gap:var(--e2);font-size:13px}
+.xaviso label{display:flex;gap:var(--e2);align-items:flex-start;cursor:pointer}.xaviso input{margin-top:3px;accent-color:var(--texto)}
+.nota .t .mini{overflow-wrap:anywhere}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:var(--e3)}.par .f{min-width:0}
+#dNota{width:min(460px,calc(100vw - 32px));max-height:92vh}
+@media (max-width:420px){.par{grid-template-columns:1fr}}
 .acoes{display:flex;gap:var(--e2);justify-content:flex-end}
 .erro{color:var(--saida-t);font-size:13px}
 .cfg{width:min(520px,calc(100vw - 32px));padding:0;height:min(640px,85vh);overflow:hidden}
@@ -187,14 +242,23 @@ dialog.rel.cfg{width:min(1040px,calc(100vw - 32px));height:min(760px,90vh);max-h
 <dialog id="dNota" aria-labelledby="tNota">
   <form method="dialog" id="fNota">
     <h2 id="tNota">Lançar nota de entrada</h2>
+    <label class="solta" id="solta"><input type="file" id="fXml" accept=".xml,text/xml,application/xml" multiple><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M6 9l6-5 6 5M5 20h14"/></svg>Enviar XML da nota<span class="mini">O sistema preenche sozinho. Pode arrastar vários.</span></label>
+    <div class="ou">ou preencha à mão</div>
+    <div class="par">
     <label class="f">CNPJ<select name="cnpj"><option value="I">Sandstride I</option><option value="II">Sandstride II</option><option value="III">Sandstride III</option></select></label>
     <label class="f">Categoria<select name="categoria"><option>Tênis</option><option>Chuteira adulto</option><option>Chuteira infantil</option><option>Chinelo</option><option>Chinelo infantil</option></select></label>
     <label class="f">Pares<input name="pares" type="number" inputmode="numeric" min="1" max="100000" step="1" required></label>
     <label class="f">Data da nota<input name="data" type="date" min="2026-01-01" required></label>
+    </div>
     <label class="f">Número da nota<input name="nota" maxlength="60" autocomplete="off"></label>
     <p class="erro" id="eNota" hidden></p>
     <div class="acoes"><button type="button" class="btn sec" data-fecha>Cancelar</button><button type="submit" class="btn pri" value="ok">Lançar</button></div>
   </form>
+</dialog>
+<dialog id="dXml" class="cfg xml" aria-labelledby="tXml">
+  <div class="cfg-topo"><div class="ch"><h2 id="tXml">Conferir nota</h2><button type="button" class="ibtn" data-fecha aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>
+  <div class="cfg-lista" id="xXml"></div>
+  <div class="cfg-pe"><p class="erro" id="eXml" hidden></p><button type="button" class="btn sec" data-fecha>Cancelar</button><button type="button" class="btn pri" id="btnXml">Lançar</button></div>
 </dialog>
 <dialog id="dApaga" aria-labelledby="tApaga">
   <div class="col"><h2 id="tApaga">Apagar esta nota?</h2><p id="xApaga"></p><p class="erro" id="eApaga" hidden></p>
@@ -202,11 +266,11 @@ dialog.rel.cfg{width:min(1040px,calc(100vw - 32px));height:min(760px,90vh);max-h
 </dialog>
 <dialog id="dRel" class="cfg rel" aria-labelledby="tRel">
   <div class="cfg-topo">
-    <div class="ch"><h2 id="tRel">Relatório de notas</h2><button type="button" class="ibtn" data-fecha aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <div class="periodos" id="xPer"></div>
-    <div class="datas"><label class="f">De<input type="date" id="rDe" min="2026-01-01"></label><label class="f">Até<input type="date" id="rAte" min="2026-01-01"></label></div>
+    <div class="ch rcab"><span id="xLogo"></span><div class="rtit"><h2 id="tRel">Relatório de notas</h2><span class="mini" id="xPeriodo"></span></div><button type="button" class="ibtn" data-fecha aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="filtros"><div class="periodos" id="xPer"></div>
+    <div class="datas"><label class="f">De<input type="date" id="rDe" min="2026-01-01"></label><label class="f">Até<input type="date" id="rAte" min="2026-01-01"></label></div></div>
   </div>
-  <div class="cfg-lista" id="xRel" aria-live="polite"></div>
+  <div class="cfg-lista rcorpo" id="xRel" aria-live="polite"></div>
   <div class="cfg-pe"><button type="button" class="btn sec" id="btnCsv">Baixar planilha</button><button type="button" class="btn pri" id="btnImprime">Imprimir ou PDF</button></div>
 </dialog>
 <dialog id="dProd" class="cfg" aria-labelledby="tProd">
@@ -230,7 +294,10 @@ montarShell({ ativo: 'notas', raiz: '/' }).catch((e) => console.error('menu late
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const EMP = [['I', 'Sandstride I', 'CNPJ do Lucas'], ['II', 'Sandstride II', 'CNPJ do Paulo'], ['III', 'Sandstride III', 'CNPJ da Lucima']];
+const EMP = [['I', 'Sandstride I', 'CNPJ do Lucas', '58.250.998/0001-62'], ['II', 'Sandstride II', 'CNPJ do Paulo', '58.258.487/0001-97'], ['III', 'Sandstride III', 'CNPJ da Lucima', '58.986.174/0001-55']];
+// sandstride-marca é a versão branca; a "preto" aparece no tema claro e no papel
+const marca = () => `<span class="marca"><img class="no-claro" src="../img/sandstride-marca-preto.png" alt=""><img class="no-escuro" src="../img/sandstride-marca.png" alt=""></span>`;
+const logo = () => `<span class="logo"><img class="no-claro" src="../img/sandstride-escuro.png" alt="Sandstride"><img class="no-escuro" src="../img/sandstride.png" alt="Sandstride"></span>`;
 const CATS = ['Tênis', 'Chuteira adulto', 'Chuteira infantil', 'Chinelo', 'Chinelo infantil'];
 const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const MESN = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -244,6 +311,7 @@ const IC = {
   volta: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   seta: 'M6 9l6 6 6-6',
   mais: 'M12 5v14M5 12h14', lupa: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+  baixa: 'M12 4v12M6 11l6 6 6-6M5 21h14',
   alerta: 'M12 4 2.5 20h19zM12 10v4M12 17h.01', check: 'M5 12.5 10 17 19 7', x: 'M6 6l12 12M18 6 6 18',
 };
 const ic = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
@@ -255,7 +323,7 @@ const soma = (a) => a.reduce((t, v) => t + v, 0);
 const de = (e, x) => e === 'G' || x.cnpj === e;
 let bloco = null, quantos = 12;
 const cabem = () => { const w = $('#conteudo').clientWidth - (innerWidth < 600 ? 32 : 48); return w >= 880 ? 12 : w >= 600 ? 6 : 3; };
-let PROD = [], editando = false, mudou = {};
+let PROD = [], editando = false, mudou = {}, ARQ = [], XML = [];
 let D = null, aba = 'G', ano = null, apagar = null, contou = false;
 
 // saídas até 2026 vêm da planilha (lançamentos); de 2027 em diante, das vendas do sistema
@@ -318,7 +386,7 @@ function quadroVoltou() {
   return `<div class="vtopo">` + (buscando
     ? `<label class="f"><input type="search" id="bVolta" placeholder="Pedido ou produto" aria-label="Buscar pedido ou produto" autocomplete="off" value="${esc(bVolta)}"></label><button type="button" class="ibtn" data-busca="0" aria-label="Fechar busca">${ic('x')}</button>`
     : `<span class="total"><b>${n(pares)}</b> pares voltaram</span>${soTeste ? '<span class="tag ex">dezembro não soma</span>' : ''}<span class="sp"></span><button type="button" class="ibtn" data-busca="1" aria-label="Buscar">${ic('lupa')}</button>`) +
-    `</div><div class="vlista" id="xVolta"></div>`;
+    `</div><div class="fixo"><div class="vlista" id="xVolta"></div></div>`;
 }
 function listaVoltou() {
   if (!$('#xVolta')) return;
@@ -356,7 +424,7 @@ function render() {
     const tag = neg.length ? `<span class="tag sai">${ic('alerta')}${neg.map((x) => `${x[0].toLowerCase()} ${n(x[1])}`).join(', ')}</span>` : `<span class="tag rec">${ic('check')}em dia</span>`;
     const canais = Object.keys(MK).map((m) => [m, venda((v) => v.cnpj === e && v.mes === mesAtual && v.marketplace === m)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1])
       .map(([m, q]) => `<span><img src="../img/marketplaces/${MK[m][0]}" alt="${MK[m][1]}" width="20" height="20">${n(q)}</span>`).join('');
-    return `<section class="card q"><div class="ch"><span class="ico">${ic('loja')}</span><h2>${nome}</h2><span class="mini">${quem}</span></div><div class="saldo"><b class="${porEmp[i] < 0 ? 'neg' : ''}">${n(porEmp[i])}</b>${tag}</div><div class="mini">${n(venda((v) => v.cnpj === e && v.mes === mesAtual))} pares vendidos em ${nomeMes}</div><div class="canais">${canais}</div></section>`;
+    return `<section class="card q"><div class="ch"><span class="ico">${marca()}</span><h2>${nome}</h2><span class="mini">${quem}</span></div><div class="saldo"><b class="${porEmp[i] < 0 ? 'neg' : ''}">${n(porEmp[i])}</b>${tag}</div><div class="mini">${n(venda((v) => v.cnpj === e && v.mes === mesAtual))} pares vendidos em ${nomeMes}</div><div class="canais">${canais}</div></section>`;
   }).join('')}</div>`;
 
   const catLinhas = K.map((k, j) => { const v = S.map((l) => l[j]); return `<tr><th scope="row">${cat(k)}</th>${v.map((x) => cel(x)).join('')}<td class="tot${soma(v) < 0 ? ' neg' : ''}">${n(soma(v))}</td></tr>`; }).join('');
@@ -365,14 +433,16 @@ function render() {
   const entradas = D.lancamentos.filter((x) => x.tipo === 'entrada');
   const manuais = entradas.filter((x) => x.origem === 'manual');
   const planilha = entradas.filter((x) => x.origem === 'planilha').sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.cnpj.length - b.cnpj.length));
-  const ultimas = [...manuais, ...planilha].slice(0, 6).map((x) => {
+  const arquivos = ARQ.map((x) => `<div class="nota"><div class="t">${esc(x.emitente)}<div class="mini">Sandstride ${x.cnpj} · ${br(x.data)} · nota ${esc(x.numero)}${x.somou ? '' : ' · só arquivo'}</div></div><b${x.somou ? '' : ' class="zero"'}>${x.somou ? '+ ' : ''}${n(x.pares)}</b>` +
+    `<button type="button" class="ibtn" data-baixa="${x.chave}" aria-label="Baixar XML da nota ${esc(x.numero)}" title="Baixar XML">${ic('baixa')}</button><button type="button" class="ibtn" data-tira="${x.chave}" aria-label="Apagar nota ${esc(x.numero)}">${ic('x')}</button></div>`).join('');
+  const ultimas = arquivos + [...manuais, ...planilha].slice(0, 6).map((x) => {
     const [a, m, d] = x.data.split('-');
     const quando = x.origem === 'planilha' ? `${MESN[m - 1]}/${a}` : `${d}/${m}/${a}${x.nota ? ' · nota ' + esc(x.nota) : ''}`;
     return `<div class="nota"><div class="t">Sandstride ${x.cnpj} · ${x.categoria.toLowerCase()}<div class="mini">${quando}</div></div><b>+ ${n(x.pares)}</b>` +
       (x.origem === 'manual' ? `<button type="button" class="ibtn" data-apaga="${x.id}" aria-label="Apagar nota de ${n(x.pares)} pares da Sandstride ${x.cnpj}">${ic('x')}</button>` : '') + '</div>';
   }).join('');
-  const notas = `<section class="card q" style="flex:1 1 390px"><div class="seg abas" role="group" aria-label="Notas e devoluções">${[['notas', 'Últimas notas', 'nota'], ['voltou', 'O que voltou', 'volta']].map(([v, t, i]) => `<button type="button" data-aba="${v}" class="${v === aCard ? 'on' : ''}" aria-pressed="${v === aCard}">${ic(i)}${t}</button>`).join('')}</div>` +
-    (aCard === 'notas' ? ultimas : quadroVoltou()) + '</section>';
+  const notas = `<section class="card q notas-card" style="flex:1 1 390px"><div class="seg abas" role="group" aria-label="Notas e devoluções">${[['notas', 'Últimas notas', 'nota'], ['voltou', 'O que voltou', 'volta']].map(([v, t, i]) => `<button type="button" data-aba="${v}" class="${v === aCard ? 'on' : ''}" aria-pressed="${v === aCard}">${ic(i)}${t}</button>`).join('')}</div>` +
+    (aCard === 'notas' ? `<div class="fixo"><div class="vlista" id="xNotas">${ultimas}</div></div>` : quadroVoltou()) + '</section>';
 
   $('#conteudo').innerHTML = palco + quadros + `<div class="linha">${porCat}${notas}</div>` + resumoAno();
   listaVoltou();
@@ -443,7 +513,7 @@ function marcaPeriodo() {
   $('#xPer').innerHTML = presets().map((p) => `<button type="button" data-per="${p[0]}" class="${p[2] === de1 && p[3] === ate ? 'on' : ''}">${p[1]}</button>`).join('');
 }
 function periodo(k) { const p = presets().find((x) => x[0] === k); $('#rDe').value = p[2]; $('#rAte').value = p[3]; geraRel(); }
-function abreRelatorio() { $('#rDe').max = $('#rAte').max = D.hoje; $('#dRel').showModal(); periodo('mes'); }
+function abreRelatorio() { $('#xLogo').innerHTML = logo(); $('#rDe').max = $('#rAte').max = D.hoje; $('#dRel').showModal(); periodo('mes'); }
 let pedidoRel = 0;
 async function geraRel() {
   const de1 = $('#rDe').value, ate = $('#rAte').value, meu = ++pedidoRel;
@@ -489,23 +559,42 @@ function detalheRel() {
   return [...m.values()];
 }
 const quandoRel = (t) => (rVis === 'dia' ? br(t) : `${MES[Number(t.slice(5, 7)) - 1]}/${t.slice(0, 4)}`);
+const nr = (v) => (v ? `<span class="${v < 0 ? 'neg' : ''}">${n(v)}</span>` : '<span class="zero">–</span>');
+const somaCampo = (l, c) => l.reduce((t, x) => t + x[c], 0);
 function pintaRel() {
-  const C = colunasRel(), th = (t, k) => `<th scope="col"${k === 'inicio' || k === 'vendido' ? ' class="extra"' : ''}>${t}</th>`;
-  const num = (v, k) => { const td = cel(v); if (k !== 'inicio' && k !== 'vendido') return td; return td.includes('class="') ? td.replace('class="', 'class="extra ') : td.replace('<td', '<td class="extra"'); };
-  const quem = (x) => `${x.cnpj} · ${x.categoria}`;
-  const tot = (l, c) => l.reduce((s2, x) => s2 + x[c], 0);
-  const campos = [['inicio', 'Início'], ...C.slice(0, 3), ['fim', 'Saldo no fim'], ...C.slice(3)];
-  const det = detalheRel();
-  $('#xRel').innerHTML = `<h3>${br(R.de)} a ${br(R.ate)}${R.planilha ? ' · em 2026 as saídas são as da planilha, por mês' : ''}</h3>` +
-    `<div class="rola"><table aria-label="Resumo do período"><thead><tr>${th('CNPJ e categoria')}${campos.map((c) => th(c[1], c[0])).join('')}</tr></thead><tbody>${R.resumo.map((x) => `<tr><td>${quem(x)}</td>${campos.map((c) => num(x[c[0]], c[0])).join('')}</tr>`).join('')}</tbody><tfoot><tr><th scope="row">Total</th>${campos.map((c) => num(tot(R.resumo, c[0]), c[0])).join('')}</tr></tfoot></table></div>` +
-    `<div class="seg" role="group" aria-label="Detalhar por">${[['mes', 'Por mês'], ['dia', 'Por dia']].map(([v, t]) => `<button type="button" data-vis="${v}" class="${v === rVis ? 'on' : ''}" aria-pressed="${v === rVis}">${t}</button>`).join('')}</div>` +
-    `<div class="rola"><table aria-label="Detalhe"><thead><tr>${th(rVis === 'dia' ? 'Data' : 'Mês')}${th('CNPJ e categoria')}${C.map((c) => th(c[1], c[0])).join('')}</tr></thead><tbody>${det.map((x) => `<tr><td>${quandoRel(x.dia)}</td><td style="text-align:left">${quem(x)}</td>${C.map((c) => num(x[c[0]], c[0])).join('')}</tr>`).join('') || `<tr><td colspan="${C.length + 2}">Nada neste período</td></tr>`}</tbody></table></div>`;
+  const campos = [['inicio', 'Início'], ['entrada', 'Entradas'], ['saida', 'Saídas'], ['voltou', 'Voltaram'], ['fim', 'Saldo no fim'], ...(R.planilha ? [['vendido', 'Vendido']] : [])];
+  const cls = (k) => (k === 'inicio' || k === 'vendido' ? 'extra ' : '') + (k === 'fim' ? 'forte' : k === 'vendido' ? 'fraco' : '');
+  const cab = (l) => `<thead><tr>${l.map((c, i) => `<th scope="col" class="${i ? cls(c[0]) : 'nome'}">${c[1]}</th>`).join('')}</tr></thead>`;
+  const celas = (x, l) => l.map((c) => `<td class="${cls(c[0])}">${nr(x[c[0]])}</td>`).join('');
+  const total = Object.fromEntries(campos.map((c) => [c[0], somaCampo(R.resumo, c[0])]));
+  const parcela = (sinal, rotulo, v, cor) => `<div class="parc"><span class="op">${sinal}</span><div><span class="rot">${rotulo}</span><b class="${cor}">${n(v)}</b></div></div>`;
+  const topo = `<section class="rsaldo"><div class="principal"><span class="rot">Saldo no fim do período</span><b class="${total.fim < 0 ? 'neg' : ''}">${n(total.fim)}</b><span class="rot">pares</span></div>` +
+    `<div class="conta">${parcela('', 'Início', total.inicio, '')}${parcela('+', 'Entradas', total.entrada, 'mais')}${parcela('−', 'Saídas', total.saida, 'menos')}${parcela('+', 'Voltaram', total.voltou, 'mais')}</div></section>` +
+    (R.planilha ? `<p class="aviso">Em 2026 as saídas são as da planilha, por mês. O sistema registrou <b>${n(total.vendido)} pares vendidos</b> no mesmo período, só para comparar.</p>` : '');
+  const empresas = EMP.map(([e, nome, quem, cnpj]) => {
+    const l = R.resumo.filter((x) => x.cnpj === e);
+    if (!l.length) return '';
+    const t = Object.fromEntries(campos.map((c) => [c[0], somaCampo(l, c[0])]));
+    return `<section class="emp"><header><span class="ico">${marca()}</span><div class="quem"><b>${nome}</b><span>${quem} · ${cnpj}</span></div><div class="fim"><span>Saldo</span><b class="${t.fim < 0 ? 'neg' : ''}">${n(t.fim)}</b></div></header>` +
+      `<table aria-label="${nome}">${cab([['', 'Categoria'], ...campos])}<tbody>${l.map((x) => `<tr><th scope="row">${x.categoria}</th>${celas(x, campos)}</tr>`).join('')}</tbody>` +
+      (l.length > 1 ? `<tfoot><tr><th scope="row">Total</th>${celas(t, campos)}</tr></tfoot>` : '') + '</table></section>';
+  }).join('');
+  const mov = campos.filter((c) => c[0] !== 'inicio' && c[0] !== 'fim');
+  const grupos = new Map();
+  for (const x of detalheRel()) { if (!grupos.has(x.dia.slice(0, rVis === 'dia' ? 10 : 7))) grupos.set(x.dia.slice(0, rVis === 'dia' ? 10 : 7), []); grupos.get(x.dia.slice(0, rVis === 'dia' ? 10 : 7)).push(x); }
+  const titulo = (k) => (rVis === 'dia' ? br(k) : `${MESN[Number(k.slice(5)) - 1]} de ${k.slice(0, 4)}`.replace(/^./, (c) => c.toUpperCase()));
+  const corpo = [...grupos].map(([k, l]) => `<tbody><tr class="grupo"><th scope="rowgroup">${titulo(k)}</th>${celas(Object.fromEntries(mov.map((c) => [c[0], somaCampo(l, c[0])])), mov)}</tr>` +
+    l.map((x) => `<tr><td class="nome">Sandstride ${x.cnpj} <span class="mini">· ${x.categoria}</span></td>${celas(x, mov)}</tr>`).join('') + '</tbody>').join('');
+  $('#xRel').innerHTML = topo + `<h3 class="secao">Por empresa</h3>${empresas || '<p class="aviso">Nada neste período.</p>'}` +
+    `<div class="secao"><h3>Movimentação</h3><div class="seg" role="group" aria-label="Detalhar por">${[['mes', 'Por mês'], ['dia', 'Por dia']].map(([v, t]) => `<button type="button" data-vis="${v}" class="${v === rVis ? 'on' : ''}" aria-pressed="${v === rVis}">${t}</button>`).join('')}</div></div>` +
+    `<section class="emp"><table aria-label="Movimentação">${cab([['', rVis === 'dia' ? 'Data' : 'Mês'], ...mov])}${corpo || `<tbody><tr><td colspan="${mov.length + 1}" class="nome">Nada neste período</td></tr></tbody>`}</table></section>`;
+  $('#xPeriodo').textContent = `${br(R.de)} a ${br(R.ate)}`;
 }
 // imprime só o relatório, numa cópia solta no fim da página
 function imprime() {
   let el = $('#impressao');
   if (!el) { el = document.createElement('div'); el.id = 'impressao'; }
-  el.innerHTML = `<h1>Relatório de notas · Sandstride</h1>${$('#xRel').innerHTML}`;
+  el.innerHTML = `<header class="ptopo"><img src="../img/sandstride-escuro.png" alt="Sandstride"><div><b>Relatório de notas</b><span>${br(R.de)} a ${br(R.ate)} · gerado em ${br(D.hoje)}</span></div></header>${$('#xRel').innerHTML}`;
   document.body.append(el); document.body.classList.add('imprimindo'); window.print();
 }
 addEventListener('afterprint', () => document.body.classList.remove('imprimindo'));
@@ -531,8 +620,9 @@ function falha(texto, link) {
 async function carregar() {
   const { data: s } = await sb.auth.getSession();
   if (!s?.session) return falha('Entre no sistema para ver as notas', '<a class="btn pri" href="../" style="align-self:flex-start">Ir para a Central</a>');
-  const r = await sb.rpc('nf_dados');
+  const [r, ra] = await Promise.all([sb.rpc('nf_dados'), sb.rpc('nf_arquivos_lista')]);
   if (r.error) return /sem acesso/i.test(r.error.message) ? falha('Só os administradores do financeiro veem esta tela', '<a class="btn sec" href="../" style="align-self:flex-start">Voltar para a Central</a>') : falha('Não consegui carregar as notas');
+  ARQ = ra.data || [];
   D = r.data; ano = ano || Number(D.hoje.slice(0, 4));
   $('#btnNota').disabled = false; $('#btnRel').disabled = false;
   render();
@@ -543,6 +633,94 @@ async function carregar() {
     listaProdutos();
     listaVoltou();
   }
+}
+
+// ---------- XML da nota ----------
+const RECUSA = { 'nota sem autorizacao': 'Este arquivo não tem a autorização da Sefaz.', 'nota de teste': 'É uma nota de teste (homologação).', 'nao e nota de compra': 'Não é uma nota de compra para os CNPJs da Sandstride.', 'pares nao batem com a nota': 'A soma dos pares não bate com a nota.', 'nota repetida': 'Essa nota já foi lançada.', 'arquivo invalido': 'Arquivo inválido.' };
+const NOSSOS = { '58250998000162': 'I', '58258487000197': 'II', '58986174000155': 'III' };
+function categoriaDe(nome) {
+  const t = nome.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(), inf = /\bINF|KIDS|JUVENIL|FORTZZ/.test(t);
+  if (/CHINELO|SLIDE|DRAGON/.test(t)) return inf ? 'Chinelo infantil' : 'Chinelo';
+  if (/CHUTEIRA|FORTZZ/.test(t)) { const tam = Number((t.match(/TAM\w*\s*:?\s*(\d{2})/) || [])[1]); return inf || (tam && tam <= 33) ? 'Chuteira infantil' : 'Chuteira adulto'; }
+  return 'Tênis';
+}
+function leXml(texto, arquivo) {
+  const doc = new DOMParser().parseFromString(texto, 'application/xml');
+  const tag = (pai, nome) => pai?.getElementsByTagNameNS('*', nome)[0];
+  const val = (pai, ...c) => c.reduce((p, nome) => tag(p, nome), pai)?.textContent || '';
+  const inf = tag(doc, 'infNFe'), prot = tag(doc, 'infProt');
+  const x = { arquivo, texto, erro: '' };
+  if (doc.getElementsByTagName('parsererror').length || !inf) { x.erro = 'Não é o XML de uma nota fiscal.'; return x; }
+  const dest = val(inf, 'dest', 'CNPJ'), emit = val(inf, 'emit', 'CNPJ');
+  Object.assign(x, { chave: val(prot, 'chNFe'), cnpj: NOSSOS[dest], numero: val(inf, 'ide', 'nNF'), emitente: val(inf, 'emit', 'xNome'), data: val(inf, 'ide', 'dhEmi').slice(0, 10), valor: Number(val(inf, 'ICMSTot', 'vNF')) });
+  const grupos = new Map(); let unidade = '';
+  for (const det of inf.getElementsByTagNameNS('*', 'det')) {
+    const k = categoriaDe(val(det, 'xProd')), u = val(det, 'uCom').toUpperCase();
+    if (!/^(PR|PAR|PARES|UN|UND|UNID)\.?$/.test(u)) unidade = u;
+    const g = grupos.get(k) || { categoria: k, pares: 0, exemplo: val(det, 'xProd').split(' COR')[0] };
+    g.pares += Number(val(det, 'qCom')); grupos.set(k, g);
+  }
+  x.itens = [...grupos.values()].map((g) => ({ ...g, pares: Math.round(g.pares) })); x.unidade = unidade;
+  if (!['100', '150'].includes(val(prot, 'cStat'))) x.erro = RECUSA['nota sem autorizacao'];
+  else if (val(inf, 'ide', 'tpAmb') !== '1') x.erro = RECUSA['nota de teste'];
+  else if (val(inf, 'ide', 'finNFe') !== '1' || !x.cnpj || NOSSOS[emit]) x.erro = RECUSA['nao e nota de compra'];
+  else if (ARQ.some((a) => a.chave === x.chave)) x.erro = RECUSA['nota repetida'];
+  return x;
+}
+// o que já existe no saldo e pode ser a mesma nota
+function jaContado(x) {
+  const mes = x.data.slice(0, 7), motivos = [];
+  for (const it of x.itens) {
+    const planilha = lanc((l) => l.origem === 'planilha' && l.tipo === 'entrada' && l.cnpj === x.cnpj && l.categoria === it.categoria && l.data.startsWith(mes));
+    if (planilha) motivos.push(`A planilha já tem ${n(planilha)} pares de ${it.categoria.toLowerCase()} em ${MESN[Number(mes.slice(5)) - 1]} nesta empresa.`);
+    if (D.lancamentos.some((l) => l.origem === 'manual' && l.cnpj === x.cnpj && l.categoria === it.categoria && l.data === x.data && l.pares === it.pares)) motivos.push(`Já existe um lançamento digitado de ${n(it.pares)} pares nesta data.`);
+  }
+  return motivos;
+}
+function pintaXml() {
+  $('#xXml').innerHTML = XML.map((x, i) => {
+    if (x.erro) return `<div class="xnota ruim"><div class="xcab"><b>${esc(x.emitente || x.arquivo)}</b>${x.numero ? `<span class="mini">nota ${esc(x.numero)}</span>` : ''}</div><div class="erro">${x.erro}</div></div>`;
+    const emp = EMP.find((e) => e[0] === x.cnpj), ja = jaContado(x);
+    if (x.somar === undefined) x.somar = !ja.length;
+    return `<div class="xnota"><div class="xcab"><b>${esc(x.emitente)}</b><span class="mini">nota ${esc(x.numero)} · ${br(x.data)} · R$ ${x.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>` +
+      `<div class="xdest"><span class="ico">${marca()}</span><div><b>${emp[1]}</b><span class="mini">${emp[2]} · ${emp[3]}</span></div></div>` +
+      x.itens.map((it, j) => `<div class="xitem"><label class="f">${esc(it.exemplo)}<select data-x="${i}" data-j="${j}">${CATS.map((k) => `<option${k === it.categoria ? ' selected' : ''}>${k}</option>`).join('')}</select></label><b>${n(it.pares)} pares</b></div>`).join('') +
+      (x.unidade ? `<div class="xaviso">A nota usa a unidade "${esc(x.unidade)}". Confira se a quantidade é mesmo em pares.</div>` : '') +
+      (ja.length ? `<div class="xaviso" role="radiogroup" aria-label="Somar no saldo">${ja.map((m) => `<b>${m}</b>`).join('')}<label><input type="radio" name="som${i}" data-soma="${i}" value="0"${x.somar ? '' : ' checked'}>Só guardar o arquivo, sem somar de novo</label><label><input type="radio" name="som${i}" data-soma="${i}" value="1"${x.somar ? ' checked' : ''}>É nota nova: somar no saldo</label></div>` : '') + '</div>';
+  }).join('');
+  const boas = XML.filter((x) => !x.erro), pares = boas.filter((x) => x.somar).reduce((t, x) => t + x.itens.reduce((s2, i) => s2 + i.pares, 0), 0);
+  $('#tXml').textContent = XML.length > 1 ? `Conferir ${XML.length} notas` : 'Conferir nota';
+  $('#btnXml').hidden = !boas.length;
+  $('#btnXml').textContent = pares ? `Lançar ${n(pares)} pares` : 'Guardar arquivo';
+}
+async function recebeXml(lista) {
+  const arquivos = [...lista]; if (!arquivos.length || !D) return;
+  XML = [];
+  for (const f of arquivos.slice(0, 50)) {
+    const x = f.size > 500000 ? { arquivo: f.name, erro: RECUSA['arquivo invalido'] } : leXml(await f.text(), f.name);
+    if (!x.erro && XML.some((y) => y.chave === x.chave)) x.erro = 'Esse arquivo foi escolhido duas vezes.';
+    XML.push(x);
+  }
+  $('#dNota').close(); $('#eXml').hidden = true; pintaXml(); $('#dXml').showModal();
+}
+async function enviaXml() {
+  const bt = $('#btnXml'); bt.disabled = true; bt.textContent = 'Lançando…';
+  const falhas = [];
+  for (const x of XML.filter((y) => !y.erro)) {
+    const r = await sb.rpc('nf_enviar_xml', { p_xml: x.texto.replace(/^\ufeff/, '').replace(/^\s*<\?xml[^>]*\?>/, ''), p_itens: x.itens.map((i) => ({ categoria: i.categoria, pares: i.pares })), p_somar: x.somar });
+    if (r.error) { x.erro = RECUSA[r.error.message] || 'Não consegui lançar esta nota. Tente de novo.'; falhas.push(x); }
+  }
+  bt.disabled = false;
+  await carregar();
+  if (!falhas.length) return $('#dXml').close();
+  XML = falhas; pintaXml(); $('#eXml').textContent = 'Algumas notas não entraram.'; $('#eXml').hidden = false;
+}
+async function baixaXml(chave) {
+  const r = await sb.rpc('nf_arquivo_baixar', { p_chave: chave });
+  if (r.error || !r.data) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([r.data], { type: 'application/xml' })); a.download = `${chave}.xml`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 document.addEventListener('click', (ev) => {
@@ -563,9 +741,17 @@ document.addEventListener('click', (ev) => {
   else if (b.id === 'btnDesfaz') modoEdicao(false);
   else if (b.id === 'btnEdita') editando ? salvaProdutos() : modoEdicao(true);
   else if (b.id === 'btnNota') { const f = $('#fNota'); f.reset(); f.cnpj.value = aba === 'G' ? 'I' : aba; f.data.value = D.hoje; f.data.max = D.hoje; $('#eNota').hidden = true; $('#dNota').showModal(); }
+  else if (b.id === 'btnXml') enviaXml();
+  else if (b.dataset.baixa) baixaXml(b.dataset.baixa);
+  else if (b.dataset.tira) { const x = ARQ.find((a) => a.chave === b.dataset.tira); apagar = { chave: x.chave }; $('#xApaga').textContent = `Nota ${x.numero} de ${x.emitente}: o arquivo é apagado${x.somou ? ` e os ${n(x.pares)} pares saem do saldo` : ''}.`; $('#eApaga').hidden = true; $('#dApaga').showModal(); }
   else if (b.dataset.apaga) { apagar = D.lancamentos.find((x) => x.id === b.dataset.apaga); $('#xApaga').textContent = `${n(apagar.pares)} pares de ${apagar.categoria.toLowerCase()} na Sandstride ${apagar.cnpj}.`; $('#eApaga').hidden = true; $('#dApaga').showModal(); }
 });
 $('#busca').addEventListener('input', listaProdutos);
+$('#fXml').addEventListener('change', (ev) => { recebeXml(ev.target.files).then(() => { ev.target.value = ''; }); });
+for (const [tipo, liga] of [['dragover', true], ['dragleave', false], ['drop', false]]) $('#solta').addEventListener(tipo, (ev) => { ev.preventDefault(); $('#solta').classList.toggle('sobre', liga); if (tipo === 'drop') recebeXml(ev.dataTransfer.files); });
+$('#xXml').addEventListener('change', (ev) => { const t = ev.target; if (t.dataset.soma) { XML[t.dataset.soma].somar = t.value === '1'; pintaXml(); } else if (t.dataset.x) { const x = XML[t.dataset.x]; x.itens[t.dataset.j].categoria = t.value; x.somar = undefined; pintaXml(); } });
+// ao abrir uma categoria, ela sobe para o topo do quadro, que não muda de tamanho
+$('#conteudo').addEventListener('click', (ev) => { const sm = ev.target.closest('.vlista summary'); if (sm) requestAnimationFrame(() => { const d = sm.parentElement, l = d.parentElement; if (d.open) l.scrollTop = d.offsetTop; }); });
 $('#rDe').addEventListener('change', geraRel);
 $('#rAte').addEventListener('change', geraRel);
 $('#conteudo').addEventListener('toggle', (ev) => { const m = ev.target.dataset?.mod; if (m) ev.target.open ? abertos.add(m) : abertos.delete(m); }, true);
@@ -588,7 +774,7 @@ $('#fNota').addEventListener('submit', async (ev) => {
   $('#dNota').close(); await carregar();
 });
 $('#btnApaga').addEventListener('click', async () => {
-  const r = await sb.rpc('nf_apagar', { p_id: apagar.id });
+  const r = apagar.chave ? await sb.rpc('nf_arquivo_apagar', { p_chave: apagar.chave }) : await sb.rpc('nf_apagar', { p_id: apagar.id });
   if (r.error) { $('#eApaga').textContent = 'Não consegui apagar. Tente de novo.'; $('#eApaga').hidden = false; return; }
   $('#dApaga').close(); await carregar();
 });
