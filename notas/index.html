@@ -348,18 +348,19 @@ const cabem = () => { const w = $('#conteudo').clientWidth - (innerWidth < 600 ?
 let PROD = [], editando = false, mudou = {}, ARQ = [], XML = [];
 let D = null, aba = 'G', ano = null, apagar = null, contou = false;
 
-// saídas até 2026 vêm da planilha (lançamentos); de 2027 em diante, das vendas do sistema
+// antes do corte as saídas vêm da planilha (lançamentos); do corte em diante, das vendas do sistema
+const CORTE = '2026-12-29';
 const lanc = (f) => D.lancamentos.filter(f).reduce((t, x) => t + x.pares, 0);
 const venda = (f) => D.vendas.filter(f).reduce((t, x) => t + x.pares, 0);
-// devolução soma quando a equipe registrou a chegada e o marketplace confirmou; antes de 2027 vale a planilha
-const voltou = (f) => D.devolucoes.filter((x) => x.estado === 'voltou' && x.data >= '2027-01-01' && f(x)).reduce((t, x) => t + x.pares, 0);
+// devolução soma quando a equipe registrou a chegada e o marketplace confirmou; antes do corte vale a planilha
+const voltou = (f) => D.devolucoes.filter((x) => x.estado === 'voltou' && x.data >= CORTE && f(x)).reduce((t, x) => t + x.pares, 0);
 const voltouMes = (e, k, ym) => voltou((x) => de(e, x) && x.categoria === k && x.data.startsWith(ym));
-const cats = () => (D.vendas.some((v) => v.categoria === 'Sem produto' && v.mes >= '2027-01') ? [...CATS, 'Sem produto'] : CATS);
+const cats = () => (D.vendas.some((v) => v.categoria === 'Sem produto' && v.conta) ? [...CATS, 'Sem produto'] : CATS);
 const entradaMes = (e, k, ym) => lanc((x) => de(e, x) && x.categoria === k && x.tipo === 'entrada' && x.data.startsWith(ym));
-const saidaMes = (e, k, ym) => lanc((x) => de(e, x) && x.categoria === k && x.tipo === 'saida' && x.data.startsWith(ym)) + (ym >= '2027-01' ? venda((v) => de(e, v) && v.categoria === k && v.mes === ym) : 0);
+const saidaMes = (e, k, ym) => lanc((x) => de(e, x) && x.categoria === k && x.tipo === 'saida' && x.data.startsWith(ym)) + venda((v) => v.conta && de(e, v) && v.categoria === k && v.mes === ym);
 function saldoAte(e, k, ym) {
   const base = lanc((x) => de(e, x) && x.categoria === k && (x.tipo === 'inicial' || (x.tipo === 'entrada' && x.data.slice(0, 7) <= ym)));
-  const saiu = lanc((x) => de(e, x) && x.categoria === k && x.tipo === 'saida' && x.data.slice(0, 7) <= ym) + venda((v) => de(e, v) && v.categoria === k && v.mes >= '2027-01' && v.mes <= ym);
+  const saiu = lanc((x) => de(e, x) && x.categoria === k && x.tipo === 'saida' && x.data.slice(0, 7) <= ym) + venda((v) => de(e, v) && v.categoria === k && v.conta && v.mes <= ym);
   return base - saiu + voltou((x) => de(e, x) && x.categoria === k && x.data.slice(0, 7) <= ym);
 }
 
@@ -404,10 +405,10 @@ const abertos = new Set();
 const voltaram = () => D.devolucoes.filter((x) => x.estado === 'voltou');
 function quadroVoltou() {
   const pares = voltaram().reduce((t, x) => t + x.pares, 0);
-  const soTeste = D.devolucoes.some((x) => x.data < '2027-01-01');
+  const soTeste = D.devolucoes.some((x) => x.data < CORTE);
   return `<div class="vtopo">` + (buscando
     ? `<label class="f"><input type="search" id="bVolta" placeholder="Pedido ou produto" aria-label="Buscar pedido ou produto" autocomplete="off" value="${esc(bVolta)}"></label><button type="button" class="ibtn" data-busca="0" aria-label="Fechar busca">${ic('x')}</button>`
-    : `<span class="total"><b>${n(pares)}</b> pares voltaram</span>${soTeste ? '<span class="tag ex">dezembro não soma</span>' : ''}<span class="sp"></span><button type="button" class="ibtn" data-busca="1" aria-label="Buscar">${ic('lupa')}</button>`) +
+    : `<span class="total"><b>${n(pares)}</b> pares voltaram</span>${soTeste ? '<span class="tag ex">antes de 29/12 não soma</span>' : ''}<span class="sp"></span><button type="button" class="ibtn" data-busca="1" aria-label="Buscar">${ic('lupa')}</button>`) +
     `</div><div class="fixo"><div class="vlista" id="xVolta"></div></div>`;
 }
 function listaVoltou() {
@@ -590,7 +591,7 @@ async function geraRel() {
   if (r.error) { relAntes = null; $('#xRel').innerHTML = '<h3>Não consegui montar o relatório. Tente de novo.</h3>'; return; }
   R = montaRel(r.data, de1, ate); $('#btnCsv').disabled = $('#btnImprime').disabled = false; pintaRel();
 }
-// junta lançamentos, vendas e devoluções; até 2026 a saída que vale é a da planilha
+// junta lançamentos, vendas e devoluções; antes do corte a saída que vale é a da planilha
 function montaRel(d, de1, ate) {
   const linhas = new Map();
   const soma2 = (dia, e, k, campo, q) => { const id = `${dia}|${e}|${k}`; if (!linhas.has(id)) linhas.set(id, { dia, cnpj: e, categoria: k, entrada: 0, saida: 0, voltou: 0, vendido: 0 }); linhas.get(id)[campo] += q; };
@@ -602,8 +603,8 @@ function montaRel(d, de1, ate) {
   }
   for (const x of d.antes_vendas) ini(x.cnpj, x.categoria, -x.pares);
   for (const x of d.antes_voltas) ini(x.cnpj, x.categoria, x.pares);
-  for (const x of d.vendas) { soma2(x.dia, x.cnpj, x.categoria, 'vendido', x.pares); if (x.dia >= '2027-01-01') soma2(x.dia, x.cnpj, x.categoria, 'saida', x.pares); }
-  for (const x of d.voltas) if (x.dia >= '2027-01-01') soma2(x.dia, x.cnpj, x.categoria, 'voltou', x.pares);
+  for (const x of d.vendas) { soma2(x.dia, x.cnpj, x.categoria, 'vendido', x.pares); if (x.dia >= CORTE) soma2(x.dia, x.cnpj, x.categoria, 'saida', x.pares); }
+  for (const x of d.voltas) if (x.dia >= CORTE) soma2(x.dia, x.cnpj, x.categoria, 'voltou', x.pares);
   const dias = [...linhas.values()].sort((a, b) => a.dia.localeCompare(b.dia) || a.cnpj.localeCompare(b.cnpj) || a.categoria.localeCompare(b.categoria));
   const resumo = [];
   for (const [e] of EMP) for (const k of [...CATS, 'Sem produto']) {
@@ -612,7 +613,7 @@ function montaRel(d, de1, ate) {
     r.fim = r.inicio + r.entrada - r.saida + r.voltou;
     if (r.inicio || r.entrada || r.saida || r.voltou || r.vendido) resumo.push(r);
   }
-  return { de: de1, ate, dias, resumo, planilha: de1 < '2027-01-01' };
+  return { de: de1, ate, dias, resumo, planilha: de1 < CORTE };
 }
 function colunasRel() {
   return [['entrada', 'Entradas'], ['saida', 'Saídas'], ['voltou', 'Voltaram'], ...(R.planilha ? [['vendido', 'Vendido']] : [])];
@@ -635,7 +636,7 @@ function pintaRel() {
   const parcela = (sinal, rotulo, v, cor) => `<div class="parc"><span class="op">${sinal}</span><div><span class="rot">${rotulo}</span><b class="${cor}">${n(v)}</b></div></div>`;
   const topo = `<section class="rsaldo"><div class="principal"><span class="rot">Saldo no fim do período</span><b class="${total.fim < 0 ? 'neg' : ''}">${n(total.fim)}</b><span class="rot">pares</span></div>` +
     `<div class="conta">${parcela('', 'Início', total.inicio, '')}${parcela('+', 'Entradas', total.entrada, 'mais')}${parcela('−', 'Saídas', total.saida, 'menos')}${parcela('+', 'Voltaram', total.voltou, 'mais')}</div></section>` +
-    (R.planilha ? `<p class="aviso">Em 2026 as saídas são as da planilha, por mês. O sistema registrou <b>${n(total.vendido)} pares vendidos</b> no mesmo período, só para comparar.</p>` : '');
+    (R.planilha ? `<p class="aviso">Até 28/12 as saídas são as da planilha, por mês; de 29/12 em diante, as vendas do sistema. No período todo, o sistema registrou <b>${n(total.vendido)} pares vendidos</b> no mesmo período, só para comparar.</p>` : '');
   const empresas = EMP.map(([e, nome, quem, cnpj]) => {
     const l = R.resumo.filter((x) => x.cnpj === e);
     if (!l.length) return '';
