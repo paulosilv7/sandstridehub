@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Notas fiscais · Sandstride</title>
+<link rel="icon" type="image/png" href="../favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
+<meta name="theme-color" content="#EDEDEC">
+<script>try{var t=localStorage.getItem("sandstride-tema");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="../css/sistema.css">
+<link rel="stylesheet" href="../css/shell.css">
+<style>
+/* Notas fiscais: segue o Briefing de design v2. Uma pergunta: quanto saldo de nota cada CNPJ tem? */
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font-family:var(--fonte);font-size:14px;line-height:1.5;color:var(--texto);background:var(--fundo);min-height:100vh;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--foco);outline-offset:2px}
+h1{font-size:26px;font-weight:600;line-height:1.2}
+h2{font-size:16px;font-weight:600}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tag svg.i{width:14px;height:14px}
+.wrap{display:flex;flex-direction:column;gap:var(--e4);max-width:1180px;margin:0 auto;padding:var(--e8) var(--e8) var(--e12);width:100%}
+.topo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e3)}
+.topo .sp{flex:1}
+.card{background:var(--cartao);border-radius:var(--r-painel);padding:var(--e6);display:flex;flex-direction:column;gap:var(--e4);min-width:0}
+.ch{display:flex;align-items:center;gap:var(--e3)}
+.ch h2{flex:1;white-space:nowrap}
+.ch .ico{width:32px;height:32px}
+.ico.rec{color:var(--recebido-t);background:color-mix(in srgb,var(--recebido) 13%,transparent)}
+.ico.sai{color:var(--saida-t);background:color-mix(in srgb,var(--saida) 13%,transparent)}
+.mini{font-size:12px;color:var(--suave)}
+.palco{background:var(--palco);color:#fff;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--e6)}
+.palco .rot{font-size:13px;font-weight:500;color:#9C9C9C}
+.palco .num{font-size:clamp(56px,7vw,72px);font-weight:600;line-height:1.1;letter-spacing:-.02em}
+.palco .tag{background:#2A2A2A;color:#F2B544;height:auto;min-height:26px;padding-block:4px;white-space:normal}
+.bolhas{display:flex;gap:var(--e2);flex-wrap:wrap}
+.bolha{width:104px;height:104px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2A2A2A;color:#B5B5B5;font-size:12px}
+.bolha b{font-size:16px;font-weight:600;color:#fff}
+.bolha.d{background:var(--destaque);color:#fff}
+.linha{display:flex;flex-wrap:wrap;gap:var(--e4)}
+.linha>.q{flex:1 1 250px}
+.saldo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2)}
+.saldo b{font-size:32px;font-weight:600;line-height:1.1}
+.canais{display:flex;flex-wrap:wrap;gap:var(--e3);font-size:13px;min-height:20px}
+.canais span{display:inline-flex;align-items:center;gap:var(--e2)}
+.canais img{width:20px;height:20px;border-radius:6px;object-fit:cover}
+.neg{color:var(--saida-t)}
+.palco .neg{color:#F0605A}
+.zero{color:var(--suave);opacity:.6}
+.rola{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+th,td{padding:10px 8px;text-align:right;white-space:nowrap;font-weight:400;border-bottom:1px solid var(--borda)}
+thead th{font-size:12px;color:var(--suave);font-weight:500;padding-top:0}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--cartao);padding-left:12px}
+tbody th{font-weight:500}
+tfoot th,tfoot td{font-weight:600;background:var(--elevado);border-bottom:0}
+tfoot th:first-child{background:var(--elevado);border-radius:var(--r-m) 0 0 var(--r-m)}
+tfoot td:last-child{border-radius:0 var(--r-m) var(--r-m) 0}
+td.tot,thead th.tot{font-weight:600;color:var(--texto)}
+.ano table{min-width:880px}
+.ano th,.ano td{padding-inline:6px}
+.titulo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e3);margin-top:var(--e4)}
+.titulo h2{flex:1 1 160px;font-size:20px}
+.seg{background:var(--cartao);flex-wrap:wrap}
+.seg button.on{background:var(--ativo)}
+.nota{display:flex;align-items:center;gap:var(--e3)}
+.nota .t{flex:1;min-width:0;line-height:1.35}
+.nota b{font-weight:600;color:var(--recebido-t)}
+.nota .ibtn{width:32px;height:32px}
+.esp{height:56px;width:240px;max-width:100%;border-radius:var(--r-g)}
+dialog{border:0;border-radius:var(--r-painel);padding:var(--e6);width:min(400px,calc(100vw - 32px));max-height:85vh;background:var(--cartao);color:var(--texto);margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form,dialog .col{display:flex;flex-direction:column;gap:var(--e4)}
+.f{display:flex;flex-direction:column;gap:var(--e1);font-size:12px;color:var(--suave)}
+.f input,.f select{height:44px;border:0;border-radius:var(--r-g);background:var(--elevado);padding:0 var(--e3);font:inherit;font-size:14px;color:var(--texto);width:100%}
+.acoes{display:flex;gap:var(--e2);justify-content:flex-end}
+.erro{color:var(--saida-t);font-size:13px}
+.prod{display:flex;gap:var(--e2)}
+.prod span:first-child{flex:1}
+@media (max-width:999px){.wrap{padding:var(--e4) var(--e4) var(--e12)}.card{padding:var(--e5)}}
+@media (min-width:1000px) and (max-width:1365px){.wrap{padding-inline:var(--e5)}.ano{padding-inline:var(--e3)}.ano table{font-size:12px}.ano th,.ano td{padding-inline:2px}.ano th:first-child{padding-left:6px}.linha>.q .ch .mini{display:none}}
+@media (max-width:599px){.bolhas{width:100%;flex-wrap:nowrap}.bolha{flex:1;width:auto;height:auto;aspect-ratio:1;max-width:104px}.curto{font-size:0}.curto::after{content:attr(data-curto);font-size:12px}}
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <header class="topo">
+    <h1>Notas fiscais</h1>
+    <span class="tag ex">teste</span>
+    <span class="sp"></span>
+    <button type="button" class="ibtn" id="btnProd" aria-label="Pares por produto" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M14 4v4M8 10v4M18 16v4"/></svg></button>
+    <button type="button" class="btn pri" id="btnNota" disabled>Lançar nota</button>
+  </header>
+  <div id="conteudo" style="display:flex;flex-direction:column;gap:var(--e4)" aria-live="polite">
+    <section class="card palco"><div><div class="rot">Saldo de notas, em pares</div><div class="listrado esp"></div></div></section>
+  </div>
+</main>
+
+<dialog id="dNota" aria-labelledby="tNota">
+  <form method="dialog" id="fNota">
+    <h2 id="tNota">Lançar nota de entrada</h2>
+    <label class="f">CNPJ<select name="cnpj"><option value="I">Sandstride I</option><option value="II">Sandstride II</option><option value="III">Sandstride III</option></select></label>
+    <label class="f">Categoria<select name="categoria"><option>Tênis</option><option>Chuteira adulto</option><option>Chuteira infantil</option><option>Chinelo</option><option>Chinelo infantil</option></select></label>
+    <label class="f">Pares<input name="pares" type="number" inputmode="numeric" min="1" max="100000" step="1" required></label>
+    <label class="f">Data da nota<input name="data" type="date" min="2026-01-01" required></label>
+    <label class="f">Número da nota<input name="nota" maxlength="60" autocomplete="off"></label>
+    <p class="erro" id="eNota" hidden></p>
+    <div class="acoes"><button type="button" class="btn sec" data-fecha>Cancelar</button><button type="submit" class="btn pri" value="ok">Lançar</button></div>
+  </form>
+</dialog>
+<dialog id="dApaga" aria-labelledby="tApaga">
+  <div class="col"><h2 id="tApaga">Apagar esta nota?</h2><p id="xApaga"></p><p class="erro" id="eApaga" hidden></p>
+    <div class="acoes"><button type="button" class="btn sec" data-fecha autofocus>Cancelar</button><button type="button" class="btn pri" id="btnApaga">Apagar</button></div></div>
+</dialog>
+<dialog id="dProd" aria-labelledby="tProd">
+  <div class="col"><h2 id="tProd">Pares por produto</h2><div id="xProd" class="col" style="gap:var(--e2)"></div><div class="acoes"><button type="button" class="btn sec" data-fecha>Fechar</button></div></div>
+</dialog>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
+import { montarShell } from '../js/shell.js';
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+window.SB = sb;
+montarShell({ ativo: 'notas', raiz: '/' }).catch((e) => console.error('menu lateral', e));
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const EMP = [['I', 'Sandstride I', 'CNPJ do Lucas'], ['II', 'Sandstride II', 'CNPJ do Paulo'], ['III', 'Sandstride III', 'CNPJ da Lucima']];
+const CATS = ['Tênis', 'Chuteira adulto', 'Chuteira infantil', 'Chinelo', 'Chinelo infantil'];
+const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const MESN = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MK = { mercado_livre: ['mercadolivre-icone.png', 'Mercado Livre'], shopee: ['shopee-icone.jpg', 'Shopee'], tiktok_shop: ['tiktokshop-icone.png', 'TikTok Shop'] };
+const IC = {
+  loja: 'M4 9l1-5h14l1 5M5 9v11h14V9M9 20v-6h6v6', nota: 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7', grade: 'M4 4h16v16H4zM4 10h16M10 4v16',
+  entra: 'M12 4v12M6 11l6 6 6-6M5 21h14', sai: 'M12 20V8M6 13l6-6 6 6M5 3h14', saldo: 'M4 20V10m6 10V4m6 16v-7m5 7H3',
+  alerta: 'M12 4 2.5 20h19zM12 10v4M12 17h.01', check: 'M5 12.5 10 17 19 7', x: 'M6 6l12 12M18 6 6 18',
+};
+const ic = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
+const n = (v) => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('pt-BR');
+const cel = (v, vazio) => (vazio ? '<td></td>' : v === 0 ? '<td class="zero">0</td>' : `<td class="${v < 0 ? 'neg' : ''}">${n(v)}</td>`);
+const soma = (a) => a.reduce((t, v) => t + v, 0);
+
+let D = null, aba = 'I', ano = null, apagar = null, contou = false;
+
+// saídas até 2026 vêm da planilha (lançamentos); de 2027 em diante, das vendas do sistema
+const lanc = (f) => D.lancamentos.filter(f).reduce((t, x) => t + x.pares, 0);
+const venda = (f) => D.vendas.filter(f).reduce((t, x) => t + x.pares, 0);
+const cats = () => (D.vendas.some((v) => v.categoria === 'Sem produto' && v.mes >= '2027-01') ? [...CATS, 'Sem produto'] : CATS);
+const entradaMes = (e, k, ym) => lanc((x) => x.cnpj === e && x.categoria === k && x.tipo === 'entrada' && x.data.startsWith(ym));
+const saidaMes = (e, k, ym) => lanc((x) => x.cnpj === e && x.categoria === k && x.tipo === 'saida' && x.data.startsWith(ym)) + (ym >= '2027-01' ? venda((v) => v.cnpj === e && v.categoria === k && v.mes === ym) : 0);
+function saldoAte(e, k, ym) {
+  const base = lanc((x) => x.cnpj === e && x.categoria === k && (x.tipo === 'inicial' || (x.tipo === 'entrada' && x.data.slice(0, 7) <= ym)));
+  const saiu = lanc((x) => x.cnpj === e && x.categoria === k && x.tipo === 'saida' && x.data.slice(0, 7) <= ym) + venda((v) => v.cnpj === e && v.categoria === k && v.mes >= '2027-01' && v.mes <= ym);
+  return base - saiu;
+}
+
+function tabela(rotulo, cab, linhas, total) {
+  return `<div class="rola"><table aria-label="${rotulo}"><thead><tr><th scope="col">Categoria</th>${cab}</tr></thead><tbody>${linhas}</tbody><tfoot><tr><th scope="row">Total</th>${total}</tr></tfoot></table></div>`;
+}
+
+function resumoAno() {
+  const hoje = D.hoje, mesAtual = hoje.slice(0, 7), e = aba, K = cats();
+  const anos = [...new Set([2026, 2027, Number(hoje.slice(0, 4))])].sort();
+  const yms = MES.map((_, i) => `${ano}-${String(i + 1).padStart(2, '0')}`);
+  const fut = yms.map((ym) => ym > mesAtual);
+  const meses = MES.map((m) => `<th scope="col">${m}</th>`).join('');
+  const antes = (k) => saldoAte(e, k, `${ano - 1}-12`);
+  const fluxo = (rotulo, fn, comInicial) => {
+    const m = K.map((k) => yms.map((ym) => fn(e, k, ym)));
+    const linhas = K.map((k, j) => `<tr><th scope="row">${k}</th>${comInicial ? cel(antes(k)) : ''}${m[j].map((v, i) => cel(v, fut[i])).join('')}<td class="tot">${n(soma(m[j]))}</td></tr>`).join('');
+    const tot = (comInicial ? cel(soma(K.map(antes))) : '') + yms.map((_, i) => cel(soma(m.map((l) => l[i])), fut[i])).join('') + `<td>${n(soma(m.map(soma)))}</td>`;
+    return tabela(rotulo, (comInicial ? '<th scope="col">Saldo inicial</th>' : '') + meses + '<th scope="col" class="tot">Total</th>', linhas, tot);
+  };
+  const sm = K.map((k) => yms.map((ym) => saldoAte(e, k, ym)));
+  const saldos = tabela('Saldo no fim de cada mês', meses,
+    K.map((k, j) => `<tr><th scope="row">${k}</th>${sm[j].map((v, i) => cel(v, fut[i])).join('')}</tr>`).join(''),
+    yms.map((_, i) => cel(soma(sm.map((l) => l[i])), fut[i])).join(''));
+  const seg = (nome, ops, atual) => `<div class="seg" role="group" aria-label="${nome}">${ops.map(([v, t]) => `<button type="button" data-${nome}="${v}" class="${v === atual ? 'on' : ''}" aria-pressed="${v === atual}">${t}</button>`).join('')}</div>`;
+  const quadro = (icone, cor, titulo, corpo) => `<section class="card ano"><div class="ch"><span class="ico ${cor}">${ic(icone)}</span><h2>${titulo}</h2></div>${corpo}</section>`;
+  return `<div class="titulo"><h2>Resumo do ano</h2>${seg('cnpj', EMP.map((x) => [x[0], x[1]]), aba)}${seg('ano', anos.map((a) => [a, a]), ano)}</div>` +
+    quadro('entra', 'rec', 'Entradas', fluxo('Entradas', entradaMes, true)) +
+    quadro('sai', 'sai', 'Saídas', fluxo('Saídas', saidaMes, false)) +
+    quadro('saldo', '', 'Saldo no fim de cada mês', saldos);
+}
+
+function render() {
+  const rolagens = [...document.querySelectorAll('.rola')].map((r) => r.scrollLeft);
+  const mesAtual = D.hoje.slice(0, 7), nomeMes = MESN[Number(mesAtual.slice(5)) - 1], K = cats();
+  const agora = '9999-12';
+  const S = EMP.map(([e]) => K.map((k) => saldoAte(e, k, agora)));
+  const porEmp = S.map(soma), total = soma(porEmp);
+  const negativos = EMP.filter((_, i) => S[i].some((v) => v < 0)).map((x) => x[0]);
+  const saiu = EMP.map(([e]) => venda((v) => v.cnpj === e && v.mes === mesAtual));
+  const maior = Math.max(...saiu);
+  const semProd = venda((v) => v.categoria === 'Sem produto');
+
+  const palco = `<section class="card palco"><div style="display:flex;flex-direction:column;gap:var(--e2);align-items:flex-start"><div class="rot">Saldo de notas, em pares</div><div class="num${total < 0 ? ' neg' : ''}" id="num">${n(total)}</div>` +
+    (negativos.length ? `<span class="tag">${ic('alerta')}saldo negativo em ${negativos.join(' e ')}</span>` : '') +
+    (semProd ? `<span class="tag">${ic('alerta')}${n(semProd)} pares vendidos sem produto ligado</span>` : '') + `</div>` +
+    `<div class="bolhas">${EMP.map((x, i) => `<div class="bolha${saiu[i] === maior && maior > 0 ? ' d' : ''}"><b>${n(saiu[i])}</b>saíram · ${x[0]}</div>`).join('')}</div></section>`;
+
+  const quadros = `<div class="linha">${EMP.map(([e, nome, quem], i) => {
+    const neg = S[i].map((v, j) => [K[j], v]).filter((x) => x[1] < 0);
+    const tag = neg.length ? `<span class="tag sai">${ic('alerta')}${neg.map((x) => `${x[0].toLowerCase()} ${n(x[1])}`).join(', ')}</span>` : `<span class="tag rec">${ic('check')}em dia</span>`;
+    const canais = Object.keys(MK).map((m) => [m, venda((v) => v.cnpj === e && v.mes === mesAtual && v.marketplace === m)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1])
+      .map(([m, q]) => `<span><img src="../img/marketplaces/${MK[m][0]}" alt="${MK[m][1]}" width="20" height="20">${n(q)}</span>`).join('');
+    return `<section class="card q"><div class="ch"><span class="ico">${ic('loja')}</span><h2>${nome}</h2><span class="mini">${quem}</span></div><div class="saldo"><b class="${porEmp[i] < 0 ? 'neg' : ''}">${n(porEmp[i])}</b>${tag}</div><div class="mini">Vendas de ${nomeMes} no sistema</div><div class="canais">${canais}</div></section>`;
+  }).join('')}</div>`;
+
+  const catLinhas = K.map((k, j) => { const v = S.map((l) => l[j]); return `<tr><th scope="row">${k}</th>${v.map((x) => cel(x)).join('')}<td class="tot${soma(v) < 0 ? ' neg' : ''}">${n(soma(v))}</td></tr>`; }).join('');
+  const porCat = `<section class="card q" style="flex:2 1 420px"><div class="ch"><span class="ico">${ic('grade')}</span><h2>Saldo por categoria</h2></div>` +
+    tabela('Saldo por categoria', EMP.map((x) => `<th scope="col" class="curto" data-curto="${x[0]}">${x[1]}</th>`).join('') + '<th scope="col" class="tot">Total</th>', catLinhas, porEmp.map((v) => cel(v)).join('') + cel(total)) + '</section>';
+  const entradas = D.lancamentos.filter((x) => x.tipo === 'entrada');
+  const manuais = entradas.filter((x) => x.origem === 'manual');
+  const planilha = entradas.filter((x) => x.origem === 'planilha').sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.cnpj.length - b.cnpj.length));
+  const ultimas = [...manuais, ...planilha].slice(0, 6).map((x) => {
+    const [a, m, d] = x.data.split('-');
+    const quando = x.origem === 'planilha' ? `${MESN[m - 1]}/${a}` : `${d}/${m}/${a}${x.nota ? ' · nota ' + esc(x.nota) : ''}`;
+    return `<div class="nota"><div class="t">Sandstride ${x.cnpj} · ${x.categoria.toLowerCase()}<div class="mini">${quando}</div></div><b>+ ${n(x.pares)}</b>` +
+      (x.origem === 'manual' ? `<button type="button" class="ibtn" data-apaga="${x.id}" aria-label="Apagar nota de ${n(x.pares)} pares da Sandstride ${x.cnpj}">${ic('x')}</button>` : '') + '</div>';
+  }).join('');
+  const notas = `<section class="card q" style="flex:1 1 260px"><div class="ch"><span class="ico">${ic('nota')}</span><h2>Últimas notas</h2></div>${ultimas}</section>`;
+
+  $('#conteudo').innerHTML = palco + quadros + `<div class="linha">${porCat}${notas}</div>` + resumoAno();
+  document.querySelectorAll('.rola').forEach((r, i) => { r.scrollLeft = rolagens[i] || 0; });
+  if (!contou) { contou = true; conta($('#num'), total); document.querySelectorAll('#conteudo .card').forEach((c, i) => { c.classList.add('entra'); c.style.setProperty('--o', Math.min(i, 6)); }); }
+}
+function conta(el, ate) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now();
+  const passo = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = n(Math.round(ate * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(passo); };
+  requestAnimationFrame(passo);
+}
+
+function falha(texto, link) {
+  $('#conteudo').innerHTML = `<section class="card"><h2>${texto}</h2>${link || '<button type="button" class="btn sec" data-recarrega style="align-self:flex-start">Tentar de novo</button>'}</section>`;
+}
+async function carregar() {
+  const { data: s } = await sb.auth.getSession();
+  if (!s?.session) return falha('Entre no sistema para ver as notas', '<a class="btn pri" href="../" style="align-self:flex-start">Ir para a Central</a>');
+  const r = await sb.rpc('nf_dados');
+  if (r.error) return /sem acesso/i.test(r.error.message) ? falha('Só os administradores do financeiro veem esta tela', '<a class="btn sec" href="../" style="align-self:flex-start">Voltar para a Central</a>') : falha('Não consegui carregar as notas');
+  D = r.data; ano = ano || Number(D.hoje.slice(0, 4));
+  $('#btnNota').disabled = false;
+  render();
+  const p = await sb.from('lucro_produtos').select('nome,pares').eq('ativo', true).order('pares').order('nome');
+  if (p.data?.length) {
+    $('#btnProd').hidden = false;
+    $('#xProd').innerHTML = p.data.map((x) => `<div class="prod"><span>${esc(x.nome)}</span><b style="font-weight:600">${x.pares} ${x.pares === 1 ? 'par' : 'pares'}</b></div>`).join('');
+  }
+}
+
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-fecha')) b.closest('dialog').close();
+  else if (b.hasAttribute('data-recarrega')) carregar();
+  else if (b.dataset.cnpj) { aba = b.dataset.cnpj; render(); }
+  else if (b.dataset.ano) { ano = Number(b.dataset.ano); render(); }
+  else if (b.id === 'btnProd') $('#dProd').showModal();
+  else if (b.id === 'btnNota') { const f = $('#fNota'); f.reset(); f.cnpj.value = aba; f.data.value = D.hoje; f.data.max = D.hoje; $('#eNota').hidden = true; $('#dNota').showModal(); }
+  else if (b.dataset.apaga) { apagar = D.lancamentos.find((x) => x.id === b.dataset.apaga); $('#xApaga').textContent = `${n(apagar.pares)} pares de ${apagar.categoria.toLowerCase()} na Sandstride ${apagar.cnpj}.`; $('#eApaga').hidden = true; $('#dApaga').showModal(); }
+});
+$('#fNota').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, bt = ev.submitter;
+  bt.disabled = true; bt.textContent = 'Lançando…';
+  const r = await sb.rpc('nf_lancar', { p_cnpj: f.cnpj.value, p_categoria: f.categoria.value, p_pares: Number(f.pares.value), p_data: f.data.value, p_nota: f.nota.value });
+  bt.disabled = false; bt.textContent = 'Lançar';
+  if (r.error) { $('#eNota').textContent = 'Não consegui lançar. Confira os campos e tente de novo.'; $('#eNota').hidden = false; return; }
+  aba = f.cnpj.value; ano = Number(f.data.value.slice(0, 4));
+  $('#dNota').close(); await carregar();
+});
+$('#btnApaga').addEventListener('click', async () => {
+  const r = await sb.rpc('nf_apagar', { p_id: apagar.id });
+  if (r.error) { $('#eApaga').textContent = 'Não consegui apagar. Tente de novo.'; $('#eApaga').hidden = false; return; }
+  $('#dApaga').close(); await carregar();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !document.querySelector('dialog[open]')) carregar(); });
+carregar().catch(() => falha('Não consegui carregar as notas'));
+</script>
+</body>
+</html>
