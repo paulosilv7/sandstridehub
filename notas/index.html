@@ -50,19 +50,22 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 th,td{padding:10px 8px;text-align:right;white-space:nowrap;font-weight:400;border-bottom:1px solid var(--borda)}
 th+th,th+td,td+td{border-left:1px solid var(--borda)}
 tbody tr:hover th,tbody tr:hover td{background:var(--elevado)}
-thead th{font-size:12px;color:var(--suave);font-weight:500;padding-top:0}
+thead th{font-size:12px;color:var(--suave);font-weight:500}
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--cartao);padding-left:12px}
 tbody th{font-weight:500}
 tfoot th,tfoot td{font-weight:600;background:var(--elevado);border-bottom:0}
 tfoot th:first-child{background:var(--elevado);border-radius:var(--r-m) 0 0 var(--r-m)}
 tfoot td:last-child{border-radius:0 var(--r-m) var(--r-m) 0}
 td.tot,thead th.tot{font-weight:600;color:var(--texto)}
-.ano table{min-width:900px;table-layout:fixed}
-.ano th,.ano td{padding-inline:8px;text-align:right;transition:color .15s,opacity .15s}
+.ano table{table-layout:fixed}
+.ano th,.ano td{padding:11px 8px;text-align:right;transition:color .15s,background-color .15s}
+.ano th:first-child,.ano td:first-child{text-align:left;width:128px;padding-left:8px;white-space:normal}
+.ano thead th:nth-child(n+3){cursor:default}
 .ano th.apaga,.ano td.apaga{color:color-mix(in srgb,var(--texto) 38%,transparent)}
-.ano thead th.foco{color:var(--texto);font-weight:600}
-.ano td.foco,.ano thead th.foco{background:var(--elevado)}
-.ano th:first-child,.ano td:first-child{text-align:left;width:128px;padding-left:8px}
+.ano th.foco,.ano td.foco,.ano tbody tr:hover td.foco{background:color-mix(in srgb,var(--texto) 8%,var(--cartao));border-left-color:transparent;color:var(--texto);border-bottom-color:transparent}
+.ano th.foco+*,.ano td.foco+*{border-left-color:transparent}
+.ano thead th.foco{border-radius:var(--r-m) var(--r-m) 0 0;font-weight:600}
+.ano tfoot td.foco{border-radius:0 0 var(--r-m) var(--r-m)}
 .titulo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e3);margin-top:var(--e4)}
 .titulo h2{flex:1 1 160px;font-size:20px}
 .seg{background:var(--cartao);flex-wrap:wrap}
@@ -105,8 +108,9 @@ dialog form,dialog .col{display:flex;flex-direction:column;gap:var(--e4)}
 .cfg-pe{display:flex;gap:var(--e2);justify-content:flex-end;align-items:center;padding:var(--e3) var(--e5) var(--e4);border-top:1px solid var(--borda)}
 .cfg-pe .erro{flex:1}
 @media (max-width:999px){.wrap{padding:var(--e4) var(--e4) var(--e12)}.card{padding:var(--e5)}}
-@media (min-width:1000px) and (max-width:1365px){.wrap{padding-inline:var(--e5)}.ano{padding-inline:var(--e3)}.ano table{font-size:12px;min-width:860px}.ano th,.ano td{padding-inline:4px}.ano th:first-child{width:112px;padding-left:6px}.linha>.q .ch .mini{display:none}}
-@media (max-width:599px){.curto{font-size:0}.curto::after{content:attr(data-curto);font-size:12px}}
+@media (min-width:1000px) and (max-width:1365px){.wrap{padding-inline:var(--e5)}.ano{padding-inline:var(--e4)}.ano th,.ano td{font-size:12px;padding-inline:5px}.ano th:first-child,.ano td:first-child{width:118px}.linha>.q .ch .mini{display:none}}
+@media (max-width:379px){.rola th,.rola td{padding-inline:3px;font-size:11.5px}}
+@media (max-width:599px){th,td{padding-inline:6px}.ano{padding-inline:var(--e4)}.ano th,.ano td{font-size:12px;padding-inline:4px}.ano th:first-child,.ano td:first-child{width:96px;padding-left:4px}th.curto.curto{font-size:0}.curto::after{content:attr(data-curto);font-size:12px}}
 </style>
 </head>
 <body>
@@ -177,6 +181,8 @@ const cel = (v, vazio) => (vazio ? '<td></td>' : v === 0 ? '<td class="zero">0</
 const soma = (a) => a.reduce((t, v) => t + v, 0);
 
 const de = (e, x) => e === 'G' || x.cnpj === e;
+let bloco = null, quantos = 12;
+const cabem = () => { const w = $('#conteudo').clientWidth - (innerWidth < 600 ? 32 : 48); return w >= 880 ? 12 : w >= 480 ? 6 : 3; };
 let PROD = [], editando = false, mudou = {};
 let D = null, aba = 'G', ano = null, apagar = null, contou = false;
 
@@ -201,22 +207,27 @@ function resumoAno() {
   const anos = [...new Set([2026, 2027, Number(hoje.slice(0, 4))])].sort();
   const yms = MES.map((_, i) => `${ano}-${String(i + 1).padStart(2, '0')}`);
   const fut = yms.map((ym) => ym > mesAtual);
-  const meses = MES.map((m) => `<th scope="col">${m}</th>`).join('');
+  quantos = cabem();
+  const blocos = 12 / quantos, atual = String(ano) === mesAtual.slice(0, 4) ? Math.floor((Number(mesAtual.slice(5)) - 1) / quantos) : 0;
+  const b = bloco === null || bloco >= blocos ? atual : bloco, de0 = b * quantos;
+  const corta = (a) => a.slice(de0, de0 + quantos);
+  const meses = corta(MES).map((m) => `<th scope="col">${m}</th>`).join('');
+  const faixas = Array.from({ length: blocos }, (_, i) => [i, `${MES[i * quantos]}–${MES[(i + 1) * quantos - 1]}`]);
   const antes = (k) => saldoAte(e, k, `${ano - 1}-12`);
   const colunas = (primeira) => `<th scope="col" class="tot">${primeira}</th>` + meses;
   const fluxo = (rotulo, fn) => {
     const m = K.map((k) => yms.map((ym) => fn(e, k, ym)));
-    const linhas = K.map((k, j) => `<tr><th scope="row">${k}</th><td class="tot">${n(soma(m[j]))}</td>${m[j].map((v, i) => cel(v, fut[i])).join('')}</tr>`).join('');
-    const tot = `<td>${n(soma(m.map(soma)))}</td>` + yms.map((_, i) => cel(soma(m.map((l) => l[i])), fut[i])).join('');
+    const linhas = K.map((k, j) => `<tr><th scope="row">${k}</th><td class="tot">${n(soma(m[j]))}</td>${corta(m[j].map((v, i) => cel(v, fut[i]))).join('')}</tr>`).join('');
+    const tot = `<td>${n(soma(m.map(soma)))}</td>` + corta(yms.map((_, i) => cel(soma(m.map((l) => l[i])), fut[i]))).join('');
     return tabela(rotulo, colunas('Total'), linhas, tot);
   };
   const sm = K.map((k) => yms.map((ym) => saldoAte(e, k, ym)));
-  const saldos = tabela('Saldo no fim de cada mês', colunas('Começo'),
-    K.map((k, j) => `<tr><th scope="row">${k}</th>${cel(antes(k))}${sm[j].map((v, i) => cel(v, fut[i])).join('')}</tr>`).join(''),
-    cel(soma(K.map(antes))) + yms.map((_, i) => cel(soma(sm.map((l) => l[i])), fut[i])).join(''));
+  const saldos = tabela('Saldo no fim de cada mês', colunas('Início'),
+    K.map((k, j) => `<tr><th scope="row">${k}</th>${cel(antes(k))}${corta(sm[j].map((v, i) => cel(v, fut[i]))).join('')}</tr>`).join(''),
+    cel(soma(K.map(antes))) + corta(yms.map((_, i) => cel(soma(sm.map((l) => l[i])), fut[i]))).join(''));
   const seg = (nome, ops, atual) => `<div class="seg" role="group" aria-label="${nome}">${ops.map(([v, t]) => `<button type="button" data-${nome}="${v}" class="${v === atual ? 'on' : ''}" aria-pressed="${v === atual}">${t}</button>`).join('')}</div>`;
   const quadro = (icone, cor, titulo, corpo) => `<section class="card ano"><div class="ch"><span class="ico ${cor}">${ic(icone)}</span><h2>${titulo}</h2></div>${corpo}</section>`;
-  return `<div class="titulo"><h2>Resumo do ano</h2>${seg('cnpj', [['G', 'Geral'], ...EMP.map((x) => [x[0], x[1]])], aba)}${seg('ano', anos.map((a) => [a, a]), ano)}</div>` +
+  return `<div class="titulo"><h2>Resumo do ano</h2>${seg('cnpj', [['G', 'Geral'], ...EMP.map((x) => [x[0], x[1]])], aba)}${seg('ano', anos.map((a) => [a, a]), ano)}${blocos > 1 ? seg('bloco', faixas, b) : ''}</div>` +
     quadro('entra', 'rec', 'Entradas', fluxo('Entradas', entradaMes)) +
     quadro('sai', 'sai', 'Saídas', fluxo('Saídas', saidaMes)) +
     quadro('saldo', '', 'Saldo no fim de cada mês', saldos);
@@ -267,14 +278,20 @@ function conta(el, ate) {
   requestAnimationFrame(passo);
 }
 
+function fotoUrl(f) {
+  if (!f) return '';
+  if (/^(https?:|data:)/.test(f)) return f;
+  if (f.startsWith('sb:')) return `${SUPABASE_URL}/storage/v1/object/public/fotos-estoque/${encodeURI(f.slice(3))}`;
+  return /^[0-9a-f]{32}$/i.test(f) ? `${SUPABASE_URL}/storage/v1/object/public/assets-precificacao/${f}` : '';
+}
 function listaProdutos() {
   const semAcento = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const q = semAcento($('#busca').value.trim());
   const achou = PROD.filter((x) => semAcento(x.nome).includes(q));
   const grupos = [...new Set(achou.map((x) => x.pares))].sort((a, b) => a - b);
-  $('#xProd').innerHTML = grupos.map((g) => `<h3>${g === 1 ? '1 par' : g + ' pares (kits)'}</h3>` + achou.filter((x) => x.pares === g).map((x) =>
-    `<div class="prod">${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : '<i></i>'}<span class="nm">${esc(x.nome)}</span>` +
-    (editando ? `<input type="number" inputmode="numeric" min="1" max="12" step="1" data-prod="${x.id}" value="${mudou[x.id] ?? x.pares}" aria-label="Pares de ${esc(x.nome)}">` : `<span class="qt">${x.pares}</span>`) + '</div>').join('')).join('') ||
+  $('#xProd').innerHTML = grupos.map((g) => `<h3>${g === 1 ? 'Unitários' : 'Kits de ' + g}</h3>` + achou.filter((x) => x.pares === g).map((x) =>
+    `<div class="prod">${fotoUrl(x.foto) ? `<img src="${esc(fotoUrl(x.foto))}" data-id="${esc(x.foto)}" alt="">` : '<i></i>'}<span class="nm">${esc(x.nome)}</span>` +
+    (editando ? `<input type="number" inputmode="numeric" min="1" max="12" step="1" data-prod="${x.id}" value="${mudou[x.id] ?? x.pares}" aria-label="Pares de ${esc(x.nome)}">` : `<span class="qt">${x.pares} ${x.pares === 1 ? 'par' : 'pares'}</span>`) + '</div>').join('')).join('') ||
     '<h3>Nenhum produto com esse nome</h3>';
 }
 function modoEdicao(liga) {
@@ -327,7 +344,8 @@ document.addEventListener('click', (ev) => {
   if (b.hasAttribute('data-fecha')) b.closest('dialog').close();
   else if (b.hasAttribute('data-recarrega')) carregar();
   else if (b.dataset.cnpj) { aba = b.dataset.cnpj; render(); }
-  else if (b.dataset.ano) { ano = Number(b.dataset.ano); render(); }
+  else if (b.dataset.ano) { ano = Number(b.dataset.ano); bloco = null; render(); }
+  else if (b.dataset.bloco) { bloco = Number(b.dataset.bloco); render(); }
   else if (b.id === 'btnProd') { $('#busca').value = ''; modoEdicao(false); $('#dProd').showModal(); }
   else if (b.id === 'btnDesfaz') modoEdicao(false);
   else if (b.id === 'btnEdita') editando ? salvaProdutos() : modoEdicao(true);
@@ -335,8 +353,11 @@ document.addEventListener('click', (ev) => {
   else if (b.dataset.apaga) { apagar = D.lancamentos.find((x) => x.id === b.dataset.apaga); $('#xApaga').textContent = `${n(apagar.pares)} pares de ${apagar.categoria.toLowerCase()} na Sandstride ${apagar.cnpj}.`; $('#eApaga').hidden = true; $('#dApaga').showModal(); }
 });
 $('#busca').addEventListener('input', listaProdutos);
+// foto antiga da precificação que só existe como arquivo do site
+$('#xProd').addEventListener('error', (ev) => { const im = ev.target; if (im.tagName !== 'IMG') return; if (/^[0-9a-f]{32}$/i.test(im.dataset.id) && !im.dataset.alt) { im.dataset.alt = '1'; im.src = `../precificacao/assets/${im.dataset.id}.png`; } else im.replaceWith(document.createElement('i')); }, true);
 $('#xProd').addEventListener('input', (ev) => { if (ev.target.dataset.prod) mudou[ev.target.dataset.prod] = ev.target.value; });
-document.addEventListener('mouseover', (ev) => { const c = ev.target.closest('.ano td, .ano th'); destacaMes(c); });
+document.addEventListener('mouseover', (ev) => { destacaMes(ev.target.closest('.ano thead th')); });
+addEventListener('resize', () => { if (D && cabem() !== quantos) { bloco = null; render(); } });
 // dois cliques numa data coloca o dia de hoje
 document.addEventListener('dblclick', (ev) => { if (ev.target.type === 'date' && D) ev.target.value = D.hoje; });
 $('#fNota').addEventListener('submit', async (ev) => {
