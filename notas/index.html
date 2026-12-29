@@ -121,7 +121,7 @@ dialog form,dialog .col{display:flex;flex-direction:column;gap:var(--e4)}
 .vlista .dentro img{border-radius:6px;object-fit:cover;flex:none}
 .vlista .t{overflow-wrap:anywhere}
 @media (max-width:599px){.vlista .dentro{padding-left:0}.ch .tag.ex{display:none}}
-.marca,.logo{display:inline-flex;align-items:center}.marca img{width:22px;height:auto}.logo img{height:20px;width:auto}
+.logo{display:inline-flex;align-items:center}.logo img{height:20px;width:auto}
 .no-escuro{display:none}:root[data-theme="dark"] .no-escuro{display:inline}:root[data-theme="dark"] .no-claro{display:none}
 dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-height:92vh}
 .rcab{gap:var(--e4)}.rtit{flex:1;display:flex;flex-direction:column;border-left:1px solid var(--borda);padding-left:var(--e4);line-height:1.3}.rtit h2{white-space:normal}
@@ -146,7 +146,6 @@ dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-he
 .secao .seg{background:var(--elevado)}.secao .seg button.on{background:var(--cartao)}
 .emp{border:1px solid var(--borda);border-radius:var(--r-g);overflow:hidden}
 .emp header{display:flex;align-items:center;gap:var(--e3);padding:var(--e3) var(--e4)}
-.emp header .ico{width:36px;height:36px}
 .emp .quem{flex:1;display:flex;flex-direction:column;line-height:1.3;min-width:0}.emp .quem b{font-size:15px;font-weight:600}.emp .quem span,.emp .fim span{font-size:12px;color:var(--suave)}
 .emp .fim{text-align:right;line-height:1.2}.emp .fim span{display:block}.emp .fim b{font-size:24px;font-weight:600}
 .emp table{table-layout:fixed}
@@ -170,7 +169,6 @@ dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-he
   #impressao>*+*{margin-top:12px}
   #impressao .ptopo{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:10px}
   #impressao .ptopo img{height:22px}#impressao .ptopo div{text-align:right}#impressao .ptopo b{display:block;font-size:15px}
-  #impressao .marca .no-claro{display:inline}#impressao .marca .no-escuro{display:none}
   #impressao .rsaldo{background:#f0f0ef;color:#000}#impressao .rsaldo .rot,#impressao .parc .op{color:#555}#impressao .parc{border-color:#ccc}
   #impressao .parc .mais{color:#14733f}#impressao .parc .menos,#impressao .rsaldo .neg{color:#b3261e}
   #impressao .rsaldo .principal b{font-size:30px}
@@ -188,7 +186,7 @@ dialog.rel.cfg{width:min(980px,calc(100vw - 32px));height:min(820px,92vh);max-he
 .xnota{border:1px solid var(--borda);border-radius:var(--r-g);padding:var(--e4);display:flex;flex-direction:column;gap:var(--e3);margin-top:var(--e4)}
 .xnota.ruim{border-color:var(--saida)}
 .xcab{display:flex;justify-content:space-between;gap:var(--e3);flex-wrap:wrap}.xcab b{font-weight:600}
-.xdest{display:flex;align-items:center;gap:var(--e3);background:var(--elevado);border-radius:var(--r-m);padding:var(--e2) var(--e3)}.xdest .ico{width:32px;height:32px;background:var(--cartao)}.xdest .mini{display:block}
+.xdest{display:flex;align-items:center;gap:var(--e3);background:var(--elevado);border-radius:var(--r-m);padding:var(--e2) var(--e3)}.xdest .mini{display:block}
 .xitem{display:flex;align-items:center;gap:var(--e3)}.xitem .f{flex:1;min-width:0}.xitem b{font-size:20px;font-weight:600;white-space:nowrap}
 .xaviso{border-radius:var(--r-m);background:color-mix(in srgb,#F2B544 16%,transparent);padding:var(--e3);display:flex;flex-direction:column;gap:var(--e2);font-size:13px}
 .xaviso label{display:flex;gap:var(--e2);align-items:flex-start;cursor:pointer}.xaviso input{margin-top:3px;accent-color:var(--texto)}
@@ -295,8 +293,6 @@ montarShell({ ativo: 'notas', raiz: '/' }).catch((e) => console.error('menu late
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const EMP = [['I', 'Sandstride I', 'CNPJ do Lucas', '58.250.998/0001-62'], ['II', 'Sandstride II', 'CNPJ do Paulo', '58.258.487/0001-97'], ['III', 'Sandstride III', 'CNPJ da Lucima', '58.986.174/0001-55']];
-// sandstride-marca é a versão branca; a "preto" aparece no tema claro e no papel
-const marca = () => `<span class="marca"><img class="no-claro" src="../img/sandstride-marca-preto.png" alt=""><img class="no-escuro" src="../img/sandstride-marca.png" alt=""></span>`;
 const logo = () => `<span class="logo"><img class="no-claro" src="../img/sandstride-escuro.png" alt="Sandstride"><img class="no-escuro" src="../img/sandstride.png" alt="Sandstride"></span>`;
 const CATS = ['Tênis', 'Chuteira adulto', 'Chuteira infantil', 'Chinelo', 'Chinelo infantil'];
 const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -424,7 +420,7 @@ function render() {
     const tag = neg.length ? `<span class="tag sai">${ic('alerta')}${neg.map((x) => `${x[0].toLowerCase()} ${n(x[1])}`).join(', ')}</span>` : `<span class="tag rec">${ic('check')}em dia</span>`;
     const canais = Object.keys(MK).map((m) => [m, venda((v) => v.cnpj === e && v.mes === mesAtual && v.marketplace === m)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1])
       .map(([m, q]) => `<span><img src="../img/marketplaces/${MK[m][0]}" alt="${MK[m][1]}" width="20" height="20">${n(q)}</span>`).join('');
-    return `<section class="card q"><div class="ch"><span class="ico">${marca()}</span><h2>${nome}</h2><span class="mini">${quem}</span></div><div class="saldo"><b class="${porEmp[i] < 0 ? 'neg' : ''}">${n(porEmp[i])}</b>${tag}</div><div class="mini">${n(venda((v) => v.cnpj === e && v.mes === mesAtual))} pares vendidos em ${nomeMes}</div><div class="canais">${canais}</div></section>`;
+    return `<section class="card q"><div class="ch"><span class="ico">${ic('loja')}</span><h2>${nome}</h2><span class="mini">${quem}</span></div><div class="saldo"><b class="${porEmp[i] < 0 ? 'neg' : ''}">${n(porEmp[i])}</b>${tag}</div><div class="mini">${n(venda((v) => v.cnpj === e && v.mes === mesAtual))} pares vendidos em ${nomeMes}</div><div class="canais">${canais}</div></section>`;
   }).join('')}</div>`;
 
   const catLinhas = K.map((k, j) => { const v = S.map((l) => l[j]); return `<tr><th scope="row">${cat(k)}</th>${v.map((x) => cel(x)).join('')}<td class="tot${soma(v) < 0 ? ' neg' : ''}">${n(soma(v))}</td></tr>`; }).join('');
@@ -575,7 +571,7 @@ function pintaRel() {
     const l = R.resumo.filter((x) => x.cnpj === e);
     if (!l.length) return '';
     const t = Object.fromEntries(campos.map((c) => [c[0], somaCampo(l, c[0])]));
-    return `<section class="emp"><header><span class="ico">${marca()}</span><div class="quem"><b>${nome}</b><span>${quem} · ${cnpj}</span></div><div class="fim"><span>Saldo</span><b class="${t.fim < 0 ? 'neg' : ''}">${n(t.fim)}</b></div></header>` +
+    return `<section class="emp"><header><div class="quem"><b>${nome}</b><span>${quem} · ${cnpj}</span></div><div class="fim"><span>Saldo</span><b class="${t.fim < 0 ? 'neg' : ''}">${n(t.fim)}</b></div></header>` +
       `<table aria-label="${nome}">${cab([['', 'Categoria'], ...campos])}<tbody>${l.map((x) => `<tr><th scope="row">${x.categoria}</th>${celas(x, campos)}</tr>`).join('')}</tbody>` +
       (l.length > 1 ? `<tfoot><tr><th scope="row">Total</th>${celas(t, campos)}</tr></tfoot>` : '') + '</table></section>';
   }).join('');
@@ -683,7 +679,7 @@ function pintaXml() {
     const emp = EMP.find((e) => e[0] === x.cnpj), ja = jaContado(x);
     if (x.somar === undefined) x.somar = !ja.length;
     return `<div class="xnota"><div class="xcab"><b>${esc(x.emitente)}</b><span class="mini">nota ${esc(x.numero)} · ${br(x.data)} · R$ ${x.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>` +
-      `<div class="xdest"><span class="ico">${marca()}</span><div><b>${emp[1]}</b><span class="mini">${emp[2]} · ${emp[3]}</span></div></div>` +
+      `<div class="xdest"><div><b>${emp[1]}</b><span class="mini">${emp[2]} · ${emp[3]}</span></div></div>` +
       x.itens.map((it, j) => `<div class="xitem"><label class="f">${esc(it.exemplo)}<select data-x="${i}" data-j="${j}">${CATS.map((k) => `<option${k === it.categoria ? ' selected' : ''}>${k}</option>`).join('')}</select></label><b>${n(it.pares)} pares</b></div>`).join('') +
       (x.unidade ? `<div class="xaviso">A nota usa a unidade "${esc(x.unidade)}". Confira se a quantidade é mesmo em pares.</div>` : '') +
       (ja.length ? `<div class="xaviso" role="radiogroup" aria-label="Somar no saldo">${ja.map((m) => `<b>${m}</b>`).join('')}<label><input type="radio" name="som${i}" data-soma="${i}" value="0"${x.somar ? '' : ' checked'}>Só guardar o arquivo, sem somar de novo</label><label><input type="radio" name="som${i}" data-soma="${i}" value="1"${x.somar ? ' checked' : ''}>É nota nova: somar no saldo</label></div>` : '') + '</div>';
