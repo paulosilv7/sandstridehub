@@ -94,11 +94,23 @@ dialog form,dialog .col{display:flex;flex-direction:column;gap:var(--e4)}
 .vtopo{display:flex;flex-wrap:wrap;gap:var(--e3);align-items:center}
 .vtopo .seg{background:var(--elevado)}.vtopo .seg button.on{background:var(--cartao)}
 .vtopo .f{flex:1 1 220px}.vtopo .f input{height:40px}
-.vlista{display:flex;flex-direction:column;max-height:340px;overflow-y:auto}
+.vlista{display:flex;flex-direction:column;max-height:480px;overflow-y:auto}
+.vlista details{flex:none;border-bottom:1px solid var(--borda)}
+.vlista summary{display:flex;align-items:center;gap:var(--e3);min-height:60px;padding:8px var(--e2);cursor:pointer;list-style:none;border-radius:var(--r-m)}
+.vlista summary::-webkit-details-marker{display:none}
+.vlista summary:hover{background:var(--elevado)}
+.vlista summary .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.vlista .nome{font-weight:600}
+.vlista summary b{font-weight:600;color:var(--recebido-t);white-space:nowrap}
+.vlista summary .foto{width:40px;height:40px;border-radius:var(--r-m);object-fit:cover;background:var(--elevado);flex:none}
+.vlista summary svg.i{color:var(--suave);transition:transform .2s}
+.vlista details[open] summary svg.i{transform:rotate(180deg)}
+.vlista .dentro{padding-left:52px}
+.vlista .dentro .nota:last-child{border-bottom:0}
 .vlista .nota{flex:none;min-height:52px;padding-block:8px;border-bottom:1px solid var(--borda);padding-right:var(--e2)}
-.vlista img{border-radius:6px;object-fit:cover;flex:none}
+.vlista .dentro img{border-radius:6px;object-fit:cover;flex:none}
 .vlista .t{overflow-wrap:anywhere}
-@media (max-width:599px){.vtopo .f{flex-basis:100%}.ch .tag.ex{display:none}}
+@media (max-width:599px){.vlista .dentro{padding-left:0}.vtopo .f{flex-basis:100%}.ch .tag.ex{display:none}}
 .acoes{display:flex;gap:var(--e2);justify-content:flex-end}
 .erro{color:var(--saida-t);font-size:13px}
 .cfg{width:min(520px,calc(100vw - 32px));padding:0;height:min(640px,85vh);overflow:hidden}
@@ -190,6 +202,7 @@ const IC = {
   loja: 'M4 9l1-5h14l1 5M5 9v11h14V9M9 20v-6h6v6', nota: 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7', grade: 'M4 4h16v16H4zM4 10h16M10 4v16',
   entra: 'M12 4v12M6 11l6 6 6-6M5 21h14', sai: 'M12 20V8M6 13l6-6 6 6M5 3h14', saldo: 'M4 20V10m6 10V4m6 16v-7m5 7H3',
   volta: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+  seta: 'M6 9l6 6 6-6',
   alerta: 'M12 4 2.5 20h19zM12 10v4M12 17h.01', check: 'M5 12.5 10 17 19 7', x: 'M6 6l12 12M18 6 6 18',
 };
 const ic = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
@@ -256,6 +269,8 @@ function resumoAno() {
 }
 
 let vVolta = 'voltou', bVolta = '';
+const abertos = new Set();
+const modelo = (nome) => nome.replace(/^Kit( \d)? /i, '');
 function quadroVoltou() {
   const q = (v) => D.devolucoes.filter((x) => (x.estado === 'voltou') === (v === 'voltou')).length;
   const pares = D.devolucoes.filter((x) => x.estado === 'voltou').reduce((t, x) => t + x.pares, 0);
@@ -267,11 +282,22 @@ function quadroVoltou() {
 function listaVoltou() {
   const t = bVolta.trim().toLowerCase();
   const l = D.devolucoes.filter((x) => (x.estado === 'voltou') === (vVolta === 'voltou') && `${x.pedido} ${x.produto}`.toLowerCase().includes(t));
-  $('#xVolta').innerHTML = l.slice(0, 100).map((x) => {
-    const [a, m, d] = x.data.split('-'), mk = MK[x.marketplace];
-    return `<div class="nota">${mk ? `<img src="../img/marketplaces/${mk[0]}" alt="${mk[1]}" width="24" height="24">` : ''}<div class="t">${esc(x.produto)} · Sandstride ${x.cnpj}<div class="mini">chegou ${d}/${m}/${a} · pedido ${esc(x.pedido)}</div></div>` +
-      (x.estado === 'voltou' ? `<b>+ ${n(x.pares)}</b>` : `<span class="tag">${x.estado}</span>`) + '</div>';
-  }).join('') + (l.length > 100 ? `<div class="mini">Mais ${n(l.length - 100)}. Use a busca.</div>` : '') || '<div class="mini">Nada por aqui.</div>';
+  // um grupo por modelo: kits entram no mesmo tênis
+  const grupos = new Map();
+  for (const x of l) { const m = modelo(x.produto); if (!grupos.has(m)) grupos.set(m, []); grupos.get(m).push(x); }
+  const soma1 = (a) => a.reduce((s2, x) => s2 + x.pares, 0);
+  $('#xVolta').innerHTML = [...grupos].sort((a, b) => soma1(b[1]) - soma1(a[1])).map(([m, itens]) => {
+    const foto = fotoUrl((PROD.find((p) => p.nome === m) || PROD.find((p) => modelo(p.nome) === m && p.foto))?.foto);
+    const porCnpj = ['I', 'II', 'III'].map((c) => [c, soma1(itens.filter((x) => x.cnpj === c))]).filter((c) => c[1]).map(([c, q]) => `${c}: ${n(q)}`).join(' · ');
+    const linhas = itens.map((x) => {
+      const [a, mes, d] = x.data.split('-'), mk = MK[x.marketplace];
+      return `<div class="nota">${mk ? `<img src="../img/marketplaces/${mk[0]}" alt="${mk[1]}" width="24" height="24">` : ''}<div class="t">${esc(x.produto)} · Sandstride ${x.cnpj}<div class="mini">chegou ${d}/${mes}/${a} · pedido ${esc(x.pedido)}</div></div>` +
+        (x.estado === 'voltou' ? `<b>+ ${n(x.pares)}</b>` : `<span class="tag">${x.estado}</span>`) + '</div>';
+    }).join('');
+    return `<details data-mod="${esc(m)}"${abertos.has(m) || (t && grupos.size === 1) ? ' open' : ''}><summary>${foto ? `<img class="foto" src="${esc(foto)}" alt="">` : '<i class="foto"></i>'}` +
+      `<span class="t"><span class="nome">${esc(m)}</span><span class="mini">${n(itens.length)} ${itens.length === 1 ? 'pedido' : 'pedidos'} · ${porCnpj}</span></span>` +
+      `<b>${vVolta === 'voltou' ? '+ ' : ''}${n(soma1(itens))} ${soma1(itens) === 1 ? 'par' : 'pares'}</b>${ic('seta')}</summary><div class="dentro">${linhas}</div></details>`;
+  }).join('') || '<div class="mini">Nada por aqui.</div>';
 }
 
 function render() {
@@ -378,6 +404,7 @@ async function carregar() {
     $('#btnProd').hidden = false;
     PROD = p.data;
     listaProdutos();
+    listaVoltou();
   }
 }
 
@@ -396,6 +423,7 @@ document.addEventListener('click', (ev) => {
   else if (b.dataset.apaga) { apagar = D.lancamentos.find((x) => x.id === b.dataset.apaga); $('#xApaga').textContent = `${n(apagar.pares)} pares de ${apagar.categoria.toLowerCase()} na Sandstride ${apagar.cnpj}.`; $('#eApaga').hidden = true; $('#dApaga').showModal(); }
 });
 $('#busca').addEventListener('input', listaProdutos);
+$('#conteudo').addEventListener('toggle', (ev) => { const m = ev.target.dataset?.mod; if (m) ev.target.open ? abertos.add(m) : abertos.delete(m); }, true);
 $('#conteudo').addEventListener('input', (ev) => { if (ev.target.id === 'bVolta') { bVolta = ev.target.value; listaVoltou(); } });
 // foto antiga da precificação que só existe como arquivo do site
 $('#xProd').addEventListener('error', (ev) => { const im = ev.target; if (im.tagName !== 'IMG') return; if (/^[0-9a-f]{32}$/i.test(im.dataset.id) && !im.dataset.alt) { im.dataset.alt = '1'; im.src = `../precificacao/assets/${im.dataset.id}.png`; } else im.replaceWith(document.createElement('i')); }, true);
