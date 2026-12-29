@@ -58,7 +58,10 @@ tfoot th:first-child{background:var(--elevado);border-radius:var(--r-m) 0 0 var(
 tfoot td:last-child{border-radius:0 var(--r-m) var(--r-m) 0}
 td.tot,thead th.tot{font-weight:600;color:var(--texto)}
 .ano table{min-width:900px;table-layout:fixed}
-.ano th,.ano td{padding-inline:4px;text-align:center}
+.ano th,.ano td{padding-inline:8px;text-align:right;transition:color .15s,opacity .15s}
+.ano th.apaga,.ano td.apaga{color:color-mix(in srgb,var(--texto) 38%,transparent)}
+.ano thead th.foco{color:var(--texto);font-weight:600}
+.ano td.foco,.ano thead th.foco{background:var(--elevado)}
 .ano th:first-child,.ano td:first-child{text-align:left;width:128px;padding-left:8px}
 .titulo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e3);margin-top:var(--e4)}
 .titulo h2{flex:1 1 160px;font-size:20px}
@@ -74,12 +77,35 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog form,dialog .col{display:flex;flex-direction:column;gap:var(--e4)}
 .f{display:flex;flex-direction:column;gap:var(--e1);font-size:12px;color:var(--suave)}
 .f input,.f select{height:44px;border:0;border-radius:var(--r-g);background:var(--elevado);padding:0 var(--e3);font:inherit;font-size:14px;color:var(--texto);width:100%}
+.f select{appearance:none;cursor:pointer;padding-right:44px;background:var(--elevado) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center}
+@supports (appearance:base-select){
+.f select,.f select::picker(select){appearance:base-select}
+.f select{border:0;min-height:44px;align-items:center}
+.f select::picker-icon{display:none}
+.f select::picker(select){border:1px solid var(--borda);border-radius:var(--r-g);background:var(--cartao);padding:6px;margin-block:6px;min-width:anchor-size(width);box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.f option{display:flex;align-items:center;gap:var(--e3);min-height:40px;padding:0 var(--e3);border-radius:var(--r-m);color:var(--texto);font-size:14px;cursor:pointer}
+.f option::checkmark{order:1;margin-left:auto}
+.f option:hover,.f option:focus-visible{background:var(--elevado)}
+.f option:checked{font-weight:600}
+}
 .acoes{display:flex;gap:var(--e2);justify-content:flex-end}
 .erro{color:var(--saida-t);font-size:13px}
-.prod{display:flex;gap:var(--e2)}
-.prod span:first-child{flex:1}
+.cfg{width:min(520px,calc(100vw - 32px));padding:0;height:min(640px,85vh);overflow:hidden}
+.cfg[open]{display:flex;flex-direction:column}
+.cfg-topo{display:flex;flex-direction:column;gap:var(--e3);padding:var(--e5) var(--e5) var(--e3);border-bottom:1px solid var(--borda)}
+.cfg-topo h2{flex:1}
+.cfg-topo .f input{height:40px}
+.cfg-lista{flex:1;overflow-y:auto;padding:0 var(--e5) var(--e4)}
+.cfg-lista h3{position:sticky;top:0;background:var(--cartao);font-size:12px;font-weight:500;color:var(--suave);padding:var(--e4) 0 var(--e2)}
+.prod{display:flex;align-items:center;gap:var(--e3);min-height:52px;border-bottom:1px solid var(--borda)}
+.prod img,.prod i{width:36px;height:36px;border-radius:var(--r-m);object-fit:cover;background:var(--elevado);flex:none}
+.prod .nm{flex:1;min-width:0}
+.prod .qt{font-weight:600}
+.prod input{width:64px;height:36px;border:0;border-radius:var(--r-m);background:var(--elevado);text-align:right;padding:0 var(--e3);font:inherit;color:var(--texto)}
+.cfg-pe{display:flex;gap:var(--e2);justify-content:flex-end;align-items:center;padding:var(--e3) var(--e5) var(--e4);border-top:1px solid var(--borda)}
+.cfg-pe .erro{flex:1}
 @media (max-width:999px){.wrap{padding:var(--e4) var(--e4) var(--e12)}.card{padding:var(--e5)}}
-@media (min-width:1000px) and (max-width:1365px){.wrap{padding-inline:var(--e5)}.ano{padding-inline:var(--e3)}.ano table{font-size:12px;min-width:860px}.ano th,.ano td{padding-inline:2px}.ano th:first-child{width:112px;padding-left:6px}.linha>.q .ch .mini{display:none}}
+@media (min-width:1000px) and (max-width:1365px){.wrap{padding-inline:var(--e5)}.ano{padding-inline:var(--e3)}.ano table{font-size:12px;min-width:860px}.ano th,.ano td{padding-inline:4px}.ano th:first-child{width:112px;padding-left:6px}.linha>.q .ch .mini{display:none}}
 @media (max-width:599px){.curto{font-size:0}.curto::after{content:attr(data-curto);font-size:12px}}
 </style>
 </head>
@@ -114,8 +140,15 @@ dialog form,dialog .col{display:flex;flex-direction:column;gap:var(--e4)}
   <div class="col"><h2 id="tApaga">Apagar esta nota?</h2><p id="xApaga"></p><p class="erro" id="eApaga" hidden></p>
     <div class="acoes"><button type="button" class="btn sec" data-fecha autofocus>Cancelar</button><button type="button" class="btn pri" id="btnApaga">Apagar</button></div></div>
 </dialog>
-<dialog id="dProd" aria-labelledby="tProd">
-  <div class="col"><h2 id="tProd">Pares por produto</h2><div id="xProd" class="col" style="gap:var(--e2)"></div><div class="acoes"><button type="button" class="btn sec" data-fecha>Fechar</button></div></div>
+<dialog id="dProd" class="cfg" aria-labelledby="tProd">
+  <div class="cfg-topo">
+    <div class="ch"><h2 id="tProd">Pares por produto</h2><button type="button" class="ibtn" data-fecha aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <label class="f"><input type="search" id="busca" placeholder="Buscar produto" aria-label="Buscar produto" autocomplete="off"></label>
+  </div>
+  <div class="cfg-lista" id="xProd"></div>
+  <div class="cfg-pe"><p class="erro" id="eProd" hidden></p>
+    <button type="button" class="btn sec" id="btnDesfaz" hidden>Cancelar</button>
+    <button type="button" class="btn pri" id="btnEdita">Editar</button></div>
 </dialog>
 
 <script type="module">
@@ -144,6 +177,7 @@ const cel = (v, vazio) => (vazio ? '<td></td>' : v === 0 ? '<td class="zero">0</
 const soma = (a) => a.reduce((t, v) => t + v, 0);
 
 const de = (e, x) => e === 'G' || x.cnpj === e;
+let PROD = [], editando = false, mudou = {};
 let D = null, aba = 'G', ano = null, apagar = null, contou = false;
 
 // saídas até 2026 vêm da planilha (lançamentos); de 2027 em diante, das vendas do sistema
@@ -233,6 +267,42 @@ function conta(el, ate) {
   requestAnimationFrame(passo);
 }
 
+function listaProdutos() {
+  const semAcento = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const q = semAcento($('#busca').value.trim());
+  const achou = PROD.filter((x) => semAcento(x.nome).includes(q));
+  const grupos = [...new Set(achou.map((x) => x.pares))].sort((a, b) => a - b);
+  $('#xProd').innerHTML = grupos.map((g) => `<h3>${g === 1 ? '1 par' : g + ' pares (kits)'}</h3>` + achou.filter((x) => x.pares === g).map((x) =>
+    `<div class="prod">${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : '<i></i>'}<span class="nm">${esc(x.nome)}</span>` +
+    (editando ? `<input type="number" inputmode="numeric" min="1" max="12" step="1" data-prod="${x.id}" value="${mudou[x.id] ?? x.pares}" aria-label="Pares de ${esc(x.nome)}">` : `<span class="qt">${x.pares}</span>`) + '</div>').join('')).join('') ||
+    '<h3>Nenhum produto com esse nome</h3>';
+}
+function modoEdicao(liga) {
+  editando = liga; mudou = {};
+  $('#btnEdita').textContent = liga ? 'Salvar' : 'Editar'; $('#btnDesfaz').hidden = !liga; $('#eProd').hidden = true;
+  listaProdutos();
+}
+async function salvaProdutos() {
+  const lista = Object.entries(mudou).filter(([id, v]) => PROD.find((x) => String(x.id) === id).pares !== Number(v));
+  if (lista.some(([, v]) => !Number.isInteger(Number(v)) || v < 1 || v > 12)) { $('#eProd').textContent = 'Use um número de 1 a 12.'; $('#eProd').hidden = false; return; }
+  $('#btnEdita').disabled = true;
+  let falhou = false;
+  for (const [id, v] of lista) {
+    const r = await sb.from('lucro_produtos').update({ pares: Number(v) }).eq('id', id).select('id');
+    if (r.error || !r.data?.length) falhou = true; else PROD.find((x) => String(x.id) === id).pares = Number(v);
+  }
+  $('#btnEdita').disabled = false;
+  if (falhou) { $('#eProd').textContent = 'Não consegui salvar tudo. Tente de novo.'; $('#eProd').hidden = false; return; }
+  modoEdicao(false); if (lista.length) carregar();
+}
+function destacaMes(td) {
+  const t = td?.closest('.ano table'), i = td?.cellIndex;
+  document.querySelectorAll('.ano table').forEach((tb) => tb.querySelectorAll('tr').forEach((tr) => [...tr.cells].forEach((c, j) => {
+    const vale = tb === t && i >= 2 && j >= 2;
+    c.classList.toggle('foco', vale && j === i); c.classList.toggle('apaga', vale && j !== i);
+  })));
+}
+
 function falha(texto, link) {
   $('#conteudo').innerHTML = `<section class="card"><h2>${texto}</h2>${link || '<button type="button" class="btn sec" data-recarrega style="align-self:flex-start">Tentar de novo</button>'}</section>`;
 }
@@ -244,10 +314,11 @@ async function carregar() {
   D = r.data; ano = ano || Number(D.hoje.slice(0, 4));
   $('#btnNota').disabled = false;
   render();
-  const p = await sb.from('lucro_produtos').select('nome,pares').eq('ativo', true).order('pares').order('nome');
+  const p = await sb.from('lucro_produtos').select('id,nome,pares,foto').eq('ativo', true).order('nome');
   if (p.data?.length) {
     $('#btnProd').hidden = false;
-    $('#xProd').innerHTML = p.data.map((x) => `<div class="prod"><span>${esc(x.nome)}</span><b style="font-weight:600">${x.pares} ${x.pares === 1 ? 'par' : 'pares'}</b></div>`).join('');
+    PROD = p.data;
+    listaProdutos();
   }
 }
 
@@ -257,10 +328,17 @@ document.addEventListener('click', (ev) => {
   else if (b.hasAttribute('data-recarrega')) carregar();
   else if (b.dataset.cnpj) { aba = b.dataset.cnpj; render(); }
   else if (b.dataset.ano) { ano = Number(b.dataset.ano); render(); }
-  else if (b.id === 'btnProd') $('#dProd').showModal();
+  else if (b.id === 'btnProd') { $('#busca').value = ''; modoEdicao(false); $('#dProd').showModal(); }
+  else if (b.id === 'btnDesfaz') modoEdicao(false);
+  else if (b.id === 'btnEdita') editando ? salvaProdutos() : modoEdicao(true);
   else if (b.id === 'btnNota') { const f = $('#fNota'); f.reset(); f.cnpj.value = aba === 'G' ? 'I' : aba; f.data.value = D.hoje; f.data.max = D.hoje; $('#eNota').hidden = true; $('#dNota').showModal(); }
   else if (b.dataset.apaga) { apagar = D.lancamentos.find((x) => x.id === b.dataset.apaga); $('#xApaga').textContent = `${n(apagar.pares)} pares de ${apagar.categoria.toLowerCase()} na Sandstride ${apagar.cnpj}.`; $('#eApaga').hidden = true; $('#dApaga').showModal(); }
 });
+$('#busca').addEventListener('input', listaProdutos);
+$('#xProd').addEventListener('input', (ev) => { if (ev.target.dataset.prod) mudou[ev.target.dataset.prod] = ev.target.value; });
+document.addEventListener('mouseover', (ev) => { const c = ev.target.closest('.ano td, .ano th'); destacaMes(c); });
+// dois cliques numa data coloca o dia de hoje
+document.addEventListener('dblclick', (ev) => { if (ev.target.type === 'date' && D) ev.target.value = D.hoje; });
 $('#fNota').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const f = ev.target, bt = ev.submitter;
