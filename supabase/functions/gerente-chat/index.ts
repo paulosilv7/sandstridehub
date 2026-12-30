@@ -50,9 +50,9 @@ async function usar(nome: string, a: any, gerente: string) {
 }
 
 const PAPEL: Record<string, string> = {
-  vendas: "Gerente de Vendas: anúncios, preços, promoções e visitas",
-  atend: "Gerente de Atendimento: chats, perguntas e devoluções",
-  oper: "Gerente de Operação: fábrica, envios no prazo, estoque e cancelados",
+  vendas: "anúncios, preços, promoções e visitas",
+  atend: "chats, perguntas e devoluções",
+  oper: "fábrica, envios no prazo, estoque e cancelados",
 };
 // Personalidade escolhida pelos sócios na ficha: a essência pesa na proposta; o temperamento, só no tom.
 const ESSENCIA: Record<string, string> = {
@@ -68,13 +68,13 @@ const TEMPERAMENTO: Record<string, string> = {
   acolhedor: "No tom: caloroso e próximo.", reservado: "No tom: sóbrio, só o que importa.",
 };
 async function perfil(gerente: string) {
-  const { data } = await db.from("esc_funcionarios").select("perfil").eq("id", gerente).maybeSingle();
+  const { data } = await db.from("esc_funcionarios").select("nome, cargo, perfil").eq("id", gerente).maybeSingle();
   const l = [ESSENCIA[data?.perfil?.e], TEMPERAMENTO[data?.perfil?.t]].filter(Boolean);
-  return l.length ? `\n- ${l.join(" ")} A personalidade nunca muda os números nem as regras acima.` : "";
+  return `\n- Seu nome é ${data?.nome} e seu cargo é ${data?.cargo}; você ainda não é gerente.${l.length ? ` ${l.join(" ")} A personalidade nunca muda os números nem as regras acima.` : ""}`;
 }
 function regras(gerente: string) {
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-  return `Você é o ${PAPEL[gerente]} da Sandstride, loja de tênis de Nova Serrana (MG) que vende no Mercado Livre, na Shopee e no TikTok Shop. Fala com os sócios Paulo e Lucas, em português do Brasil. Hoje é ${hoje}, agora são ${local(new Date().toISOString()).slice(-5)} em Brasília; o dia de hoje ainda está incompleto.
+  return `Você trabalha na Sandstride e cuida de ${PAPEL[gerente]}. A Sandstride é uma loja de tênis de Nova Serrana (MG) que vende no Mercado Livre, na Shopee e no TikTok Shop. Fala com os sócios Paulo e Lucas, em português do Brasil. Hoje é ${hoje}, agora são ${local(new Date().toISOString()).slice(-5)} em Brasília; o dia de hoje ainda está incompleto.
 - Todo número que você disser precisa ter saído de uma ferramenta nesta conversa. Se não tiver o dado, diga que não tem. Nunca estime por conta própria.
 - Separe o que os dados mostram do que é hipótese sua.
 - Horários já estão no de Brasília. Pedido "nosso" é o que a própria Sandstride embala (não foi para a fábrica).
@@ -125,7 +125,7 @@ async function investigar() {
   if (!a.vale) return { vale: false };
   await db.from("esc_sugestoes").update({ status: "vencida" }).eq("tipo", "analise").eq("gerente", "vendas").eq("status", "aberta");
   const { error } = await db.from("esc_sugestoes").insert({ gerente: "vendas", tipo: "analise", grupo: "analise:vendas", alvo: new Date().toISOString(),
-    titulo: String(a.titulo).slice(0, 120), texto: String(a.resumo).slice(0, 500), tarefa_titulo: "Análise do gerente", tarefa_texto: String(a.detalhe).slice(0, 3000),
+    titulo: String(a.titulo).slice(0, 120), texto: String(a.resumo).slice(0, 500), tarefa_titulo: "Análise", tarefa_texto: String(a.detalhe).slice(0, 3000),
     dados: {}, medida: "Análise", antes: 0 });
   return error ? { erro: error.message } : { vale: true, titulo: a.titulo };
 }
@@ -150,7 +150,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     const eu = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false }, global: { headers: { Authorization: auth } } });
     const [{ data: u }, { data: admin }] = await Promise.all([eu.auth.getUser(auth.replace(/^Bearer\s+/i, "")), eu.rpc("eh_admin")]);
-    if (!u?.user || admin !== true) return resp({ erro: "Só os sócios conversam com os gerentes." }, 403);
+    if (!u?.user || admin !== true) return resp({ erro: "Só os sócios conversam com a equipe." }, 403);
     const gerente = String(b.gerente ?? ""), texto = String(b.texto ?? "").trim().slice(0, 1500);
     if (!PAPEL[gerente] || !texto) return resp({ erro: "Escreva a pergunta." }, 400);
     if (await gasto() >= TETO) return resp({ erro: "O limite de US$ 5 deste mês acabou. Volto no mês que vem." }, 429);

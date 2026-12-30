@@ -26,7 +26,7 @@ const ESQUEMA = { name: "revisao", strict: true, schema: { type: "object", addit
     ensinamento: { type: "string", description: "Instrução direta para a Sandy seguir daqui para frente" },
     escopo: { type: "string", enum: ["todas", "mercado_livre", "shopee", "tiktok_shop"] } } } } } } };
 
-const INSTRUCAO = `Você é o Gerente de Atendimento de uma loja de tênis em marketplaces e revisa as respostas da atendente virtual Sandy.
+const INSTRUCAO = `Você cuida do atendimento de uma loja de tênis em marketplaces e revisa as respostas da atendente virtual Sandy.
 Recebe a BASE DE CONHECIMENTO que ela segue, as CONVERSAS da semana e as propostas JÁ RECUSADAS pelos sócios.
 Aponte no máximo 3 melhorias que valem a pena: resposta que não respondeu à pergunta, informação errada ou inventada, texto estranho ou robótico, pergunta repetida que a base não cobre.
 Cada ensinamento é uma instrução curta que só usa fatos já presentes na base ou nas conversas. Nunca invente política, prazo, preço, desconto, reembolso ou contato. Nunca mande passar link, telefone ou contato fora da plataforma.

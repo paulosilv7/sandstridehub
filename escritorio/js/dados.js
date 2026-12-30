@@ -10,7 +10,9 @@ const plural=(n,a,b)=>n+' '+(n===1?a:b);
 const nomeSku=s=>{const [m,c,t]=String(s).split('|').map(x=>x.trim()),b=m.replace(/^\s*(KIT\s*)?\d+\s*PR\s+/i,'').split(/[_ -]/)[0].toLowerCase();return seg([b.charAt(0).toUpperCase()+b.slice(1),(c||'').toLowerCase(),(t||'').replace(/\s*BR$/i,'')].filter(Boolean).join(' '))};
 let E=window.ESC;
 const lidos=new Set(E.lidos),novos=o=>o.av.filter(a=>!lidos.has(a.id));
-const G={vendas:{nome:'Vendas',cargo:'Gerente de Vendas',faz:'Anúncios, preços, promoções e visitas'},atend:{nome:'Atendimento',cargo:'Gerente de Atendimento',faz:'Chats, perguntas e devoluções'},oper:{nome:'Operação',cargo:'Gerente de Operação',faz:'Fábrica, envios no prazo e cancelados'}};
+const G={vendas:{nome:'Vendas',cargo:'Assistente de Vendas',faz:'Anúncios, preços, promoções e visitas'},atend:{nome:'Atendimento',cargo:'Assistente de Atendimento',faz:'Chats, perguntas e devoluções'},oper:{nome:'Operação',cargo:'Assistente de Operação',faz:'Fábrica, envios no prazo e cancelados'}};
+// nome e cargo vêm do cadastro: são pessoas, e o cargo muda com a promoção
+for(const f of E.funcionarios)if(f.fixo&&G[f.id])Object.assign(G[f.id],{nome:seg(f.nome),cargo:seg(f.cargo),faz:seg(f.faz)});
 for(const k in G)Object.assign(G[k],{av:[],q:[]});
 // números já mastigados para as telas
 const N={dias:[],hoje:null,meses:[],total:0,ritmo:0,chega:'',motivo:{}};

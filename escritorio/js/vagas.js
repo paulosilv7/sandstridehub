@@ -4,11 +4,11 @@ const {P,T,rosto,sorteia}=GENTE,D=GENTE.D,nomeT=GENTE.nome,ic=n=>'<svg viewBox="
 let raiz=null;const $=s=>raiz.querySelector(s);
 /* vagas: os setores que já existem no Contratar do escritório */
 const V={
-ads:{n:'Gestor de Ads',i:'grafico',k:'#ff8fab',s:'Gasto, retorno e campanhas',f:['Avisar campanha que piorou','Sugerir orçamento por loja','Mudar ou pausar campanha, com o sim dos sócios'],e:'gestão de tráfego em loja de moda'},
-compras:{n:'Gerente de Compras',i:'caixa',k:'#c98bff',s:'Reposição, grade e fornecedores',f:['Avisar numeração acabando','Montar pedido de reposição','Fechar compra, com o sim dos sócios'],e:'compras em atacado de calçados'},
-fin:{n:'Gerente Financeiro',i:'cofre',k:'#4dd0c8',s:'Contas, caixa e lucro',f:['Lembrar conta a vencer','Fechar o resultado do mês','Pagar conta, com o sim dos sócios'],e:'financeiro de loja online'},
-conteudo:{n:'Criador de Anúncios',i:'papel',k:'#ff9f68',s:'Foto, título e descrição',f:['Apontar anúncio fraco','Escrever título e descrição','Publicar mudança, com o sim dos sócios'],e:'anúncios de marketplace'},
-outro:{n:'Assistente',i:'pessoa',k:'#b5d95b',s:'O que vocês definirem',f:['Avisar quando algo mudar','O resto vocês escrevem na contratação'],e:'rotina administrativa'}};
+ads:{n:'Assistente de Ads',i:'grafico',k:'#ff8fab',s:'Gasto, retorno e campanhas',f:['Avisar campanha que piorou','Sugerir orçamento por loja','Mudar ou pausar campanha, com o sim dos sócios'],e:'gestão de tráfego em loja de moda'},
+compras:{n:'Assistente de Compras',i:'caixa',k:'#c98bff',s:'Reposição, grade e fornecedores',f:['Avisar numeração acabando','Montar pedido de reposição','Fechar compra, com o sim dos sócios'],e:'compras em atacado de calçados'},
+fin:{n:'Assistente Financeiro',i:'cofre',k:'#4dd0c8',s:'Contas, caixa e lucro',f:['Lembrar conta a vencer','Fechar o resultado do mês','Pagar conta, com o sim dos sócios'],e:'financeiro de loja online'},
+conteudo:{n:'Assistente de Anúncios',i:'papel',k:'#ff9f68',s:'Foto, título e descrição',f:['Apontar anúncio fraco','Escrever título e descrição','Publicar mudança, com o sim dos sócios'],e:'anúncios de marketplace'},
+outro:{n:'Assistente geral',i:'pessoa',k:'#b5d95b',s:'O que vocês definirem',f:['Avisar quando algo mudar','O resto vocês escrevem na contratação'],e:'rotina administrativa'}};
 const PERG=['Como você decide?','E se der errado?','O que faria primeiro?'];
 
 const BASE=k=>SETOR[k].tarefas.map(t=>t[0]),MESAS=4,DESVIO=Date.parse(E.agora)-Date.now()||0;

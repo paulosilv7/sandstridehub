@@ -1,4 +1,4 @@
-/* ---------- reunião do dia (etapa 4): os gerentes falam na mesa e a ata abre em seguida; só lê o painel ---------- */
+/* ---------- reunião do dia (etapa 4): os funcionários falam na mesa e a ata abre em seguida; só lê o painel ---------- */
 const diaSP=x=>new Date(x).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'}),horaSP=x=>quando(x).slice(6);
 function ataHoje(){
  const R=v=>(+v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}),menos=(dia,n)=>diaSP(new Date(dia+'T12:00:00-03:00').getTime()-n*864e5);
@@ -16,7 +16,7 @@ function ataHoje(){
  if(+F.hoje&&!falha)ger.push(linha('fabrica','#5cd08a','Fábrica recebeu '+plural(+F.hoje,'pedido','pedidos'),'Operação · etiquetas sem falha','','oper'));
  const q=(i,t,l,cls)=>'<section class="qd'+cls+'"><h4>'+ic(i)+t+'</h4>'+l.join('')+'</section>',u=N.dias.slice(-14);
  return(on?'<section class="palco1"><small>Ontem vocês faturaram</small><div class="gr">'+R(on.f)+'</div><small>Lucro '+R(on.l)+' · '+plural(on.p,'pedido','pedidos')+(sem?' · há uma semana: '+R(sem.f):'')+'</small></section>':'')
-  +(hoje.length?q('relogio','Para resolver hoje',hoje,' atencao'):'')+(ger.length?q('robo','O que os gerentes viram',ger,''):'')
+  +(hoje.length?q('relogio','Para resolver hoje',hoje,' atencao'):'')+(ger.length?q('robo','O que a equipe viu',ger,''):'')
   +(u.length?'<section class="qd"><h4>Últimos 14 dias</h4>'+barras(u.map((x,i)=>[brD2(x.d),x.f,brD2(x.d)+' · '+R(x.f),i===u.length-1?'foco':'']),104,4)+'</section>':'')}
 Object.assign(FICHAS.relatorio,{faz:['Rever a reunião',()=>{d.close();reunir()},'mesa'],
  liga(c){c.querySelectorAll('[data-vai]').forEach(b=>b.onclick=()=>{const v=b.dataset.vai;if(v[0]==='/')location.href=v;else if(v.startsWith('sug:'))abrir(v.slice(4),'sugestoes');else abrir(v,'avisos')})}});

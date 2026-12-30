@@ -67,8 +67,7 @@ function bilhete(id){const s=novos(G[id]).length,f=feriado(pres.iso),fim=dow(pre
 // aniversário de contratação
 const anos=id=>{const d=isoSP(new Date(DESDE[id]||1798554000000));return pres.iso.slice(5)===d.slice(5)?+pres.iso.slice(0,4)-+d.slice(0,4):0};
 // aniversário do próprio funcionário; no fim de semana ou feriado, comemora no dia útil anterior
-const NIVER={vendas:'05-14',atend:'08-21',oper:'11-06'};
-const nascimento=id=>{if(NIVER[id])return NIVER[id];const p=PESSOAS[id]?.rosto?.niver;if(p)return p;let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return String(1+h%12).padStart(2,'0')+'-'+String(1+(h>>>4)%28).padStart(2,'0')};
+const nascimento=id=>{const p=PESSOAS[id]?.rosto?.niver;if(p)return p;let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return String(1+h%12).padStart(2,'0')+'-'+String(1+(h>>>4)%28).padStart(2,'0')};
 const niver=id=>!!G[id]&&antUtil(pres.iso.slice(0,4)+'-'+nascimento(id))===pres.iso;
 const cumpre=id=>{if(niver(id))return'Hoje é meu aniversário! Bolo às 15h.';const n=anos(id);return n<1?'':'Hoje faço '+n+(n>1?' anos':' ano')+' de casa.'};
 // data de venda chegando: o Vendas cobra promoção e estoque
@@ -111,7 +110,7 @@ function cabeca(r,o,costas){const q=o.rosto,h=o.cabelo,H=q.pent,p=o.pele,luz=()=
  if(!costas){r(7,7,2,2,'#1b1b22');r(11,7,2,2,'#1b1b22');r(7,7,1,1,'#fff');r(11,7,1,1,'#fff');
   if(q.barba==='cheia'){r(5,9,10,4,h);r(7,9,6,1,p)}if(q.barba==='cavanhaque')r(8,10,4,3,h);if(q.barba==='bigode')r(7,9,6,1,h);r(8,10,4,1,q.boca==='riso'?'#fff':tom(p,.6));
   if(q.oculos){r(6,6,4,1,q.oculos);r(10,6,4,1,q.oculos);r(6,9,3,1,q.oculos);r(11,9,3,1,q.oculos);r(6,7,1,2,q.oculos);r(9,7,1,2,q.oculos);r(13,7,1,2,q.oculos)}}
- if(q.extra==='bone'){r(5,0,10,4,q.fundo);if(!costas){r(4,3,12,2,tom(q.fundo,.75));r(9,1,2,2,'#fff')}}if(q.extra==='fone'){r(3,6,2,5,'#f4f4f4');r(15,6,2,5,'#f4f4f4');r(5,0,10,1,'#f4f4f4')}if(q.extra==='brinco'){r(4,10,1,2,'#ffd97a');r(15,10,1,2,'#ffd97a')}if(q.extra==='faixa')r(5,4,10,1,q.fundo)}
+ const kx=q.corx||(q.extra==='fone'?'#f4f4f4':q.fundo);if(q.extra==='bone'){r(5,0,10,4,kx);if(!costas){r(4,3,12,2,tom(kx,.75));r(9,1,2,2,'#fff')}}if(q.extra==='fone'){r(3,6,2,5,kx);r(15,6,2,5,kx);r(5,0,10,1,kx)}if(q.extra==='brinco'){r(4,10,1,2,'#ffd97a');r(15,10,1,2,'#ffd97a')}if(q.extra==='faixa')r(5,4,10,1,q.fundo)}
 function sprite(q,pose,f){const id=q+pose+f;if(cache[id])return cache[id];
   const o0=PESSOAS[q],o=o0.rosto?{...o0,roupa:o0.rosto.roupa,det:''}:o0,t=document.createElement('canvas');t.width=20;t.height=32;const c=t.getContext('2d');
   const r=(x,y,w,h,cor)=>{c.fillStyle=cor;c.fillRect(x,y,w,h)};
@@ -304,12 +303,13 @@ let ataNova=false;
 function placaMesa(t,x,y){const [a,b]=P(x,y,18);g.save();g.transform(1,.5,0,1,a,b);g.fillStyle='#e8c26a';g.fillRect(-19,0,38,10);g.fillStyle='#fbe7b0';g.fillRect(-19,0,38,1);g.fillStyle='#2a1c10';g.font='bold 7.5px system-ui,sans-serif';g.textAlign='center';g.fillText(t,0,7.8);g.restore()}
 // notebook de alumínio fino, aberto para o dono; vemos as costas da tampa
 function notebook(x,y,z,cor,esp){const b=tom(cor,.5),luz=tom(cor,1.55);cx(x,y,.92,.56,esp,cor,z);chapa(x+.1,y+.08,.72,.24,'#15161b',z+esp);chapa(x+.3,y+.36,.32,.14,tom(cor,.85),z+esp);
-  const t=[P(x,y+.56,z+esp),P(x+.92,y+.56,z+esp),P(x+.92,y+.66,z+esp+21),P(x,y+.66,z+esp+21)];poly(t,cor,b);
-  g.strokeStyle=luz;g.lineWidth=1;g.beginPath();g.moveTo(...t[0]);g.lineTo(...t[3]);g.lineTo(...t[2]);g.stroke();poly([P(x+.12,y+.66,z+esp+20),P(x+.3,y+.66,z+esp+20),P(x+.2,y+.57,z+esp+1),P(x+.02,y+.57,z+esp+1)],'#ffffff12');
-  // a marca nas costas da tampa, acompanhando a inclinação dela
-  if(MARCA.naturalWidth){const [o,q,,u]=[t[3],t[2],0,t[0]],k=.56,h=k*Math.hypot(q[0]-o[0],q[1]-o[1])*MARCA.naturalHeight/MARCA.naturalWidth/Math.hypot(u[0]-o[0],u[1]-o[1]);
-    g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.transform(q[0]-o[0],q[1]-o[1],u[0]-o[0],u[1]-o[1],o[0],o[1]);g.drawImage(MARCA,(1-k)/2,(1-h)/2,k,h);g.restore()}}
-const MACS={paulo:['#2b3550',1.4],lucas:['#8d8f96',2.4]};
+  const t=[P(x,y+.56,z+esp),P(x+.92,y+.56,z+esp),P(x+.92,y+.66,z+esp+21),P(x,y+.66,z+esp+21)];poly(t,cor,b);{const l=g.createLinearGradient(0,t[2][1],0,t[0][1]);l.addColorStop(0,'#ffffff30');l.addColorStop(.55,'#ffffff08');l.addColorStop(1,'#00000038');poly(t,l)}
+  g.strokeStyle=luz;g.lineWidth=1;g.beginPath();g.moveTo(...t[0]);g.lineTo(...t[3]);g.lineTo(...t[2]);g.stroke();
+  // a marca no centro da tampa, tom sobre tom, polida no próprio metal
+  if(MARCA.naturalWidth){const [o,q,,u]=[t[3],t[2],0,t[0]],k=.46,h=k*Math.hypot(q[0]-o[0],q[1]-o[1])*MARCA.naturalHeight/MARCA.naturalWidth/Math.hypot(u[0]-o[0],u[1]-o[1]);
+    if(!notebook.marca){const m=notebook.marca=folha(MARCA.naturalWidth,MARCA.naturalHeight),c=m.getContext('2d');c.drawImage(MARCA,0,0);c.globalCompositeOperation='source-in';const l=c.createLinearGradient(0,0,0,m.height);l.addColorStop(0,'#1b1d24');l.addColorStop(1,'#000');c.fillStyle=l;c.fillRect(0,0,m.width,m.height)}
+    g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.transform(q[0]-o[0],q[1]-o[1],u[0]-o[0],u[1]-o[1],o[0],o[1]);g.drawImage(notebook.marca,(1-k)/2,(1-h)/2,k,h);g.restore()}}
+const MACS={paulo:['#3a4560',1.4],lucas:['#a9abb2',2.4]};
 function papeis(x,y,z){chapa(x+.05,y+.06,.62,.72,'#0004',z);const folhaP=(dx,dy,h,c)=>cx(x+dx,y+dy,.56,.7,.8,c,z+h);folhaP(.1,-.02,0,'#ded8ca');folhaP(.03,.05,1.2,'#ebe6da');folhaP(0,0,2.4,'#fffdf6');
   const l=(a,b,w,h,c)=>chapa(x+a,y+b,w,h,c,z+3.4);l(.06,.07,.3,.08,'#3b6fe0');l(.06,.2,.44,.035,'#a9a498');l(.06,.28,.38,.035,'#a9a498');for(let i=0;i<4;i++)l(.07+i*.1,.56-i*.05,.07,.08+i*.05,['#6e9bff','#5cd08a','#f2b544','#f0605a'][i])}
 function sala(x,quem,couro,nome,tampo){
