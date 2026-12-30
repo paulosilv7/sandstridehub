@@ -26,7 +26,7 @@ language sql stable security definer set search_path to 'public' as $$
     'total', (select count(*) from x),
     'nossos', (select coalesce(jsonb_agg(jsonb_build_object('mkt', mkt, 'loja', loja, 'sku', sku, 'pares', pares, 'marca', marca, 'pago', pago, 'prazo', prazo) order by prazo nulls last, pago), '[]') from x where enviado_em is null),
     'fora', '[]'::jsonb, -- só para telas abertas antes da troca
-    'novos', (select count(*) from x where enviado_em is null and marca = 'Pechincha' and pago > coalesce((select max(postado_em) from et), '-infinity')
+    'novos', (select count(*) from x where enviado_em is null and marca = 'Pechincha' and coalesce(substatus, '') <> 'authorized_by_carrier'
       and (pago at time zone 'America/Sao_Paulo') < (select d from hoje) + time '13:00'),
     'fabrica', (select jsonb_build_object(
         'hoje', count(*) filter (where (enviado_em at time zone 'America/Sao_Paulo')::date = (select d from hoje)),
@@ -60,7 +60,7 @@ language sql stable set search_path to 'public' as $$
       and extract(isodow from now() at time zone 'America/Sao_Paulo') < 6 and (now() at time zone 'America/Sao_Paulo')::time > '10:30'
   union all
   select 'etq:tarde:' || (now() at time zone 'America/Sao_Paulo')::date, 'As etiquetas das 13h não chegaram',
-    'Há ' || (o->>'novos') || ' pedidos da Pechincha que entraram depois do arquivo da manhã e nenhum arquivo novo foi lido no grupo. Se você já mandou, o leitor do WhatsApp pode estar parado. Sem o arquivo, eles contam como nossos.'
+    'Há ' || (o->>'novos') || ' pedidos da Pechincha que não foram em nenhum arquivo, e nada novo foi lido no grupo desde a manhã. Se você já mandou, o leitor do WhatsApp pode estar parado. Sem o arquivo, eles contam como nossos.'
     where exists (select 1 from e) and not exists (select 1 from e where (p at time zone 'America/Sao_Paulo')::time > '12:00') and (o->>'novos')::int > 0
       and extract(isodow from now() at time zone 'America/Sao_Paulo') < 6 and (now() at time zone 'America/Sao_Paulo')::time > '14:15'
 $$;
