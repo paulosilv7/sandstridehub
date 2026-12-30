@@ -5,6 +5,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+import { limites, modeloIA } from "../_shared/ia.ts";
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
@@ -12,7 +13,7 @@ const CHAVE_SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const OPENAI = Deno.env.get("OPENAI_API_KEY") ?? "";
 const GROQ = Deno.env.get("GROQ_API_KEY") ?? ""; // transcrição de áudio gratuita (Whisper no plano grátis da Groq); sem a chave usa a OpenAI
-const MODELO = Deno.env.get("SANDY_MODELO") ?? "gpt-4.1-mini";
+const MODELO = modeloIA(Deno.env.get("SANDY_MODELO"));
 const SITE = "https://sandstridehub.vercel.app";
 const FUNCAO = `${URL_BASE}/functions/v1/sandy-telegram`;
 const supabase = createClient(URL_BASE, CHAVE_SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -320,7 +321,7 @@ async function conversarComModelo(texto: string, quem: string, contexto: string,
   for (let i = 0; i < 5; i++) {
     const r = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` }, signal: AbortSignal.timeout(45_000),
-      body: JSON.stringify({ model: MODELO, temperature: 0.5, max_tokens: 700, tools: FERRAMENTAS, messages: msgs }),
+      body: JSON.stringify({ model: MODELO, temperature: 0.5, ...limites(MODELO, 700), tools: FERRAMENTAS, messages: msgs }),
     });
     const j: any = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`OpenAI ${r.status}: ${String(j?.error?.message ?? "").slice(0, 200)}`);

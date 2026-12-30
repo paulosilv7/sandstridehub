@@ -4,6 +4,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+import { limites, modeloIA } from "../_shared/ia.ts";
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const ORIGEM = "devol-sandy-opcoes";
@@ -11,7 +12,7 @@ const API = "https://api.mercadolibre.com";
 const CLIENT_ID = Deno.env.get("ML_CLIENT_ID") ?? "7039466443806040";
 const CLIENT_SECRET = Deno.env.get("ML_CLIENT_SECRET") ?? "";
 const OPENAI = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODELO = Deno.env.get("SANDY_MODELO") ?? "gpt-4.1-mini";
+const MODELO = modeloIA(Deno.env.get("SANDY_MODELO"));
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
 async function diag(m: string) { console.error(ORIGEM, m); try { await supabase.from("diagnosticos").insert({ origem: ORIGEM, mensagem: m.slice(0, 1500) }); } catch (_) { /* */ } }
@@ -137,7 +138,7 @@ async function processar(caso: any, msg: any, anteriores: string[], frete: numbe
   const usuario = `Motivo da reclamação: ${caso.motivo_original ?? "não informado"}. Produto: ${titulo || "não informado"} (qtd ${qtd}). Valor do pedido: ${valor != null ? brl(valor) : "desconhecido"}.${extra}\n\nMENSAGEM ATUAL DO MEDIADOR (texto original):\n${msg.texto}${hist}\n\nOPÇÕES E NÚMEROS JÁ EXTRAÍDOS (confie nestes cálculos):\n${JSON.stringify(fatos)}`;
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` }, signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({ model: MODELO, temperature: 0.2, max_tokens: 800, response_format: { type: "json_schema", json_schema: ESQ }, messages: [{ role: "system", content: await regras(frete, porcentagem) }, { role: "user", content: usuario }] }),
+    body: JSON.stringify({ model: MODELO, temperature: 0.2, ...limites(MODELO, 800), response_format: { type: "json_schema", json_schema: ESQ }, messages: [{ role: "system", content: await regras(frete, porcentagem) }, { role: "user", content: usuario }] }),
   });
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`OpenAI ${r.status}: ${String(j?.error?.message ?? "").slice(0, 160)}`);

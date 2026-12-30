@@ -3,10 +3,11 @@
 // Só corrige a favor de "conforme"; nunca envia nada ao marketplace. { teste: [ids] } devolve o resultado sem gravar.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { limites, modeloIA } from "../_shared/ia.ts";
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const J = (o: any, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
-const MODELO = Deno.env.get("DEVOL_SANDY_MODELO") ?? "gpt-4.1";
+const MODELO = modeloIA(Deno.env.get("DEVOL_SANDY_MODELO"));
 
 const INSTRUCAO = `Você confere tênis devolvidos. Recebe FOTOS DO PACOTE e o CATÁLOGO (fotos oficiais, cada uma com um código).
 1) Conte os PARES de tênis diferentes nas fotos do pacote. O mesmo par em várias fotos conta uma vez. Dois pés iguais são um par; um pé visível dentro da caixa representa o par daquela caixa.
@@ -38,7 +39,7 @@ async function conferir(recId: string) {
   for (const c of cat) conteudo.push({ type: "text", text: `${c.codigo}: ${c.produto} ${c.cor}` }, { type: "image_url", image_url: { url: `${URL_}/storage/v1/object/public/fotos-estoque/${String(c.foto).replace(/^sb:/, "")}`, detail: "auto" } });
   conteudo.push({ type: "text", text: "FOTOS DO PACOTE:" }, ...fotos.map((url) => ({ type: "image_url", image_url: { url, detail: "high" } })), { type: "text", text: "Liste os pares do pacote." });
   const r = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", signal: AbortSignal.timeout(90_000), headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("OPENAI_API_KEY")}` },
-    body: JSON.stringify({ model: MODELO, temperature: 0, max_tokens: 500, response_format: { type: "json_schema", json_schema: esquema }, messages: [{ role: "system", content: INSTRUCAO }, { role: "user", content: conteudo }] }) });
+    body: JSON.stringify({ model: MODELO, temperature: 0, ...limites(MODELO, 500), response_format: { type: "json_schema", json_schema: esquema }, messages: [{ role: "system", content: INSTRUCAO }, { role: "user", content: conteudo }] }) });
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`OpenAI ${r.status}: ${String(j?.error?.message ?? "").slice(0, 150)}`);
   try { await db.rpc("sandy_registrar_uso", { p_origem: "devolucao_conferencia", p_conversa: null, p_modelo: MODELO, p_entrada: j.usage?.prompt_tokens ?? 0, p_cache: j.usage?.prompt_tokens_details?.cached_tokens ?? 0, p_saida: j.usage?.completion_tokens ?? 0 }); } catch (_) { /* segue */ }

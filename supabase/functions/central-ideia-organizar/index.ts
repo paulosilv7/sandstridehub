@@ -4,9 +4,10 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+import { limites, modeloIA } from "../_shared/ia.ts";
 const ORIGEM = "central-ideia-organizar";
 const OPENAI = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODELO = Deno.env.get("IDEIAS_MODELO") ?? "gpt-4.1";
+const MODELO = modeloIA(Deno.env.get("IDEIAS_MODELO"));
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const CORS = {
@@ -107,7 +108,7 @@ Deno.serve(async (req) => {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` },
       signal: AbortSignal.timeout(60_000),
       body: JSON.stringify({
-        model: MODELO, temperature: 0.3, max_tokens: 1200,
+        model: MODELO, temperature: 0.3, ...limites(MODELO, 1200),
         response_format: { type: "json_schema", json_schema: ESQUEMA },
         messages: [{ role: "system", content: `${REGRAS}\n\nCONTEXTO:\n${contexto}` }, { role: "user", content: `IDEIA ANOTADA:\n"""${String(ideia.texto).slice(0, 2000)}"""` }],
       }),

@@ -4,11 +4,12 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+import { limites, modeloIA } from "../_shared/ia.ts";
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const OPENAI = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODELO = Deno.env.get("SANDY_MODELO") ?? "gpt-4.1-mini";
+const MODELO = modeloIA(Deno.env.get("SANDY_MODELO"));
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const MK: Record<string, string> = { mercado_livre: "Mercado Livre", shopee: "Shopee", tiktok_shop: "TikTok Shop" };
 const DIA = 86_400_000;
@@ -72,7 +73,7 @@ async function escrever(dados: any): Promise<string> {
   ].join("\n");
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` }, signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({ model: MODELO, temperature: 0.4, max_tokens: 1200, messages: [{ role: "system", content: sistema }, { role: "user", content: `DADOS (${dados.periodo}):\n${JSON.stringify(dados)}` }] }),
+    body: JSON.stringify({ model: MODELO, temperature: 0.4, ...limites(MODELO, 1200), messages: [{ role: "system", content: sistema }, { role: "user", content: `DADOS (${dados.periodo}):\n${JSON.stringify(dados)}` }] }),
   });
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`OpenAI ${r.status}: ${String(j?.error?.message ?? "").slice(0, 200)}`);

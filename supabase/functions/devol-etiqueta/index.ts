@@ -3,9 +3,10 @@
 // 3) TikTok: guarda o rastreio dos pedidos cancelados em devol_rastreios_pedido, para reconhecer o pacote que volta sem reclamação.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { limites, modeloIA } from "../_shared/ia.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const J = (o: any, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
-const MODELO = Deno.env.get("DEVOL_SANDY_MODELO") ?? "gpt-4.1";
+const MODELO = modeloIA(Deno.env.get("DEVOL_SANDY_MODELO"));
 const ETIQUETA_V = 9; // igual ao da devol-sandy-analisar
 const TT_PADRAO = "6lo1ttda2b1bf";
 
@@ -29,7 +30,7 @@ Não transcreva CEP, datas, rotas (MG4, LMG-36, SMG10, XSP1), corredor, ordem ne
 async function ler(urls: string[]) {
   const r = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", signal: AbortSignal.timeout(60_000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("OPENAI_API_KEY")}` },
-    body: JSON.stringify({ model: MODELO, temperature: 0, max_tokens: 450, response_format: { type: "json_schema", json_schema: ESQUEMA }, messages: [
+    body: JSON.stringify({ model: MODELO, temperature: 0, ...limites(MODELO, 450), response_format: { type: "json_schema", json_schema: ESQUEMA }, messages: [
       { role: "system", content: INSTRUCAO },
       { role: "user", content: [{ type: "text", text: "Transcreva os identificadores da etiqueta de envio." }, ...urls.map((url) => ({ type: "image_url", image_url: { url, detail: "high" } }))] }] }) });
   const j: any = await r.json().catch(() => ({}));

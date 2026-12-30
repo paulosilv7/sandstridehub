@@ -6,11 +6,12 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+import { limites, modeloIA } from "../_shared/ia.ts";
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const CHAVE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const OPENAI = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODELO = Deno.env.get("FIN_MODELO") ?? "gpt-4.1-mini";
+const MODELO = modeloIA(Deno.env.get("FIN_MODELO"));
 const SITE = "https://sandstridehub.vercel.app";
 const supabase = createClient(URL_BASE, CHAVE, { auth: { persistSession: false, autoRefreshToken: false } });
 const brl = (v: number) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -60,7 +61,7 @@ async function ler(mime: string, bytes: Uint8Array, nome: string, categorias: st
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` }, signal: AbortSignal.timeout(60_000),
     body: JSON.stringify({
-      model: MODELO, temperature: 0,
+      model: MODELO, temperature: 0, ...limites(MODELO),
       response_format: { type: "json_schema", json_schema: { name: "comprovante", strict: true, schema: {
         type: "object", additionalProperties: false,
         required: ["e_comprovante", "tipo", "valor", "data", "favorecido", "id_transacao", "descricao", "categoria", "pagador_nome", "pagador_documento", "pagador_instituicao", "mes_referencia", "conta_ref"],
@@ -224,7 +225,7 @@ async function lancamentoTexto(msg: any): Promise<boolean> {
   const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` }, signal: AbortSignal.timeout(30_000),
-    body: JSON.stringify({ model: MODELO, temperature: 0,
+    body: JSON.stringify({ model: MODELO, temperature: 0, ...limites(MODELO),
       response_format: { type: "json_schema", json_schema: { name: "lancamento", strict: true, schema: { type: "object", additionalProperties: false,
         required: ["e_gasto", "tipo", "valor", "data", "favorecido", "descricao", "categoria", "mes_referencia", "conta_ref"],
         properties: { e_gasto: { type: "boolean" }, tipo: { type: "string", enum: ["Pix", "Boleto", "TED", "Cartão", "DAS", "Nota fiscal", "Outro"] }, valor: { type: "number" }, data: { type: "string" }, favorecido: { type: "string" }, descricao: { type: "string" }, categoria: { type: "string", enum: [...nomes, ""] }, mes_referencia: { type: "string" }, conta_ref: { type: "string", enum: ["", "I", "II", "III"] } } } } },
@@ -284,7 +285,7 @@ async function complementar(msg: any) {
   if (!alvo) return;
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` }, signal: AbortSignal.timeout(30_000),
-    body: JSON.stringify({ model: MODELO, temperature: 0,
+    body: JSON.stringify({ model: MODELO, temperature: 0, ...limites(MODELO),
       response_format: { type: "json_schema", json_schema: { name: "complemento", strict: true, schema: { type: "object", additionalProperties: false, required: ["mes_referencia", "conta_ref"], properties: { mes_referencia: { type: "string" }, conta_ref: { type: "string", enum: ["", "I", "II", "III"] } } } } },
       messages: [
         { role: "system", content: `Pagamento de ${alvo.data_pagamento ?? "data desconhecida"} (${alvo.favorecido ?? ""}). A equipe escreveu um complemento. mes_referencia = mês a que o pagamento se refere no formato AAAA-MM (ex.: "é de outubro" => o outubro mais plausível, do ano do pagamento ou do anterior); vazio se não disser. conta_ref = "I", "II" ou "III" só se o texto disser de qual empresa/conta; vazio se não disser.` },

@@ -16,12 +16,13 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+import { limites, modeloIA } from "../_shared/ia.ts";
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const ORIGEM = "devol-sandy-analisar";
 const BUCKET = "devol-provas";
 const OPENAI = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODELO = Deno.env.get("DEVOL_SANDY_MODELO") ?? "gpt-4.1";
+const MODELO = modeloIA(Deno.env.get("DEVOL_SANDY_MODELO"));
 const MAX_FOTOS = 6;
 const ETIQUETA_V = 9;
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -53,7 +54,7 @@ async function perguntar(origemUso: string, esquema: any, mensagens: any[], maxT
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` },
     signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({ model: MODELO, temperature: 0.2, max_tokens: maxTokens, response_format: { type: "json_schema", json_schema: esquema }, messages: mensagens }),
+    body: JSON.stringify({ model: MODELO, temperature: 0.2, ...limites(MODELO, maxTokens), response_format: { type: "json_schema", json_schema: esquema }, messages: mensagens }),
   });
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`OpenAI ${r.status}: ${String(j?.error?.message ?? "").slice(0, 200)}`);

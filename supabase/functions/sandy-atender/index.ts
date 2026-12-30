@@ -9,13 +9,14 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { tokenML as tokenMLCompartilhado } from "../_shared/ml.ts";
 
+import { limites, modeloIA } from "../_shared/ia.ts";
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const CHAVE_SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ML_API = "https://api.mercadolibre.com";
 const OPENAI = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODELO = Deno.env.get("SANDY_MODELO") ?? "gpt-4.1-mini";
+const MODELO = modeloIA(Deno.env.get("SANDY_MODELO"));
 const supabase = createClient(URL_BASE, CHAVE_SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const ESPERA_MIN_SEG = 30; // nunca responde na hora: espera entre 30 s e 60 s (também junta mensagens seguidas)
@@ -211,7 +212,7 @@ async function perguntarAoModelo(ctx: any): Promise<{ acao: string; resposta: st
       body: JSON.stringify({
         model: MODELO,
         temperature: 0.3,
-        max_tokens: 400,
+        ...limites(MODELO, 400),
         response_format: { type: "json_schema", json_schema: ESQUEMA },
         messages: [
           { role: "system", content: instrucoes(ctx) },
@@ -554,7 +555,7 @@ Deno.serve(async (req) => {
       if (!OPENAI) throw new Error("OPENAI_API_KEY não cadastrada");
       const r = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI}` },
-        body: JSON.stringify({ model: MODELO, max_tokens: 5, messages: [{ role: "user", content: "Responda apenas: ok" }] }),
+        body: JSON.stringify({ model: MODELO, ...limites(MODELO, 5), messages: [{ role: "user", content: "Responda apenas: ok" }] }),
       });
       const j: any = await r.json().catch(() => ({}));
       await diag("sandy-ping", r.ok ? `ok (${MODELO}): ${j?.choices?.[0]?.message?.content}` : `falhou ${r.status}: ${String(j?.error?.message ?? "").slice(0, 200)}`);
