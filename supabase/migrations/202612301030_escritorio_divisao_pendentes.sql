@@ -60,7 +60,7 @@ language sql stable set search_path to 'public' as $$
       and extract(isodow from now() at time zone 'America/Sao_Paulo') < 6 and (now() at time zone 'America/Sao_Paulo')::time > '10:30'
   union all
   select 'etq:tarde:' || (now() at time zone 'America/Sao_Paulo')::date, 'As etiquetas das 13h não chegaram',
-    'Há ' || (o->>'novos') || ' pedidos da Pechincha que não foram em nenhum arquivo, e nada novo foi lido no grupo desde a manhã. Se você já mandou, o leitor do WhatsApp pode estar parado. Sem o arquivo, eles contam como nossos.'
+    'Há ' || (o->>'novos') || ' pedidos da Pechincha que não foram em nenhum arquivo, e nada novo foi lido no grupo desde a manhã. Se eles saem daqui, está certo. Se você já mandou o arquivo, o leitor do WhatsApp pode estar parado.'
     where exists (select 1 from e) and not exists (select 1 from e where (p at time zone 'America/Sao_Paulo')::time > '12:00') and (o->>'novos')::int > 0
       and extract(isodow from now() at time zone 'America/Sao_Paulo') < 6 and (now() at time zone 'America/Sao_Paulo')::time > '14:15'
 $$;
