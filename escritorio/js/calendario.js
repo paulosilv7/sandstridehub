@@ -22,7 +22,7 @@ const pv=document.createElement('div');pv.id='previa';pv.hidden=true;pv.innerHTM
 contaSugestoes();FIXOS.forEach(criaNo);TIME.equipe.forEach(admite);medidas();montaFalas();atual(0,1);contar();marcaAta();setInterval(marcaAta,60000);
 if(calmo){LOGO.onload=VERT.onload=()=>quadro(0);setInterval(()=>quadro(0),60000)}requestAnimationFrame(quadro);
 // a reunião acontece uma vez por dia, na primeira abertura depois das 8h
-if(!calmo&&!previa&&pres.fase==='trabalho'&&guarda.le('esc-reuniao','')!==HOJE)setTimeout(()=>{if(!d.open)reunir()},2500);
+if(!calmo&&!previa&&pres.fase==='trabalho'&&guarda.le('esc-reuniao','')!==HOJE)setTimeout(()=>{if(!d.open)reunir(true)},2500); // a automática é de cada um; não chama o outro de volta
 const r=document.getElementById('rola');r.scrollLeft=r.scrollWidth*.74-r.clientWidth/2;
 
 /* ---------- atualização ---------- */

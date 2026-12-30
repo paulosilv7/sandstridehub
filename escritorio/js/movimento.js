@@ -96,8 +96,8 @@ function cena(t){const s={};
   if(festejo||calmo)return s;
   if(acao){naAcao(s,t);return s}
   proxAcao=proxAcao||acaso(1,2.5);proxVisita=proxVisita||acaso(2,5);
-  if(!visita&&!d.open&&silencio<Date.now()&&t>proxVisita){proxVisita=acaso(5,9);const v=podeVisitar();if(v)visita={...v,t}}
-  if(visita){const id=visita.id,a=s[id],c=t-visita.t;if(!a||a.modo!=='posto'){visita=null;return s}const cam=[POSTO[id],...SAIDA[id],...(EU==='paulo'?[[5.1,6.4],[5.1,8.8],[4.9,11]]:[[11.2,6.4],[11.2,8.8],[11.1,11]])],V=comp(cam)/2.9*1000;
+  if(!visita&&!d.open&&silencio<Date.now()&&t>proxVisita){proxVisita=acaso(5,9);const v=podeVisitar();if(v){visita={...v,quem:EU,t};if(typeof manda==='function')manda('visita',{id:v.id,x:v.x,quem:EU})}}
+  if(visita){const id=visita.id,a=s[id],c=t-visita.t;if(!a||a.modo!=='posto'){visita=null;return s}const cam=[POSTO[id],...SAIDA[id],...(visita.quem==='paulo'?[[5.1,6.4],[5.1,8.8],[4.9,11]]:[[11.2,6.4],[11.2,8.8],[11.1,11]])],V=comp(cam)/2.9*1000;
     if(c<V){a.p=trajeto(cam,c/V);a.modo='anda'}else if(c<V+5000){a.p=cam.at(-1);a.modo='para';a.fala=visita.x.fala}else if(c<V*2+5000){a.p=trajeto(cam,1-(c-V-5000)/V);a.modo='anda'}else{visita=null;proxAcao=acaso(3,7)}}
   else if(t>proxAcao&&!d.open&&pres.fase!=='almoco'){proxAcao=acaso(3,7);novaAcao(t)}
   return s}
