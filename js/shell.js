@@ -10,6 +10,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ic = (d) => `<svg class="sh-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ADMINS_FINANCEIRO = ['ebccd17d-16d7-46cc-82cd-1622c3fd254d', '0cd665bf-e4fb-4087-91a7-e5312cbafe6a'];
 export const APPS = [
+  { id: 'escritorio', nome: 'Escritório', href: 'escritorio/', usuarios: ADMINS_FINANCEIRO, d: '<path d="M4 21V6l8-3 8 3v15M2 21h20M9 21v-4h6v4M8 9h2m4 0h2M8 13h2m4 0h2"/>' },
   { id: 'chat', nome: 'Chats', href: 'chat/', d: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12Z M8.5 11h7M8.5 14h4.5"/>' },
   { id: 'precificacao', nome: 'Precificação', href: 'precificacao/', d: '<path d="M12 3v18M16 7.5c-.7-1.3-2.2-2-4-2-2.4 0-4 1.2-4 3 0 4.2 8.4 2.2 8.4 6.4 0 1.8-1.8 3.1-4.4 3.1-1.9 0-3.4-.8-4.2-2.2"/>' },
   { id: 'estoque', nome: 'Estoque', href: 'estoque/', d: '<path d="M3 8 12 3l9 5v8l-9 5-9-5V8Zm0 0 9 5 9-5M12 13v8"/>' },
@@ -21,7 +22,7 @@ export const APPS = [
   { id: 'cancelados', nome: 'Cancelados', href: 'cancelados/', usuarios: ADMINS_FINANCEIRO, d: '<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8"/>' },
   { id: 'ads', nome: 'Gestor de Ads', href: 'ads/', usuarios: ADMINS_FINANCEIRO, d: '<path d="M4 20V10m6 10V4m6 16v-7m5 7H3"/>' },
 ];
-export const GRUPOS = [['Vender', ['lucro', 'precificacao', 'ads']], ['Atender', ['chat', 'devolucoes']], ['Operar', ['estoque', 'notas', 'cancelados', 'financeiro', 'fornecedores']]];
+export const GRUPOS = [['Equipe', ['escritorio']], ['Vender', ['lucro', 'precificacao', 'ads']], ['Atender', ['chat', 'devolucoes']], ['Operar', ['estoque', 'notas', 'cancelados', 'financeiro', 'fornecedores']]];
 const IC = {
   casa: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   lua: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',

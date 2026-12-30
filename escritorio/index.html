@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Escritório · Sandstride</title>
+<link rel="icon" type="image/png" href="../favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../css/shell.css">
+<link rel="stylesheet" href="escritorio.css">
+</head>
+<body>
+<main class="w" id="tela" hidden>
+<div class="etopo"><div class="marca"><h1>Escritório</h1><span id="selo"></span></div>
+<div class="hud"><div>Presentes<b id="nat"></b></div><div>Não lidos<b id="nav"></b></div><div>Urgentes<b id="nur"></b></div><div>São Paulo<b id="hr"></b></div></div></div>
+<div id="moldura" style="position:relative"><div class="rola" id="rola"><div class="palco" id="palco"><canvas class="sala" id="c" width="2080" height="1320" aria-label="Escritório Sandstride em pixel art"></canvas></div></div></div>
+</main>
+<div id="carrega" role="status">Abrindo o escritório…</div>
+<div id="avisoerro" role="alert" hidden></div>
+<dialog id="d"></dialog>
+<!-- Os arquivos de js/ são scripts comuns, carregados em ordem: cada um usa o que o anterior define. -->
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
+import { montarShell } from '../js/shell.js';
+const carrega = document.getElementById('carrega');
+const falha = (t) => { carrega.textContent = t; const b = document.createElement('button'); b.textContent = 'Tentar de novo'; b.onclick = () => location.reload(); carrega.append(b); };
+const sb = window.SB = window.SB || createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+try {
+  const { data } = await sb.auth.getSession(), user = data?.session?.user;
+  if (!user) { location.replace('../?next=' + encodeURIComponent(location.pathname)); throw new Error('sem login'); }
+  await montarShell({ ativo: 'escritorio', raiz: '/' }).catch((e) => console.error('menu lateral', e));
+  const [painel, equipe] = await Promise.all([sb.rpc('esc_painel'), sb.from('equipe').select('usuario_id, nome')]);
+  if (painel.error) { falha(painel.error.code === '42501' ? 'Esta tela é só para os sócios.' : 'Não consegui carregar os números.'); throw painel.error; }
+  const gente = Object.fromEntries((equipe.data || []).map((x) => [x.nome.split(' ')[0].toLowerCase(), x.usuario_id]));
+  const eu = gente.lucas === user.id ? 'lucas' : 'paulo';
+  Object.assign(window, { ESC: painel.data, ESC_SB: sb, ESC_EQUIPE: gente, ESC_EU: { id: eu, uid: user.id } });
+  for (const n of ['cena', 'dados', 'objetos', 'funcionarios', 'placas', 'movimento', 'vida', 'calendario']) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'js/' + n + '.js'; s.onload = ok; s.onerror = erro; document.body.append(s); });
+  document.getElementById('tela').hidden = false; carrega.remove();
+} catch (e) { console.error('escritório', e); if (carrega.isConnected && !carrega.querySelector('button')) falha('Não consegui abrir o escritório.'); }
+</script>
+</body>
+</html>
