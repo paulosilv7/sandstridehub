@@ -1,4 +1,4 @@
-const LOGO=new Image();LOGO.src='../img/sandstride.png';const VERT=new Image();VERT.src='../img/sandstride-vertical.png';
+const LOGO=new Image();LOGO.src='../img/sandstride.png';const VERT=new Image();VERT.src='../img/sandstride-vertical.png';const MARCA=new Image();MARCA.onload=()=>itens.forEach(o=>{o.img=o.con=null});MARCA.src='../img/sandstride-marca.png';
 const cv=document.getElementById('c'),tela=cv.getContext('2d'),palco=document.getElementById('palco');
 let g=tela,reg=null;g.imageSmoothingEnabled=false;g.scale(2,2);
 let H=13,OX=432,VW=1040,VH=660;const W=18,OY=148,calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -292,7 +292,10 @@ function placaMesa(t,x,y){const [a,b]=P(x,y,18);g.save();g.transform(1,.5,0,1,a,
 // notebook de alumínio fino, aberto para o dono; vemos as costas da tampa
 function notebook(x,y,z,cor,esp){const b=tom(cor,.5),luz=tom(cor,1.55);cx(x,y,.92,.56,esp,cor,z);chapa(x+.1,y+.08,.72,.24,'#15161b',z+esp);chapa(x+.3,y+.36,.32,.14,tom(cor,.85),z+esp);
   const t=[P(x,y+.56,z+esp),P(x+.92,y+.56,z+esp),P(x+.92,y+.66,z+esp+21),P(x,y+.66,z+esp+21)];poly(t,cor,b);
-  g.strokeStyle=luz;g.lineWidth=1;g.beginPath();g.moveTo(...t[0]);g.lineTo(...t[3]);g.lineTo(...t[2]);g.stroke();poly([P(x+.12,y+.66,z+esp+20),P(x+.3,y+.66,z+esp+20),P(x+.2,y+.57,z+esp+1),P(x+.02,y+.57,z+esp+1)],'#ffffff12')}
+  g.strokeStyle=luz;g.lineWidth=1;g.beginPath();g.moveTo(...t[0]);g.lineTo(...t[3]);g.lineTo(...t[2]);g.stroke();poly([P(x+.12,y+.66,z+esp+20),P(x+.3,y+.66,z+esp+20),P(x+.2,y+.57,z+esp+1),P(x+.02,y+.57,z+esp+1)],'#ffffff12');
+  // a marca nas costas da tampa, acompanhando a inclinação dela
+  if(MARCA.naturalWidth){const [o,q,,u]=[t[3],t[2],0,t[0]],k=.56,h=k*Math.hypot(q[0]-o[0],q[1]-o[1])*MARCA.naturalHeight/MARCA.naturalWidth/Math.hypot(u[0]-o[0],u[1]-o[1]);
+    g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.transform(q[0]-o[0],q[1]-o[1],u[0]-o[0],u[1]-o[1],o[0],o[1]);g.drawImage(MARCA,(1-k)/2,(1-h)/2,k,h);g.restore()}}
 const MACS={paulo:['#2b3550',1.4],lucas:['#8d8f96',2.4]};
 function papeis(x,y,z){chapa(x+.05,y+.06,.62,.72,'#0004',z);const folhaP=(dx,dy,h,c)=>cx(x+dx,y+dy,.56,.7,.8,c,z+h);folhaP(.1,-.02,0,'#ded8ca');folhaP(.03,.05,1.2,'#ebe6da');folhaP(0,0,2.4,'#fffdf6');
   const l=(a,b,w,h,c)=>chapa(x+a,y+b,w,h,c,z+3.4);l(.06,.07,.3,.08,'#3b6fe0');l(.06,.2,.44,.035,'#a9a498');l(.06,.28,.38,.035,'#a9a498');for(let i=0;i<4;i++)l(.07+i*.1,.56-i*.05,.07,.08+i*.05,['#6e9bff','#5cd08a','#f2b544','#f0605a'][i])}
