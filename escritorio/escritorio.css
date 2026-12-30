@@ -208,3 +208,5 @@ button.tagp{cursor:pointer;color:#ddd;background:none;border-color:#444}button.t
 .anda{padding:4px 16px 14px}.anda b{display:block;font-size:14px;font-weight:600}.anda small{color:#A9A9A9;font-size:12.5px}.sug1 p.nota.ruim{color:#f0605a}
 @media(max-width:700px){.trampo{bottom:58px;width:calc(100% - 20px);max-width:none}}
 @media(prefers-reduced-motion:reduce){.passos .aqui i{animation:none}}
+.trampo .cf svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.trampo .cf{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;height:38px;padding:0 16px;font-size:12.5px;width:auto}
+@media(max-width:700px){.trampo{flex-wrap:wrap}.trampo .tx{flex:1}.trampo .cf{width:100%}}

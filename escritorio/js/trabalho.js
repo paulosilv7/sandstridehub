@@ -2,21 +2,30 @@
 const PASSOS=[['enviando','Enviando'],['conferindo','Conferindo'],['feito','No ar']],FIM_TRAB=['feito','agendado','falhou'];
 const emTrabalho=()=>(E.sugestoes||[]).filter(s=>s.andamento&&s.status==='aprovada'&&!FIM_TRAB.includes(s.andamento.passo));
 const curto=s=>s.titulo.split(':')[0];
-const chaveT=s=>s.id+':'+s.andamento.passo+(s.andamento.passo==='falhou'?s.andamento.em:''),ditos=()=>guarda.le('esc-trab-ditos',[]);
 function passosHTML(s){const p=s.andamento.passo,ag=p==='agendado',n=p==='enviando'?0:p==='conferindo'?1:p==='falhou'?1:2;return'<ol class="passos'+(p==='falhou'?' ruim':'')+'">'+PASSOS.map(([k,t],i)=>'<li class="'+(i<n||n===2?'foi':i===n?'aqui':'')+'"><i></i>'+(i===2&&ag?'Agendado':i===1&&p==='falhou'?'Não confirmou':t)+'</li>').join('')+'</ol>'}
 // na cena: digita mais rápido, solta cifrões e fala o que está fazendo
 function trabalhando(s,t){const l=emTrabalho();if(!l.length)return false;for(const x of l){const a=s[x.gerente];if(!a||a.modo!=='posto')continue;a.digita=true;a.fala=x.andamento.passo==='enviando'?'Mudando o preço no Mercado Livre…':'Enviei. Conferindo se já está no ar…'}return true}
 /* aviso fixo no escritório, até o sócio fechar */
 const trampo=document.createElement('div');trampo.className='trampo';trampo.hidden=true;trampo.setAttribute('role','status');document.getElementById('moldura').append(trampo);let naTela='';
-function pintaTrampo(){const ativo=emTrabalho()[0],fim=(E.sugestoes||[]).filter(s=>s.andamento&&FIM_TRAB.includes(s.andamento.passo)&&recente(s)&&!guarda.le('esc-trab-fechados',[]).includes(chaveT(s)))[0],s=ativo||fim;trampo.hidden=!s;if(!s){naTela='';return}
- const k=s.id+s.andamento.passo+s.andamento.texto;if(naTela===k)return;naTela=k;trampo.innerHTML='<canvas></canvas><button class="tx"><b>'+G[s.gerente].nome+' · '+seg(curto(s))+'</b><span>'+seg(s.andamento.texto)+'</span>'+passosHTML(s)+'</button>'+(ativo?'':'<button class="fx" aria-label="Fechar aviso">✕</button>');
- retrato(trampo.querySelector('canvas'),s.gerente);trampo.querySelector('.tx').onclick=()=>abrir(s.gerente,'sugestoes');const f=trampo.querySelector('.fx');if(f)f.onclick=()=>{guarda.poe('esc-trab-fechados',[...guarda.le('esc-trab-fechados',[]),chaveT(s)].slice(-60));naTela='';pintaTrampo()}}
-const recente=s=>Date.now()-Date.parse(s.andamento.em||s.decidida)<864e5;
-// terminou: ele vai até a mesa do sócio e conta
-let filaT=[];
-function acompanha(){pintaTrampo();for(const s of E.sugestoes||[])if(s.andamento&&FIM_TRAB.includes(s.andamento.passo)&&recente(s)&&!ditos().includes(chaveT(s))&&!filaT.some(x=>chaveT(x)===chaveT(s)))filaT.push(s)}
-setInterval(()=>{const s=filaT[0];if(!s||d.open||document.hidden||calmo||visita||troca||chegada||entrega||festejo||reuniao!==null||pres.on[s.gerente]!=='posto'&&pres.on[s.gerente]!=='extra')return;filaT.shift();if(ditos().includes(chaveT(s)))return;guarda.poe('esc-trab-ditos',[...ditos(),chaveT(s)].slice(-60));
- const p=s.andamento.passo,m=/R\$ ?[\d.,]*\d/.exec(s.andamento.texto),v=m?m[0]:'';acao=null;const rl=document.getElementById('rola');rl.scrollTo({left:P(...POSTO[EU])[0]/VW*rl.scrollWidth-rl.clientWidth/2,behavior:'smooth'});visita={id:s.gerente,quem:EU,t:performance.now(),x:{id:'trab:'+s.id,fala:p==='feito'?'Pronto, '+NOME+'! '+curto(s)+' já está no ar a '+v+'.':p==='agendado'?NOME+', deu certo! '+curto(s)+' a '+v+' já está agendado.':NOME+', não consegui mudar o '+curto(s)+'. Vê comigo?'}}},900);
+const terminou=s=>s.andamento&&FIM_TRAB.includes(s.andamento.passo)&&!s.andamento.confirmado&&Date.now()-Date.parse(s.andamento.em||s.decidida)<7*864e5;
+const esperandoSim=()=>(E.sugestoes||[]).filter(terminou).sort((a,b)=>a.id-b.id);
+// fora do expediente: fica quem está mudando preço ou esperando o sim (até 21h, ou 2 horas depois de terminar)
+const ficaPorTrabalho=(id,h)=>emTrabalho().some(s=>s.gerente===id)||esperandoSim().some(s=>s.gerente===id&&(h>=11&&h<21||Date.now()-Date.parse(s.andamento.em)<72e5));
+function pintaTrampo(){const fim=esperandoSim().sort((a,b)=>(donoDoTrab(b)===EU)-(donoDoTrab(a)===EU)),s=emTrabalho()[0]||fim[0],ativo=s&&!terminou(s);trampo.hidden=!s;if(!s){naTela='';return}
+ const k=[s.id,s.andamento.passo,s.andamento.texto,fim.length,pres.on[s.gerente]].join();if(naTela===k)return;naTela=k;trampo.innerHTML='<canvas></canvas><button class="tx"><b>'+G[s.gerente].nome+' · '+seg(curto(s))+'</b><span>'+seg(s.andamento.texto)+'</span>'+passosHTML(s)+'</button>'+(ativo?'':'<button class="b1 cf">'+ic('ok')+(s.andamento.passo==='falhou'?'Entendi':'Confirmar')+'</button>');
+ retrato(trampo.querySelector('canvas'),s.gerente);trampo.querySelector('.tx').onclick=()=>abrir(s.gerente,'sugestoes');const f=trampo.querySelector('.cf');if(f)f.onclick=()=>confirma(s.id,f)}
+async function confirma(id,b){b.disabled=true;const r=await SB.rpc('esc_confirmar_trabalho',{p_id:id});if(r.error){b.disabled=false;return erroGeral('Não consegui confirmar. Tente de novo.')}const s=achaS(id);if(s)s.andamento.confirmado=true;if(typeof manda==='function')manda('mudou');naTela='';acompanha()}
+function acompanha(){if(pres.fase)atual(0,1);pintaTrampo();if(calmo&&typeof quadro==='function')quadro(0)}
+/* terminou: vai até a mesa do sócio que aprovou e fica lá até ele confirmar */
+const ESPERA={},donoDoTrab=s=>/^lucas/i.test(s.quem||'')?'lucas':/^paulo/i.test(s.quem||'')?'paulo':EU;
+const falaFim=s=>{const n=DONOS[donoDoTrab(s)],p=s.andamento.passo,m=/R\$ ?[\d.,]*\d/.exec(s.andamento.texto),v=m?m[0]:'';return p==='feito'?'Pronto, '+n+'! '+curto(s)+' já está no ar a '+v+'. Confirma?':p==='agendado'?n+', '+curto(s)+' a '+v+' já está agendado. Confirma?':n+', não consegui mudar o '+curto(s)+'.'};
+function naMesaDoSocio(s,t){const fim=esperandoSim(),vez={paulo:0,lucas:0};
+ for(const id of EQ()){const x=fim.find(q=>q.gerente===id),a=s[id];let e=ESPERA[id];if(!a||a.modo!=='posto'||pres.on[id]!=='posto'&&pres.on[id]!=='extra'){delete ESPERA[id];continue}
+  if(x&&!e&&!(visita?.id===id)&&!(acao&&(acao.id===id||acao.para===id))){const para=donoDoTrab(x);e=ESPERA[id]={t,para,lugar:vez[para]}}
+  if(!e)continue;const n=vez[e.para]++,lado=n*1.1,cam=[POSTO[id],...SAIDA[id],...(e.para==='paulo'?[[5.1,6.4],[5.1,8.8],[4.9-lado,11]]:[[11.2,6.4],[11.2,8.8],[11.1-lado,11]])],V=comp(cam)/2.9*1000;
+  if((!x||donoDoTrab(x)!==e.para)&&!e.volta)e.volta=t;
+  if(e.volta){const c=t-e.volta-1400;if(c<0&&!calmo){a.p=cam.at(-1);a.modo='para';a.fala='Valeu! Vou voltar para a minha mesa.'}else if(c<V&&!calmo){a.p=trajeto(cam,1-c/V);a.modo='anda'}else delete ESPERA[id];continue}
+  const c=t-e.t;if(c<V&&!calmo){a.p=trajeto(cam,c/V);a.modo='anda'}else{a.p=cam.at(-1);a.modo='para';a.fala=falaFim(x)}}}
 // aprovar preço: fecha a ficha para mostrar o trabalho e acompanha até o Mercado Livre confirmar
 const achaS=id=>(E.sugestoes||[]).find(x=>x.id===id);
 async function aplicarPreco(s){const id=s.id;Object.assign(s,{status:'aprovada',decidida:new Date().toISOString(),quem:NOME,andamento:{passo:'enviando',em:new Date().toISOString(),texto:'Mudando o preço no Mercado Livre.'}});contaSugestoes();d.close();acompanha();

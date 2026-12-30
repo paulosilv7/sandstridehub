@@ -25,6 +25,7 @@ const FERRAMENTAS = [
   F("devolucoes", "Devoluções abertas nos últimos N dias.", { dias: { type: "integer" }, por: { type: "string", enum: ["motivo", "loja", "produto", "categoria", "status"] } }),
   F("chats", "Atendimento da Sandy nos últimos N dias.", { dias: { type: "integer" } }),
   F("operacao", "Pedidos pendentes, fábrica, cancelados e estoque próprio agora.", {}),
+  F("estoque", "Estoque próprio agora, em pares por cor e número. É só o que está na Sandstride; a fábrica (Pechincha) tem o dela e nós não vemos.", { modelo: { type: "string", description: "Nome do modelo, como WMAX, ROSS, FOOTWEAR" } }),
   F("historico", "Avisos abertos e sugestões que este gerente já fez, com o que os sócios decidiram.", {}),
 ];
 // única coisa que ele muda: o texto ou o preço de uma sugestão DELE ainda aberta. Quem aprova continua sendo um sócio, no cartão.
@@ -59,7 +60,7 @@ async function usar(nome: string, a: any, gerente: string) {
   const [fn, args] = ({ vendas: ["g_vendas", { p_ini: a.inicio, p_fim: a.fim, p_por: a.por, p_mkt: a.marketplace }],
     comparar: ["g_comparar", { a_ini: a.antes_inicio, a_fim: a.antes_fim, b_ini: a.depois_inicio, b_fim: a.depois_fim, p_mkt: a.marketplace }],
     anuncio: ["g_anuncio", { p_item: a.id }], devolucoes: ["g_devolucoes", { p_dias: a.dias, p_por: a.por }], chats: ["g_chats", { p_dias: a.dias }],
-    operacao: ["g_operacao", {}], historico: ["g_historico", { p_gerente: gerente }] } as any)[nome] ?? [];
+    operacao: ["g_operacao", {}], estoque: ["g_estoque", { p_modelo: a.modelo }], historico: ["g_historico", { p_gerente: gerente }] } as any)[nome] ?? [];
   if (!fn) return "ferramenta desconhecida";
   const { data: r, error } = await db.rpc(fn, args);
   if (error) return `erro: ${error.message}`;

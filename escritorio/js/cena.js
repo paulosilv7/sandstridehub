@@ -55,7 +55,7 @@ const puxado=iso=>agenda(iso).some(f=>['black','onze','doze'].includes(f[0])&&Ma
 function urgente48(id,iso,h){const agora=new Date(iso+'T00:00:00-03:00').getTime()+h*36e5;return novos(G[id]).some(a=>{if(!a.urg||!a.fim)return false;const f=(new Date(a.fim)-agora)/36e5;return f>=0&&f<=48})}
 let pres={fase:'',on:{},iso:'',h:0,festa:null},troca=null,emCasa=null,festejo=0;
 function atual(t,seca){const h=hora(),iso=hojeV(),fa=fase(iso,h),on={};
- for(const id of [...EQ(),OUTRO])on[id]=fa==='trabalho'?'posto':fa==='almoco'?'almoco':fa==='casa'&&h>=17&&h<21&&G[id]&&(urgente48(id,iso,h)||puxado(iso)&&h<20)?'extra':'casa';if(deFerias(OUTRO,iso))on[OUTRO]='ferias';if(typeof juntos!=='undefined'&&juntos.aqui[OUTRO])on[OUTRO]='posto';on[EU]='posto'; // sócio com o escritório aberto aparece na mesa, mesmo de férias
+ for(const id of [...EQ(),OUTRO])on[id]=fa==='trabalho'?'posto':fa==='almoco'?'almoco':fa==='casa'&&h>=17&&h<21&&G[id]&&(urgente48(id,iso,h)||puxado(iso)&&h<20)?'extra':'casa';for(const id of EQ())if(on[id]!=='posto'&&typeof ficaPorTrabalho==='function'&&ficaPorTrabalho(id,h))on[id]='extra';if(deFerias(OUTRO,iso))on[OUTRO]='ferias';if(typeof juntos!=='undefined'&&juntos.aqui[OUTRO])on[OUTRO]='posto';on[EU]='posto'; // sócio com o escritório aberto aparece na mesa, mesmo de férias
  const v=pres,mudou=v.fase&&v.fase!==fa,novoDia=v.iso!==iso;pres={fase:fa,on,iso,h,festa:festaDe(iso)};
  if(mudou&&!seca&&!calmo&&reuniao===null){const k=v.fase+'>'+fa,tp={'trabalho>casa':'sai','casa>trabalho':'entra','folga>trabalho':'entra','trabalho>almoco':'vai','almoco>trabalho':'volta'}[k];if(tp)trocar(tp)}
  if(novoDia)datasNoTime();

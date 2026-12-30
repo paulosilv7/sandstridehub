@@ -11,7 +11,7 @@ FICHAS.calendario={i:'relogio',t:'Calendário',s:['loja','Escritório'],c:'#ffc6
   c.querySelectorAll('.dm').forEach(i=>i.oninput=()=>{const n=i.value.replace(/\D/g,'').slice(0,4);i.value=n.length>2?n.slice(0,2)+'/'+n.slice(2):n;i.removeAttribute('aria-invalid')})}};
 FICHAS.mes={i:'taca',t:'Funcionário do mês',s:['relogio','Em breve'],c:'#ffd97a',abas:[['Mês','taca',()=>'<section class="vz"><canvas data-r="vendas"></canvas><b>Sem vencedor ainda</b><small>Vence quem tiver mais sugestões que deram certo. Os primeiros resultados saem em 7 dias.</small></section>']]};
 FICHAS.trofeu.faz=['Ver a comemoração',()=>comemora(),'taca'];
-const hud=document.getElementById('hr').parentNode;hud.setAttribute('role','button');hud.tabIndex=0;hud.className='toqueh';hud.setAttribute('aria-label','Abrir calendário e escala');hud.onclick=()=>ficha('calendario');hud.onkeydown=e=>(e.key==='Enter'||e.key===' ')&&(e.preventDefault(),ficha('calendario'));
+const hud=document.getElementById('hr').parentNode;hud.setAttribute('role','button');hud.tabIndex=0;hud.className='toqueh';hud.setAttribute('aria-label','Abrir calendário e escala');hud.onclick=()=>ficha('calendario');hud.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(),ficha('calendario')}};
 toque('mes','Funcionário do mês',[QX+QL/2,0,97],[3.2,7],()=>ficha('mes'));toque('data','Calendário',[QX+QL/2,0,59],[3.2,7],()=>ficha('calendario'));
 contaSugestoes();FIXOS.forEach(criaNo);TIME.equipe.forEach(admite);medidas();montaFalas();atual(0,1);contar();marcaAta();setInterval(marcaAta,60000);
 if(calmo){LOGO.onload=VERT.onload=()=>quadro(0);setInterval(()=>quadro(0),60000)}requestAnimationFrame(quadro);

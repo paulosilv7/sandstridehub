@@ -1,7 +1,7 @@
 /* ---------- sugestões (etapa 2): o gerente propõe, um sócio aprova ou recusa. Aprovar só cria tarefa. ---------- */
 const sugs=(id,s)=>(E.sugestoes||[]).filter(x=>x.gerente===id&&x.status===(s||'aberta'));
 const MOTIVOS=['Agora não','Já resolvemos','Não concordo'],ICSG={desconto:'dinheiro',visitas:'grafico',fabrica:'fabrica',contestar:'volta',conferir:'caixa',ensinar:'nota',analise:'grafico',preco_ml:'dinheiro'};
-function contaSugestoes(){const l=(E.sugestoes||[]).filter(x=>x.status==='aberta'),c=document.getElementById('napr');c.textContent=l.length;const h=c.parentNode;h.hidden=!l.length;h.onclick=()=>l.length&&G[l[0].gerente]&&abrir(l[0].gerente,'sugestoes');h.onkeydown=e=>(e.key==='Enter'||e.key===' ')&&(e.preventDefault(),h.onclick())}
+function contaSugestoes(){const l=(E.sugestoes||[]).filter(x=>x.status==='aberta'),c=document.getElementById('napr');c.textContent=l.length;const h=c.parentNode;h.hidden=!l.length;h.onclick=()=>l.length&&G[l[0].gerente]&&abrir(l[0].gerente,'sugestoes');h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(),h.onclick()}}}
 async function decidir(s,sim,motivo,botoes){botoes.forEach(b=>b.disabled=true);const r=await SB.rpc('esc_decidir',{p_id:s.id,p_aprovar:sim,p_motivo:motivo||null});
  if(r.error||!r.data){botoes.forEach(b=>b.disabled=false);erroGeral('Não consegui salvar. Tente de novo.');return false}
  if(r.data.ok)Object.assign(s,{status:sim?'aprovada':'recusada',motivo,decidida:new Date().toISOString(),quem:NOME});
@@ -16,7 +16,7 @@ function cartao(s,re){const r=RESPOSTA[s.tipo],e=el('<section class="qd sug1"><h
  sim.onclick=async()=>{if(s.tipo==='preco_ml')return aplicarPreco(s);if(await decidir(s,true,'',[nao,sim]))re()};
  nao.onclick=()=>{const z=el('<div class="cx1"><b>Por quê?</b><div class="prz">'+MOTIVOS.map(m=>'<button>'+m+'</button>').join('')+'</div><div class="add"><input maxlength="200" aria-label="Outro motivo" placeholder="Outro motivo"><button class="b1" aria-label="Confirmar este motivo">'+ic('ok')+'</button></div><button class="lk">Voltar</button></div>'),d0=nao.parentNode,i=z.querySelector('input'),todos=()=>[...z.querySelectorAll('button')];
   const vai=async m=>{if(m.trim().length<3)return i.focus();if(await decidir(s,false,m.trim(),todos()))re()};
-  z.querySelectorAll('.prz button').forEach(b=>b.onclick=()=>vai(b.textContent));z.querySelector('.add button').onclick=()=>vai(i.value);i.onkeydown=ev=>ev.key==='Enter'&&vai(i.value);z.querySelector('.lk').onclick=()=>z.replaceWith(d0);d0.replaceWith(z)};
+  z.querySelectorAll('.prz button').forEach(b=>b.onclick=()=>vai(b.textContent));z.querySelector('.add button').onclick=()=>vai(i.value);i.onkeydown=ev=>{ev.key==='Enter'&&vai(i.value)};z.querySelector('.lk').onclick=()=>z.replaceWith(d0);d0.replaceWith(z)};
  return e}
 // o sócio escreve outra ideia: se der para ajustar, o cartão muda; se precisar de conversa, vai para a aba Conversa
 const NOTA={};

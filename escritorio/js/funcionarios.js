@@ -46,7 +46,7 @@ async function mostraConversa(id,c,pe,corpo){
  const manda=texto=>{texto=texto.trim();if(!texto||ok.disabled)return;i.value='';const p=PENDENTE[id]={texto};
   p.feito=SB.functions.invoke('gerente-chat',{body:{gerente:id,texto}}).then(async r=>{if(r.error){const j=await r.error.context?.json?.().catch(()=>null);return j?.erro||'Não consegui responder agora. Tente de novo.'}p.resposta=r.data.resposta;p.ajustou=(r.data.ajustou||[]).length;if(p.ajustou)await releSugestoes();return''},()=>'Não consegui responder agora. Tente de novo.').finally(()=>{delete PENDENTE[id]});
   espera(p)};
- ok.onclick=()=>manda(i.value);i.onkeydown=e=>e.key==='Enter'&&manda(i.value);ideias.querySelectorAll('button').forEach(b=>b.onclick=()=>manda(b.textContent));
+ ok.onclick=()=>manda(i.value);i.onkeydown=e=>{e.key==='Enter'&&manda(i.value)};ideias.querySelectorAll('button').forEach(b=>b.onclick=()=>manda(b.textContent));
  trava(true);const r=await SB.from('esc_mensagens').select('de,texto').eq('gerente',id).order('id',{ascending:false}).limit(30);trava(false);if(!lista.isConnected)return;
  if(r.error)bolha('Não consegui abrir a conversa anterior.');else r.data.reverse().forEach(x=>bolha(x.texto,x.de==='socio'));
  if(PENDENTE[id])espera(PENDENTE[id]);fim()}
