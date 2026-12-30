@@ -169,12 +169,12 @@ dialog.placa:has(.caminho) .quad{height:min(62dvh,560px)}
 .cartao{flex-wrap:wrap}.rec{order:3;flex:1 0 100%;width:0;margin:0;box-sizing:border-box;font-size:11.5px;line-height:1.4;color:#d5d5d5;background:#ffffff0f;border-radius:10px;padding:7px 9px;white-space:normal}.rec[hidden]{display:none}
 .no.casa .pil{opacity:.62}.no.casa .pil:hover,.no.casa.aberto .pil{opacity:1}.no.casa .pil s{background:none!important;box-shadow:inset 0 0 0 1.5px var(--c)}
 .toqueh{cursor:pointer}.toqueh:hover{background:#1f1f1f}.toqueh:focus-visible{outline:2px solid #a9c4ff;outline-offset:2px}
-#previa{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#161616;border:1px solid #ffffff2e;border-radius:999px;padding:6px 6px 6px 16px;font-size:12.5px;white-space:nowrap;z-index:5}#previa[hidden]{display:none}#previa button{display:flex;gap:6px;align-items:center;height:32px;border:0;border-radius:999px;background:#fff;color:#121212;font:600 12px 'Plus Jakarta Sans',sans-serif;padding:0 14px;cursor:pointer}#previa svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
 .turno{position:relative;height:26px;border-radius:9px;background:#0a0a0a;overflow:hidden}.turno i{position:absolute;top:0;bottom:0;background:#2a4fb3}.turno .al{background:#f2b544}.turno .ex{background:repeating-linear-gradient(135deg,#9a9a9a 0 2px,#2a2a2a 2px 6px)}.turno u{position:absolute;top:0;bottom:0;width:2px;background:#fff}
 .turnol{position:relative;height:18px;font-size:11px;color:#9a9a9a}.turnol span{position:absolute;top:4px;transform:translateX(-50%)}.leg .lst::before{background:repeating-linear-gradient(135deg,#9a9a9a 0 1.5px,#2a2a2a 1.5px 3px)!important}
 .momentos{display:flex;gap:8px;flex-wrap:wrap}.momentos button{display:flex;gap:7px;align-items:center;min-height:36px;background:#1f1f1f;border:1.5px solid transparent;border-radius:999px;color:#d5d5d5;font:500 12.5px 'Plus Jakarta Sans',sans-serif;padding:0 14px;cursor:pointer}.momentos button:hover{background:#2f2f2f}.momentos button[aria-pressed=true]{border-color:#6e9bff;color:#fff}.momentos svg{width:14px;height:14px}
 .momentos+.add{margin-top:14px}.add .dm{color:#fff}.dm[aria-invalid]{border-color:#f0605a!important}.rmini,.it canvas{width:32px;height:32px;border-radius:10px;image-rendering:pixelated;flex:none}
-@media(max-width:700px){#previa{bottom:58px;font-size:11.5px;padding-left:12px;gap:8px}#previa button{padding:0 10px}}
+@media(max-width:700px){}
 
 .etopo h1{font-size:20px;font-weight:600;letter-spacing:-.01em}.etopo .marca #selo{border:0;padding:0;font-size:12px;color:#9a9a9a}#selo.velho{color:#f2b544!important}
 #avisoerro{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:90;background:#fff;color:#121212;border-radius:999px;padding:10px 18px;font-size:13px;font-weight:600;box-shadow:0 8px 24px #000a}

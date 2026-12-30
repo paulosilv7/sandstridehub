@@ -60,8 +60,7 @@ function atual(t,seca){const h=hora(),iso=hojeV(),fa=fase(iso,h),on={};
  if(mudou&&!seca&&!calmo&&reuniao===null){const k=v.fase+'>'+fa,tp={'trabalho>casa':'sai','casa>trabalho':'entra','folga>trabalho':'entra','trabalho>almoco':'vai','almoco>trabalho':'volta'}[k];if(tp)trocar(tp)}
  if(novoDia)datasNoTime();
  for(const id in nos){const o=on[id],n=nos[id],fora2=o==='casa'||o==='almoco';n.rec.textContent=o==='almoco'?'Fui almoçar em casa. Volto às 12h.':fora2?bilhete(id):o==='extra'?'Fiquei até resolver o que é urgente.':cumpre(id)||'';n.rec.hidden=!n.rec.textContent}
- const el2=document.getElementById('nat');if(el2)el2.textContent=EQ().filter(k=>on[k]==='posto'||on[k]==='extra').length+'/'+EQ().length;
- const pv=document.getElementById('previa');pv.hidden=!previa&&!chuva;if(previa)pv.querySelector('span').textContent='Prévia: '+brD(iso)+', '+relogio(h);else pv.querySelector('span').textContent='Prévia: chuva'}
+ const el2=document.getElementById('nat');if(el2)el2.textContent=EQ().filter(k=>on[k]==='posto'||on[k]==='extra').length+'/'+EQ().length;}
 const relogio=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*60+.01)).padStart(2,'0');
 function volta8(iso){const p=proxUtil(iso),n=difD(iso,p);return util(iso)&&pres.h<8?'hoje às 8h':n===1?'amanhã às 8h':DIAS[dow(p)]+(n>6?', '+brD(p)+',':'')+' às 8h'}
 function bilhete(id){const s=novos(G[id]).length,f=feriado(pres.iso),fim=dow(pres.iso)%6===0;return(f?'Folga: '+f+'. ':fim?'Folga de fim de semana. ':pres.h>=17?'Fui às '+(pres.h>=21&&urgente48(id,pres.iso,20)?'21h':'17h')+'. ':'Ainda não cheguei. ')+(s?'Deixei '+s+(s>1?' avisos':' aviso')+' para você. ':'')+'Volto '+volta8(pres.iso)+'.'}

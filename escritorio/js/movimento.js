@@ -6,7 +6,7 @@ const RUMO={vendas:[POSTO.vendas,[15.4,4.6],[15.4,6.4],[5.5,6.4],[5.5,5],[2.21,5
   oper:[POSTO.oper,[13,11.4],[13,6.4],[5.5,6.4],[5.5,.9],[2.21,.9],[2.21,1.8]],paulo:[POSTO.paulo,[5,8.7],[5,6.4],[5.5,6],[5.5,.9],[3.31,.9],[3.31,1.8]],lucas:[POSTO.lucas,[11.2,8.7],[11.2,6.4],[5.5,6.2],[5.5,.9],[4.41,.9],[4.41,1.8]]};
 const AO_PAULO=[POSTO.vendas,[15.4,4.6],[15.4,6.4],[5.1,6.4],[5.1,8.8],[4.9,11]];
 let FALAS=[];
-const HOJE=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date()),HORA_REUNIAO=8;
+const HOJE=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date()),HORA_REUNIAO=9;
 function marcaAta(){const nova=guarda.le('esc-ata','')!==HOJE;ataNova=nova&&hora()>=HORA_REUNIAO;atas.forEach(b=>b.hidden=hora()<HORA_REUNIAO)}
 let inicio=null,reuniao=null;let IDA=8000,FIM=0;const CADA=4200;
 /* ---------- molde único: tudo o que um funcionário tem vem daqui ---------- */

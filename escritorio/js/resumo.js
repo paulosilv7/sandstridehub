@@ -22,6 +22,6 @@ Object.assign(FICHAS.relatorio,{faz:['Rever a reunião',()=>{d.close();reunir()}
  liga(c){c.querySelectorAll('[data-vai]').forEach(b=>b.onclick=()=>{const v=b.dataset.vai;if(v[0]==='/')location.href=v;else if(v.startsWith('sug:'))abrir(v.slice(4),'sugestoes');else abrir(v,'avisos')})}});
 FICHAS.relatorio.abas[0]=['Hoje','relogio',ataHoje];
 const botaoAta=document.createElement('button');botaoAta.className='mostra res';botaoAta.innerHTML=ic('mesa')+'Reunião do dia';botaoAta.onclick=()=>ficha('relatorio');document.getElementById('moldura').append(botaoAta);
-// a reunião vem primeiro (calendario.js a chama aos 2,5 s); a ata abre quando ela acaba ou é pulada
+// a reunião vem primeiro (no horário fixo, calendario.js); a ata abre quando ela acaba ou é pulada
 const chaveAta='esc_resumo_'+window.ESC_EU.uid;
-if(guarda.le(chaveAta,'')!==E.hoje)setTimeout(function espera(){if(reuniao!==null||d.open)return setTimeout(espera,500);guarda.poe(chaveAta,E.hoje);ficha('relatorio')},3000);
+if(guarda.le(chaveAta,'')!==E.hoje)setTimeout(function espera(){const j=janelaReuniao();if(reuniao!==null||d.open||!calmo&&pres.fase!=='folga'&&j.s<j.fim)return setTimeout(espera,500);guarda.poe(chaveAta,E.hoje);ficha('relatorio')},3000);
