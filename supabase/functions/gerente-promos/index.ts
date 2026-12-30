@@ -28,18 +28,33 @@ async function ml(lojaId: string, m: Mapa, avisos: any) {
   if (!token) throw new Error("conexão precisa ser refeita");
   const { data: anuncios } = await db.from("gv_anuncios").select("item_id").eq("loja_id", lojaId).limit(1000);
   const ids = (anuncios ?? []).map((a: any) => a.item_id as string);
-  for (let i = 0; i < ids.length; i += 8) {
-    await Promise.all(ids.slice(i, i + 8).map(async (id) => {
-      const r = await fetch(`${ML_API}/seller-promotions/items/${id}?app_version=v2`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!r.ok) { avisos.sem_leitura = (avisos.sem_leitura ?? 0) + 1; return; }
-      for (const p of (await r.json()) as any[]) {
-        if (p.status !== "started" && p.status !== "pending") continue;
-        const fim = p.finish_date ? new Date(p.finish_date).toISOString() : null;
-        // desconto individual não tem número de campanha: agrupa pelo dia em que termina
-        soma(m, String(p.id ?? `${p.type}:${fim?.slice(0, 10) ?? "sem-fim"}`), { tipo: String(p.type), nome: p.name ?? null, fim }, id);
-      }
-    }));
+  // o ML recusa leituras em horário cheio: tenta de novo, com calma, só o que faltou
+  let falta = ids;
+  for (const espera of [0, 3000, 8000, 15000, 25000]) {
+    if (!falta.length) break;
+    if (espera) await new Promise((r) => setTimeout(r, espera));
+    const lote = espera ? 4 : 8, resta: string[] = [];
+    for (let i = 0; i < falta.length; i += lote) {
+      await Promise.all(falta.slice(i, i + lote).map(async (id) => {
+        const r = await fetch(`${ML_API}/seller-promotions/items/${id}?app_version=v2`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+        const lista: any = r?.ok ? await r.json().catch(() => null) : null;
+        if (!Array.isArray(lista)) { resta.push(id); avisos.ultimo_erro = r?.status ?? 0; return; }
+        for (const p of lista) {
+          if (p.status !== "started" && p.status !== "pending") continue;
+          const fim = p.finish_date ? new Date(p.finish_date).toISOString() : null;
+          // desconto individual não tem número de campanha: agrupa pelo dia em que termina
+          soma(m, String(p.id ?? `${p.type}:${fim?.slice(0, 10) ?? "sem-fim"}`), { tipo: String(p.type), nome: p.name ?? null, fim }, id);
+        }
+      }));
+    }
+    falta = resta;
   }
+  if (!falta.length) { delete avisos.ultimo_erro; return; }
+  // o que não deu para ler continua como estava, para o aviso não sumir por engano
+  avisos.sem_leitura = falta.length;
+  const { data: antes, error } = await db.from("gv_promocoes").select("chave, tipo, nome, fim, itens").eq("loja_id", lojaId);
+  if (error) throw new Error(error.message);
+  for (const a of antes ?? []) for (const id of falta) if ((a.itens ?? []).includes(id)) soma(m, a.chave, { tipo: a.tipo, nome: a.nome, fim: a.fim }, id);
 }
 
 async function shopee(lojaId: string, m: Mapa) {
@@ -96,8 +111,8 @@ Deno.serve(async (req) => {
       const { error } = await db.from("gv_promocoes").upsert(linhas, { onConflict: "loja_id,chave" });
       if (error) throw new Error(error.message);
     }
-    // só apaga o que sumiu quando a leitura foi completa
-    if (!avisos.sem_leitura) await db.from("gv_promocoes").delete().eq("loja_id", loja.id).lt("visto_em", agora);
+    // o que não foi lido já entrou de novo acima; o resto que sobrou não existe mais
+    await db.from("gv_promocoes").delete().eq("loja_id", loja.id).lt("visto_em", agora);
   } catch (e) { avisos.erro = (e as Error).message.slice(0, 250); }
   return resp({ gv_promos: true, loja: loja.apelido, mkt: loja.marketplace, promocoes: m.size, avisos });
 });
