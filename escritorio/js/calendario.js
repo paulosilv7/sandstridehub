@@ -27,4 +27,9 @@ async function atualiza(){if(lendo||document.hidden)return;lendo=true;try{const 
   lidos.clear();E.lidos.forEach(x=>lidos.add(x));contaSugestoes();if(!d.open){TIME.folgas=E.config.folgas||{};TIME.datas=E.config.datas||{};TIME.ferias=E.config.ferias||{}}
   for(const f of E.funcionarios)if(G[f.id])G[f.id].cargo=seg(f.cargo);mastiga();TOTAL=N.total;PROG=Math.min(1,TOTAL/ALVO);datasNoTime();if(reuniao===null)montaFalas();base=null;contar();marcaHora();selo.classList.remove('velho')}
  catch{selo.textContent='Sem atualizar desde '+new Date(lidoEm).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});selo.classList.add('velho')}finally{lendo=false}}
+// publicou versão nova: a aba recarrega sozinha, desde que não haja nada aberto
+const ARQS=[...document.scripts].map(x=>x.src).filter(x=>x.startsWith(location.origin+'/escritorio/')).concat('vagas.css','escritorio.css','index.html');let versao=null;
+const leVersao=async()=>{const l=await Promise.all(ARQS.map(u=>fetch(u,{method:'HEAD',cache:'no-cache'}).then(r=>r.ok?r.headers.get('etag'):Promise.reject())));return l.join()};
+async function confereVersao(){if(document.hidden)return;try{const v=await leVersao();if(versao===null)versao=v;else if(v!==versao&&!d.open&&reuniao===null&&!(typeof emTrabalho==='function'&&emTrabalho().length))location.reload()}catch{}}
+setTimeout(confereVersao,4000);setInterval(confereVersao,6e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)confereVersao()});
 setInterval(atualiza,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lidoEm>12e4)atualiza()});
