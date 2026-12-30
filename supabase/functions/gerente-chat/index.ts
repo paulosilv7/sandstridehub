@@ -1,0 +1,136 @@
+// Gerentes do Escritório: conversa com um sócio (JWT) e investigação diária (x-fin-token).
+// Só LEEM: as ferramentas são consultas fixas no banco. Não mudam preço, anúncio nem pedido.
+// Teto de gasto: US$ 5 por mês somando tudo que os gerentes usam de IA.
+// deno-lint-ignore-file no-explicit-any
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const db = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const resp = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const TETO = 5;
+async function segredo() {
+  const { data } = await db.from("lucro_segredo").select("valor").limit(1).maybeSingle();
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("telegram:" + (data?.valor ?? "")));
+  return Array.from(new Uint8Array(h)).map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 48);
+}
+
+const data = { type: "string", description: "AAAA-MM-DD" };
+const mkt = { type: ["string", "null"], enum: ["mercado_livre", "shopee", "tiktok_shop", null] };
+const F = (name: string, description: string, props: Record<string, any>) => ({ type: "function", function: { name, description, strict: true, parameters: { type: "object", additionalProperties: false, properties: props, required: Object.keys(props) } } });
+const FERRAMENTAS = [
+  F("vendas", "Vendas num período. por=dia|loja|marketplace|total traz faturamento e lucro; por=produto|anuncio traz pares, valor e preço médio.", { inicio: data, fim: data, por: { type: "string", enum: ["dia", "loja", "marketplace", "total", "produto", "anuncio"] }, marketplace: mkt }),
+  F("comparar", "Anúncios que mais caíram e subiram entre dois períodos, com pares e preço médio de cada período.", { antes_inicio: data, antes_fim: data, depois_inicio: data, depois_fim: data, marketplace: mkt }),
+  F("anuncio", "Foto diária de um anúncio (preço, visitas, estoque, situação, promoções, ads). Só existe a partir de 28/12/2026.", { id: { type: "string" } }),
+  F("devolucoes", "Devoluções abertas nos últimos N dias.", { dias: { type: "integer" }, por: { type: "string", enum: ["motivo", "loja", "produto", "categoria", "status"] } }),
+  F("chats", "Atendimento da Sandy nos últimos N dias.", { dias: { type: "integer" } }),
+  F("operacao", "Pedidos pendentes, fábrica, cancelados e estoque próprio agora.", {}),
+  F("historico", "Avisos abertos e sugestões que este gerente já fez, com o que os sócios decidiram.", {}),
+];
+async function usar(nome: string, a: any, gerente: string) {
+  const [fn, args] = ({ vendas: ["g_vendas", { p_ini: a.inicio, p_fim: a.fim, p_por: a.por, p_mkt: a.marketplace }],
+    comparar: ["g_comparar", { a_ini: a.antes_inicio, a_fim: a.antes_fim, b_ini: a.depois_inicio, b_fim: a.depois_fim, p_mkt: a.marketplace }],
+    anuncio: ["g_anuncio", { p_item: a.id }], devolucoes: ["g_devolucoes", { p_dias: a.dias, p_por: a.por }], chats: ["g_chats", { p_dias: a.dias }],
+    operacao: ["g_operacao", {}], historico: ["g_historico", { p_gerente: gerente }] } as any)[nome] ?? [];
+  if (!fn) return "ferramenta desconhecida";
+  const { data: r, error } = await db.rpc(fn, args);
+  return error ? `erro: ${error.message}` : JSON.stringify(r).slice(0, 12_000);
+}
+
+const PAPEL: Record<string, string> = {
+  vendas: "Gerente de Vendas: anúncios, preços, promoções e visitas",
+  atend: "Gerente de Atendimento: chats, perguntas e devoluções",
+  oper: "Gerente de Operação: fábrica, envios no prazo, estoque e cancelados",
+};
+function regras(gerente: string) {
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  return `Você é o ${PAPEL[gerente]} da Sandstride, loja de tênis de Nova Serrana (MG) que vende no Mercado Livre, na Shopee e no TikTok Shop. Fala com os sócios Paulo e Lucas, em português do Brasil. Hoje é ${hoje}; o dia de hoje ainda está incompleto.
+- Todo número que você disser precisa ter saído de uma ferramenta nesta conversa. Se não tiver o dado, diga que não tem. Nunca estime por conta própria.
+- Separe o que os dados mostram do que é hipótese sua.
+- Você só consulta. Não muda preço, anúncio, pedido nem estoque; se algo precisa ser feito, proponha e diga o que um sócio aprovaria.
+- Traga a resposta pronta: investigue antes de falar e não devolva a tarefa de analisar para os sócios.
+- Escreva simples e curto, sem markdown, sem tabelas e sem jargão. Valores em reais.`;
+}
+
+async function gasto() {
+  const ini = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()).slice(0, 7) + "-01T00:00:00-03:00";
+  const { data: l } = await db.from("sandy_uso").select("custo_usd").in("origem", ["gerente_chat", "gerente_investiga", "gerente_revisao"]).gte("criado_em", ini).limit(10000);
+  return (l ?? []).reduce((a: number, x: any) => a + Number(x.custo_usd ?? 0), 0);
+}
+
+async function pensar(mensagens: any[], gerente: string, modelo: string, origem: string, formato?: any) {
+  for (let volta = 0; volta < 7; volta++) {
+    const r = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", signal: AbortSignal.timeout(90_000),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("OPENAI_API_KEY")}` },
+      body: JSON.stringify({ model: modelo, reasoning_effort: "none", max_completion_tokens: 1200, messages: mensagens, tools: FERRAMENTAS, tool_choice: volta === 6 ? "none" : "auto", ...(formato ? { response_format: { type: "json_schema", json_schema: formato } } : {}) }) });
+    const j: any = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`OpenAI ${r.status}: ${String(j?.error?.message ?? "").slice(0, 150)}`);
+    await db.rpc("sandy_registrar_uso", { p_origem: origem, p_conversa: null, p_modelo: modelo, p_entrada: j.usage?.prompt_tokens ?? 0, p_cache: j.usage?.prompt_tokens_details?.cached_tokens ?? 0, p_saida: j.usage?.completion_tokens ?? 0 });
+    const m = j.choices?.[0]?.message;
+    if (!m?.tool_calls?.length) return String(m?.content ?? "");
+    mensagens.push(m);
+    for (const t of m.tool_calls) {
+      let a: any = {};
+      try { a = JSON.parse(t.function.arguments || "{}"); } catch (_) { /* segue vazio */ }
+      mensagens.push({ role: "tool", tool_call_id: t.id, content: await usar(t.function.name, a, gerente) });
+    }
+  }
+  return "";
+}
+
+const ACHADO = { name: "achado", strict: true, schema: { type: "object", additionalProperties: false, required: ["vale", "titulo", "resumo", "detalhe"], properties: {
+  vale: { type: "boolean", description: "false se não há nada novo que mereça a atenção dos sócios hoje" },
+  titulo: { type: "string", description: "O que você achou, em uma linha simples" },
+  resumo: { type: "string", description: "Duas frases: o problema ou a oportunidade e quanto pesa" },
+  detalhe: { type: "string", description: "Os números que provam, o que é hipótese e o que você propõe fazer, em poucas linhas" } } } };
+
+async function investigar() {
+  if (await gasto() >= TETO) return { pulou: "teto do mês" };
+  const texto = await pensar([{ role: "system", content: regras("vendas") },
+    { role: "user", content: "Investigue o seu setor hoje, por conta própria. Comece pelo historico. Depois olhe o todo: vendas por dia nos últimos 21 dias e por marketplace e loja, semana contra semana. O assunto do dia é o que mais pesa no dinheiro: se a queda ou alta é geral, fale do todo e de onde ela se concentra, não de um único produto. Só então aprofunde nos anúncios. Traga UM achado que ainda não foi avisado nem recusado, com uma proposta concreta. Se não houver nada que valha, diga que não vale." }],
+    "vendas", "gpt-6.1-terra", "gerente_investiga", ACHADO);
+  const a = JSON.parse(texto || "{}");
+  if (!a.vale) return { vale: false };
+  await db.from("esc_sugestoes").update({ status: "vencida" }).eq("tipo", "analise").eq("gerente", "vendas").eq("status", "aberta");
+  const { error } = await db.from("esc_sugestoes").insert({ gerente: "vendas", tipo: "analise", grupo: "analise:vendas", alvo: new Date().toISOString(),
+    titulo: String(a.titulo).slice(0, 120), texto: String(a.resumo).slice(0, 500), tarefa_titulo: "Análise do gerente", tarefa_texto: String(a.detalhe).slice(0, 3000),
+    dados: {}, medida: "Análise", antes: 0 });
+  return error ? { erro: error.message } : { vale: true, titulo: a.titulo };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const b: any = await req.json().catch(() => ({}));
+    if (req.headers.get("x-fin-token")) {
+      if (req.headers.get("x-fin-token") !== await segredo()) return resp({ ok: false }, 401);
+      if (b.modo === "testar") { // conferência: responde sem gravar na conversa
+        if (!PAPEL[b.gerente] || !b.texto) return resp({ erro: "Escreva a pergunta." }, 400);
+        if (await gasto() >= TETO) return resp({ erro: "teto do mês" }, 429);
+        const usadas: any[] = [];
+        const mensagens = [{ role: "system", content: regras(b.gerente) }, { role: "user", content: String(b.texto) }];
+        const resposta = await pensar(mensagens, b.gerente, "gpt-6-luna", "gerente_chat");
+        for (const m of mensagens as any[]) for (const t of m.tool_calls ?? []) usadas.push(`${t.function.name} ${t.function.arguments}`);
+        return resp({ ok: true, resposta, usadas });
+      }
+      return resp({ ok: true, ...(await investigar()) });
+    }
+    const auth = req.headers.get("Authorization") ?? "";
+    const eu = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false }, global: { headers: { Authorization: auth } } });
+    const [{ data: u }, { data: admin }] = await Promise.all([eu.auth.getUser(auth.replace(/^Bearer\s+/i, "")), eu.rpc("eh_admin")]);
+    if (!u?.user || admin !== true) return resp({ erro: "Só os sócios conversam com os gerentes." }, 403);
+    const gerente = String(b.gerente ?? ""), texto = String(b.texto ?? "").trim().slice(0, 1500);
+    if (!PAPEL[gerente] || !texto) return resp({ erro: "Escreva a pergunta." }, 400);
+    if (await gasto() >= TETO) return resp({ erro: "O limite de US$ 5 deste mês acabou. Volto no mês que vem." }, 429);
+    const { data: antes } = await db.from("esc_mensagens").select("de, texto").eq("usuario_id", u.user.id).eq("gerente", gerente).order("id", { ascending: false }).limit(10);
+    const resposta = (await pensar([{ role: "system", content: regras(gerente) },
+      ...(antes ?? []).reverse().map((m: any) => ({ role: m.de === "socio" ? "user" : "assistant", content: m.texto })),
+      { role: "user", content: texto }], gerente, "gpt-6-luna", "gerente_chat")).trim();
+    if (!resposta) return resp({ erro: "Não consegui terminar a análise. Pergunte de um jeito mais direto." }, 502);
+    await db.from("esc_mensagens").insert([{ gerente, usuario_id: u.user.id, de: "socio", texto }, { gerente, usuario_id: u.user.id, de: "gerente", texto: resposta }]);
+    return resp({ ok: true, resposta });
+  } catch (e) {
+    console.error("gerente-chat", e);
+    return resp({ erro: "Não consegui responder agora.", detalhe: String((e as Error).message).slice(0, 200) }, 500);
+  }
+});

@@ -1,13 +1,13 @@
 /* ---------- sugestões (etapa 2): o gerente propõe, um sócio aprova ou recusa. Aprovar só cria tarefa. ---------- */
 const sugs=(id,s)=>(E.sugestoes||[]).filter(x=>x.gerente===id&&x.status===(s||'aberta'));
-const MOTIVOS=['Agora não','Já resolvemos','Não concordo'],ICSG={desconto:'dinheiro',visitas:'grafico',fabrica:'fabrica',contestar:'volta',conferir:'caixa',ensinar:'nota'};
+const MOTIVOS=['Agora não','Já resolvemos','Não concordo'],ICSG={desconto:'dinheiro',visitas:'grafico',fabrica:'fabrica',contestar:'volta',conferir:'caixa',ensinar:'nota',analise:'grafico'};
 function contaSugestoes(){const l=(E.sugestoes||[]).filter(x=>x.status==='aberta'),c=document.getElementById('napr');c.textContent=l.length;const h=c.parentNode;h.hidden=!l.length;h.onclick=()=>l.length&&G[l[0].gerente]&&abrir(l[0].gerente,'sugestoes');h.onkeydown=e=>(e.key==='Enter'||e.key===' ')&&(e.preventDefault(),h.onclick())}
 async function decidir(s,sim,motivo,botoes){botoes.forEach(b=>b.disabled=true);const r=await SB.rpc('esc_decidir',{p_id:s.id,p_aprovar:sim,p_motivo:motivo||null});
  if(r.error||!r.data){botoes.forEach(b=>b.disabled=false);erroGeral('Não consegui salvar. Tente de novo.');return false}
  if(r.data.ok)Object.assign(s,{status:sim?'aprovada':'recusada',motivo,decidida:new Date().toISOString(),quem:NOME});
  else{if(r.data.motivo!=='ja_decidida'){botoes.forEach(b=>b.disabled=false);return false}erroGeral('Essa sugestão já tinha sido decidida.');await atualiza()}
  contaSugestoes();return true}
-const RESPOSTA={visitas:['Ver a análise','Entendi'],fabrica:['Ver a mensagem pronta','Já mandei'],contestar:['Ver os casos','Já decidi']};
+const RESPOSTA={visitas:['Ver a análise','Entendi'],fabrica:['Ver a mensagem pronta','Já mandei'],contestar:['Ver os casos','Já decidi'],analise:['Ver os números e a proposta','Entendi']};
 function cartao(s,re){const r=RESPOSTA[s.tipo],e=el('<section class="qd sug1"><header>'+bola(ICSG[s.tipo]||'robo','#6e9bff')+'<div><h4>'+seg(s.titulo)+'</h4><p>'+seg(s.texto)+'</p></div></header><details class="vira"><summary>'+ic('nota')+(r?r[0]:s.tipo==='ensinar'?'Ver o que ela vai aprender':'Vira tarefa para '+seg(s.para||'você'))+'</summary>'+(r||s.tipo==='ensinar'?'':'<b>'+seg(s.tarefa)+'</b>')+'<p>'+seg(s.detalhe)+'</p>'+(s.tipo==='fabrica'?'<button class="lk copia">Copiar mensagem</button>':s.tipo==='contestar'?'<a class="lk" href="/devolucoes/">Abrir devoluções</a>':'')+'</details><div class="dois"><button class="b2">'+ic('cancela')+(r?'Dispensar':'Recusar')+'</button><button class="b1">'+ic('ok')+(r?r[1]:'Aprovar')+'</button></div></section>'),[nao,sim]=e.querySelectorAll('.dois button'),cp=e.querySelector('.copia');
  if(cp)cp.onclick=()=>navigator.clipboard.writeText(s.detalhe.replace(/^Mensagem pronta:\n/,'')).then(()=>cp.textContent='Copiada',()=>cp.textContent='Selecione o texto para copiar');
  sim.onclick=async()=>{if(await decidir(s,true,'',[nao,sim]))re()};
@@ -15,7 +15,7 @@ function cartao(s,re){const r=RESPOSTA[s.tipo],e=el('<section class="qd sug1"><h
   const vai=async m=>{if(m.trim().length<3)return i.focus();if(await decidir(s,false,m.trim(),todos()))re()};
   z.querySelectorAll('.prz button').forEach(b=>b.onclick=()=>vai(b.textContent));z.querySelector('.add button').onclick=()=>vai(i.value);i.onkeydown=ev=>ev.key==='Enter'&&vai(i.value);z.querySelector('.lk').onclick=()=>z.replaceWith(d0);d0.replaceWith(z)};
  return e}
-function resultado(s){if(s.status==='recusada')return seg(s.motivo||'');if(s.tipo==='ensinar')return'A Sandy já está usando.';const fim=new Date(new Date(s.decidida).getTime()+s.dias*864e5);
+function resultado(s){if(s.status==='recusada')return seg(s.motivo||'');if(s.tipo==='ensinar')return'A Sandy já está usando.';if(s.tipo==='analise')return'';const fim=new Date(new Date(s.decidida).getTime()+s.dias*864e5);
  return s.depois===null||s.depois===undefined?'Resultado em '+dt(fim):seg(s.medida)+': '+(+s.antes)+' → '+(+s.depois)}
 function mostraSugestoes(id,c,re){const ab=sugs(id),feitas=(E.sugestoes||[]).filter(x=>x.gerente===id&&x.status!=='aberta');
  if(!ab.length)c.append(vazio(id,'Nada novo agora',G[id].setor?'Ele ainda está em treinamento.':'Quando tiver uma ideia, ela aparece aqui.'));

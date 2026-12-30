@@ -10,7 +10,6 @@ const plural=(n,a,b)=>n+' '+(n===1?a:b);
 const nomeSku=s=>{const [m,c,t]=String(s).split('|').map(x=>x.trim()),b=m.replace(/^\s*(KIT\s*)?\d+\s*PR\s+/i,'').split(/[_ -]/)[0].toLowerCase();return seg([b.charAt(0).toUpperCase()+b.slice(1),(c||'').toLowerCase(),(t||'').replace(/\s*BR$/i,'')].filter(Boolean).join(' '))};
 let E=window.ESC;
 const lidos=new Set(E.lidos),novos=o=>o.av.filter(a=>!lidos.has(a.id));
-const oiDe=n=>'Ainda não converso por aqui. Meus avisos já são de verdade.';
 const G={vendas:{nome:'Vendas',cargo:'Gerente de Vendas',faz:'Anúncios, preços, promoções e visitas'},atend:{nome:'Atendimento',cargo:'Gerente de Atendimento',faz:'Chats, perguntas e devoluções'},oper:{nome:'Operação',cargo:'Gerente de Operação',faz:'Fábrica, envios no prazo e cancelados'}};
 for(const k in G)Object.assign(G[k],{av:[],q:[]});
 // números já mastigados para as telas
