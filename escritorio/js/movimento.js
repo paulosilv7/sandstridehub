@@ -11,7 +11,7 @@ function marcaAta(){const nova=guarda.le('esc-ata','')!==HOJE;ataNova=nova&&hora
 let inicio=null,reuniao=null;let IDA=8000,FIM=0;const CADA=4200;
 /* ---------- molde único: tudo o que um funcionário tem vem daqui ---------- */
 const EQ=()=>Object.keys(G),FIXOS=['vendas','atend','oper'],SITUACAO={vendas:'Trabalhando',atend:'Trabalhando',oper:'Trabalhando'},DESDE={};
-const logoLoja=l=>/^Shopee/.test(l)?mk('sh'):/^Mercado/.test(l)?mk('ml'):/^TikTok/.test(l)?mk('tk'):bola(/^(F.brica|Etiquetas)/.test(l)?'fabrica':/^Devolu/.test(l)?'volta':/^Embalar/.test(l)?'caixa':/^Estoque/.test(l)?'caixa':/^Financ/.test(l)?'dinheiro':/^Cancel/.test(l)?'cancela':'grafico','#d5d5d5');
+const logoLoja=l=>l==='Chat'?'<span class="bola" style="--k:#d5d5d5">'+SVG.chat+'</span>':/^Shopee/.test(l)?mk('sh'):/^Mercado/.test(l)?mk('ml'):/^TikTok/.test(l)?mk('tk'):bola(/^(F.brica|Etiquetas)/.test(l)?'fabrica':/^Devolu/.test(l)?'volta':/^Embalar/.test(l)?'caixa':/^Estoque/.test(l)?'caixa':/^Financ/.test(l)?'dinheiro':/^Cancel/.test(l)?'cancela':'grafico','#d5d5d5');
 /* setores que dá para contratar */
 const SETOR={
 compras:{n:'Compras',i:'caixa',cargo:'Gerente de Compras',faz:'Reposição, grade e fornecedores',cor:'#c98bff',acesso:['Vendas','Estoque'],tarefas:[['Avisar número acabando',0],['Montar pedido de reposição',1],['Fechar compra com fornecedor',0,1]]},
