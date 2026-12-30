@@ -1,4 +1,4 @@
-/* ---------- resumo do dia (etapa 4): abre sozinho na primeira visita do dia; só lê o painel ---------- */
+/* ---------- resumo do dia (etapa 4): abre sozinho na primeira visita do dia, depois da reunião; só lê o painel ---------- */
 const diaSP=x=>new Date(x).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'}),horaSP=x=>quando(x).slice(6);
 function resumoDia(){
  const R=v=>(+v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}),menos=(dia,n)=>diaSP(new Date(dia+'T12:00:00-03:00').getTime()-n*864e5);
@@ -24,4 +24,6 @@ function resumoDia(){
  d.querySelectorAll('[data-vai]').forEach(b=>b.onclick=()=>{const v=b.dataset.vai;if(v[0]==='/')location.href=v;else if(v.startsWith('sug:'))abrir(v.slice(4),'sugestoes');else abrir(v,'avisos')});
  d.open||d.showModal();d.querySelector('.x').blur()}
 const botaoResumo=document.createElement('button');botaoResumo.className='mostra res';botaoResumo.innerHTML=ic('relogio')+'Resumo do dia';botaoResumo.onclick=resumoDia;document.getElementById('moldura').append(botaoResumo);
-if(!d.open&&guarda.le('esc_resumo_'+window.ESC_EU.uid,'')!==E.hoje){guarda.poe('esc_resumo_'+window.ESC_EU.uid,E.hoje);resumoDia()}
+// a reunião do dia vem primeiro (calendario.js a chama aos 2,5 s); o resumo entra quando ela acaba ou é pulada
+const chaveResumo='esc_resumo_'+window.ESC_EU.uid;
+if(guarda.le(chaveResumo,'')!==E.hoje)setTimeout(function espera(){if(reuniao!==null||d.open)return setTimeout(espera,500);guarda.poe(chaveResumo,E.hoje);resumoDia()},3000);
