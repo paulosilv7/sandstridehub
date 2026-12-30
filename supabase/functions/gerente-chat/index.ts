@@ -1,5 +1,6 @@
 // Gerentes do Escritório: conversa com um sócio (JWT) e investigação diária (x-fin-token).
-// As ferramentas são consultas fixas no banco. Não mudam preço, anúncio nem pedido; em conversa com um sócio, podem ajustar uma sugestão própria ainda aberta.
+// As ferramentas são consultas fixas no banco. Não mudam preço, anúncio nem pedido; em conversa com um sócio, podem ajustar uma sugestão própria,
+// montar a lista para pausar anúncios (o sócio aprova no cartão, por gerente-anuncios) e guardar o que o sócio ensinou (esc_memoria).
 // Teto de gasto: US$ 5 por mês somando tudo que os gerentes usam de IA.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -41,6 +42,7 @@ async function ajustar(a: any, gerente: string, feitos: number[], seco = false) 
     return j.ok ? `Proposta ajustada, falta o sócio aprovar. ${j.resumo}` : `Não ajustei: ${j.motivo ?? "não consegui falar com o Mercado Livre agora"}`;
   }
   const texto = String(a.texto ?? "").trim().slice(0, 1500), d: any = s.dados ?? {};
+  if (s.tipo === "pausar") return "para mudar esta lista, use preparar_anuncios: a nova substitui a antiga";
   if (!["ensinar", "fabrica", "conferir"].includes(s.tipo)) return "esse tipo de sugestão é uma análise, não dá para ajustar; converse sobre ela";
   if (texto.length < 10) return "escreva o texto completo";
   const novo = s.tipo === "fabrica" ? "Mensagem pronta:\n" + texto : s.tipo === "ensinar" ? `${String(s.tarefa_texto).split("\n\nO que ela vai aprender")[0]}\n\nO que ela vai aprender (ajustado a pedido de um sócio):\n${texto}` : texto;
@@ -55,6 +57,41 @@ async function abertas(gerente: string, id?: number) {
   if (!data?.length) return "";
   return `\n- Suas sugestões abertas estão abaixo. Se o sócio propuser outra coisa para uma delas e o pedido estiver claro, use ajustar_sugestao e responda em uma ou duas frases o que mudou e o efeito no lucro, se houver. Se faltar informação, se você discordar com base nos dados ou se for uma pergunta, não ajuste: converse e termine com uma pergunta clara. O sócio decide: se ele insistir, ajuste. Você só consegue trocar preço para baixo e texto: não ofereça agendar data, subir preço nem outra ação que não tem. Nunca diga que algo foi aplicado, só que a proposta mudou e espera a aprovação.\n${data.map((s: any) => `[${s.id}${s.id === id ? ", é desta que o sócio está falando" : ""}] ${s.tipo} · ${s.titulo} · ${s.texto}${s.id === id ? `\n${String(s.tarefa_texto).slice(0, 2500)}` : ""}`).join("\n")}`;
 }
+// Rafael monta a lista exata nas lojas; pausar de verdade só com o sim de um sócio no cartão
+const PAUSAR = F("preparar_anuncios", "Acha nas lojas os anúncios de um modelo e prepara o cartão para pausar (desativar) ou religar em lote. Não pausa nada sozinho: o sócio confirma no cartão, que aparece logo abaixo da sua resposta. Nunca exclui anúncio. Leva até um minuto.", {
+  modelo: { type: "string", description: "Nome do modelo como está no SKU, sem espaço nem hífen: WMAX, ROSS, FOOTWEAR, CAMPION" }, quais: { type: "string", enum: ["kits", "um_par", "todos"] }, marketplace: { ...mkt, description: "null = todas as lojas" }, acao: { type: "string", enum: ["pausar", "reativar"] } });
+async function prepararAnuncios(a: any, feitos: number[], seco: boolean) {
+  const r = await fetch(`${URL_}/functions/v1/gerente-anuncios`, { method: "POST", signal: AbortSignal.timeout(110_000), headers: { "Content-Type": "application/json", "x-fin-token": await segredo() }, body: JSON.stringify({ preparar: { ...a, seco } }) }).catch(() => null);
+  const j: any = await r?.json().catch(() => ({}));
+  if (!j?.ok) return `NÃO preparei nada: ${j?.motivo ?? "as lojas não responderam agora"}`;
+  if (seco) feitos.push(0);
+  if (seco) return `Lista pronta no cartão, falta o sócio confirmar. ${j.acoes} anúncios. ${j.por}`;
+  feitos.push(j.id);
+  return `Lista pronta no cartão, falta o sócio confirmar. ${j.resumo}`;
+}
+// o que os sócios ensinam na conversa fica guardado e volta em toda conversa e investigação
+const LEMBRAR = F("lembrar", "Guarda para sempre algo que o sócio disse. regra = preferência, decisão, critério ou fato do negócio que vale para as próximas vezes. pedido = algo que ele pediu e você não tem ferramenta para fazer.", {
+  tipo: { type: "string", enum: ["regra", "pedido"] }, texto: { type: "string", description: "Uma frase curta que se entende sozinha, sem data relativa" }, substitui: { type: ["integer", "null"], description: "número da memória que esta corrige, se houver" } });
+async function lembrar(a: any, gerente: string, quem: string | null, guardou: string[], seco: boolean) {
+  const texto = String(a.texto ?? "").trim().slice(0, 500);
+  if (texto.length < 5) return "escreva o que guardar";
+  if (!seco) {
+    const { error } = await db.from("esc_memoria").insert({ gerente, tipo: a.tipo === "pedido" ? "pedido" : "regra", texto, criado_por: quem });
+    if (error) return "não consegui guardar";
+    if (Number(a.substitui)) await db.from("esc_memoria").update({ apagado_em: new Date().toISOString() }).eq("id", Number(a.substitui)).eq("gerente", gerente).is("apagado_em", null);
+  }
+  guardou.push(texto);
+  return "guardado";
+}
+async function memorias(gerente: string, conversa = false) {
+  const { data } = await db.from("esc_memoria").select("id, tipo, texto").eq("gerente", gerente).is("apagado_em", null).order("id", { ascending: false }).limit(60);
+  const l = (data ?? []).filter((m: any) => conversa || m.tipo === "regra").reverse();
+  return (l.length ? `\n- O que os sócios já te ensinaram (siga sempre):\n${l.map((m: any) => `[${m.id}] ${m.tipo === "pedido" ? "pedido que você ainda não consegue fazer: " : ""}${m.texto}`).join("\n")}` : "")
+    + (conversa ? "\n- Quando o sócio disser algo que vale para as próximas vezes (um critério, uma preferência, um porquê), chame lembrar antes de responder. Não guarde pergunta, número do dia nem o que já está na lista." : "");
+}
+// trava: se nada foi feito nesta resposta, ela não pode dizer que foi
+const DISSE_QUE_FEZ = /\b(pausei|desativei|religuei|reativei|ajustei|alterei|mudei|apliquei|exclu[ií]|preparei)\b|\b(foi|foram|ficou|ficaram|est[áa]|est[ãa]o|j[áa])\s+(\w+\s+)?(pausad|desativad|ajustad|alterad|aplicad|reativad|mudad|preparad)[oa]s?\b/i;
+
 const local = (x: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(x));
 async function usar(nome: string, a: any, gerente: string) {
   const [fn, args] = ({ vendas: ["g_vendas", { p_ini: a.inicio, p_fim: a.fim, p_por: a.por, p_mkt: a.marketplace }],
@@ -72,6 +109,7 @@ async function usar(nome: string, a: any, gerente: string) {
       por[k] = (por[k] ?? 0) + 1;
     }
     o.nossos_pedidos_por_prazo = por;
+    o.contagem = { total_pendente: o.pedidos.total, nossos_para_embalar: o.pedidos.nossos.length, esperando_proximo_corte_da_fabrica: (o.pedidos.corte ?? []).length, ja_mandados_para_a_fabrica: Number(o.pedidos.fabrica?.hoje ?? 0) + Number(o.pedidos.fabrica?.antes ?? 0) };
   }
   // o banco devolve horários em UTC; o modelo lê como se fosse o de Brasília
   return JSON.stringify(o).replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(\+00:00|Z)/g, local).slice(0, 12_000);
@@ -105,9 +143,10 @@ function regras(gerente: string) {
   return `Você trabalha na Sandstride e cuida de ${PAPEL[gerente]}. A Sandstride é uma loja de tênis de Nova Serrana (MG) que vende no Mercado Livre, na Shopee e no TikTok Shop. Fala com os sócios Paulo e Lucas, em português do Brasil. Hoje é ${hoje}, agora são ${local(new Date().toISOString()).slice(-5)} em Brasília; o dia de hoje ainda está incompleto.
 - Todo número que você disser precisa ter saído de uma ferramenta nesta conversa. Se não tiver o dado, diga que não tem. Nunca estime por conta própria.
 - Separe o que os dados mostram do que é hipótese sua.
-- Horários já estão no de Brasília. Pedido "nosso" é o que a própria Sandstride embala (não foi para a fábrica).
+- Horários já estão no de Brasília. Pedido "nosso" é o que a própria Sandstride embala. "corte" são pedidos da Pechincha pagos depois do último lote de etiquetas: AINDA NÃO foram para a fábrica, esperam o próximo corte, e não são nossos nem atrasados. "pronta" só quer dizer que a loja já liberou a etiqueta. "fabrica" conta os que já foram mandados.
 - Ao comparar períodos ou citar uma semana, diga sempre as datas (dia/mês a dia/mês).
-- Você só consulta. Não muda preço, anúncio, pedido nem estoque; se algo precisa ser feito, proponha e diga o que um sócio aprovaria.
+- Você não muda preço, anúncio, pedido nem estoque sozinho: prepara, e um sócio confirma.${gerente === "vendas" ? " Se o sócio mandar pausar, desativar ou religar anúncios, chame preparar_anuncios na hora, sem discutir, e diga que é só confirmar no cartão abaixo." : ""}
+- Só diga que fez, preparou ou ajustou algo se a ferramenta respondeu que deu certo nesta resposta. Se ela disse que não, ou se você não tem ferramenta para o pedido, diga com todas as letras que não fez e guarde o pedido com lembrar.
 - Traga a resposta pronta: investigue antes de falar e não devolva a tarefa de analisar para os sócios.
 - Escreva simples e curto, sem markdown, sem tabelas e sem jargão. Valores em reais.`;
 }
@@ -118,21 +157,33 @@ async function gasto() {
   return (l ?? []).reduce((a: number, x: any) => a + Number(x.custo_usd ?? 0), 0);
 }
 
-async function pensar(mensagens: any[], gerente: string, modelo: string, origem: string, formato?: any, ajustes?: number[], seco = false) {
+type Conversa = { ajustou: number[]; guardou: string[]; quem: string | null; seco: boolean };
+async function pensar(mensagens: any[], gerente: string, modelo: string, origem: string, formato?: any, c?: Conversa) {
+  const ferramentas = c ? [...FERRAMENTAS, AJUSTAR, LEMBRAR, ...(gerente === "vendas" ? [PAUSAR] : [])] : FERRAMENTAS;
+  let corrigido = false;
   for (let volta = 0; volta < 7; volta++) {
     const r = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", signal: AbortSignal.timeout(90_000),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("OPENAI_API_KEY")}` },
-      body: JSON.stringify({ model: modelo, reasoning_effort: "none", max_completion_tokens: 1200, messages: mensagens, tools: ajustes ? [...FERRAMENTAS, AJUSTAR] : FERRAMENTAS, tool_choice: volta === 6 ? "none" : "auto", ...(formato ? { response_format: { type: "json_schema", json_schema: formato } } : {}) }) });
+      body: JSON.stringify({ model: modelo, reasoning_effort: "none", max_completion_tokens: 1200, messages: mensagens, tools: ferramentas, tool_choice: volta === 6 ? "none" : "auto", ...(formato ? { response_format: { type: "json_schema", json_schema: formato } } : {}) }) });
     const j: any = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`OpenAI ${r.status}: ${String(j?.error?.message ?? "").slice(0, 150)}`);
     await db.rpc("sandy_registrar_uso", { p_origem: origem, p_conversa: null, p_modelo: modelo, p_entrada: j.usage?.prompt_tokens ?? 0, p_cache: j.usage?.prompt_tokens_details?.cached_tokens ?? 0, p_saida: j.usage?.completion_tokens ?? 0 });
     const m = j.choices?.[0]?.message;
-    if (!m?.tool_calls?.length) return String(m?.content ?? "");
+    if (!m?.tool_calls?.length) {
+      const dito = String(m?.content ?? "");
+      if (c && !c.ajustou.length && !corrigido && volta < 6 && DISSE_QUE_FEZ.test(dito.replace(/\b(n[ãa]o|nada|nenhum\w*)\s+([\wÀ-ÿ]+\s+){0,2}[\wÀ-ÿ]+/gi, ""))) {
+        corrigido = true;
+        mensagens.push({ role: "assistant", content: dito }, { role: "system", content: "Conferência: nesta resposta nenhuma ferramenta mudou nem preparou nada. Se o sócio deu uma ordem que você tem ferramenta para atender, use agora. Se não tem, guarde com lembrar (tipo pedido) e diga claramente que não fez e por quê. Se você só citou algo do passado que os dados mostram, repita a resposta. Escreva a resposta final sem mencionar esta conferência." });
+        continue;
+      }
+      return dito;
+    }
     mensagens.push(m);
     for (const t of m.tool_calls) {
       let a: any = {};
       try { a = JSON.parse(t.function.arguments || "{}"); } catch (_) { /* segue vazio */ }
-      mensagens.push({ role: "tool", tool_call_id: t.id, content: ajustes && t.function.name === "ajustar_sugestao" ? await ajustar(a, gerente, ajustes, seco) : await usar(t.function.name, a, gerente) });
+      mensagens.push({ role: "tool", tool_call_id: t.id, content: !c ? await usar(t.function.name, a, gerente) : t.function.name === "ajustar_sugestao" ? await ajustar(a, gerente, c.ajustou, c.seco)
+        : t.function.name === "lembrar" ? await lembrar(a, gerente, c.quem, c.guardou, c.seco) : t.function.name === "preparar_anuncios" && gerente === "vendas" ? await prepararAnuncios(a, c.ajustou, c.seco) : await usar(t.function.name, a, gerente) });
     }
   }
   return "";
@@ -146,7 +197,7 @@ const ACHADO = { name: "achado", strict: true, schema: { type: "object", additio
 
 async function investigar() {
   if (await gasto() >= TETO) return { pulou: "teto do mês" };
-  const texto = await pensar([{ role: "system", content: regras("vendas") + await perfil("vendas") },
+  const texto = await pensar([{ role: "system", content: regras("vendas") + await memorias("vendas") + await perfil("vendas") },
     { role: "user", content: "Investigue o seu setor hoje, por conta própria. Comece pelo historico. Depois olhe o todo: vendas por dia nos últimos 21 dias e por marketplace e loja, semana contra semana. O assunto do dia é o que mais pesa no dinheiro: se a queda ou alta é geral, fale do todo e de onde ela se concentra, não de um único produto. Só então aprofunde nos anúncios. Traga UM achado que ainda não foi avisado nem recusado, com uma proposta concreta. Se não houver nada que valha, diga que não vale." }],
     "vendas", "gpt-6.1-terra", "gerente_investiga", ACHADO);
   const a = JSON.parse(texto || "{}");
@@ -168,8 +219,8 @@ Deno.serve(async (req) => {
         if (!PAPEL[b.gerente] || !b.texto) return resp({ erro: "Escreva a pergunta." }, 400);
         if (await gasto() >= TETO) return resp({ erro: "teto do mês" }, 429);
         const usadas: any[] = [];
-        const mensagens = [{ role: "system", content: regras(b.gerente) + await perfil(b.gerente) + await abertas(b.gerente, Number(b.sugestao) || 0) }, { role: "user", content: String(b.texto) }];
-        const resposta = await pensar(mensagens, b.gerente, "gpt-6-luna", "gerente_chat", undefined, [], true);
+        const mensagens = [{ role: "system", content: regras(b.gerente) + await memorias(b.gerente, true) + await perfil(b.gerente) + await abertas(b.gerente, Number(b.sugestao) || 0) }, { role: "user", content: String(b.texto) }];
+        const resposta = await pensar(mensagens, b.gerente, "gpt-6-luna", "gerente_chat", undefined, { ajustou: [], guardou: [], quem: null, seco: true });
         for (const m of mensagens as any[]) for (const t of m.tool_calls ?? []) usadas.push(`${t.function.name} ${t.function.arguments}`);
         return resp({ ok: true, resposta, usadas });
       }
@@ -183,15 +234,15 @@ Deno.serve(async (req) => {
     if (!PAPEL[gerente] || !texto) return resp({ erro: "Escreva a pergunta." }, 400);
     if (await gasto() >= TETO) return resp({ erro: "O limite de US$ 5 deste mês acabou. Volto no mês que vem." }, 429);
     const { data: antes } = await db.from("esc_mensagens").select("de, texto").eq("usuario_id", u.user.id).eq("gerente", gerente).order("id", { ascending: false }).limit(10);
-    const ajustou: number[] = [], sug = Number(b.sugestao) || 0;
+    const feito: Conversa = { ajustou: [], guardou: [], quem: u.user.id, seco: false }, sug = Number(b.sugestao) || 0;
     const { data: qual } = sug ? await db.from("esc_sugestoes").select("titulo").eq("id", sug).eq("gerente", gerente).maybeSingle() : { data: null };
     const dito = qual ? `Sobre a sugestão "${qual.titulo}": ${texto}` : texto;
-    const resposta = (await pensar([{ role: "system", content: regras(gerente) + await perfil(gerente) + await abertas(gerente, sug) },
+    const resposta = (await pensar([{ role: "system", content: regras(gerente) + await memorias(gerente, true) + await perfil(gerente) + await abertas(gerente, sug) },
       ...(antes ?? []).reverse().map((m: any) => ({ role: m.de === "socio" ? "user" : "assistant", content: m.texto })),
-      { role: "user", content: dito }], gerente, "gpt-6-luna", "gerente_chat", undefined, ajustou)).trim();
+      { role: "user", content: dito }], gerente, "gpt-6-luna", "gerente_chat", undefined, feito)).trim();
     if (!resposta) return resp({ erro: "Não consegui terminar a análise. Pergunte de um jeito mais direto." }, 502);
     await db.from("esc_mensagens").insert([{ gerente, usuario_id: u.user.id, de: "socio", texto: dito }, { gerente, usuario_id: u.user.id, de: "gerente", texto: resposta }]);
-    return resp({ ok: true, resposta, ajustou });
+    return resp({ ok: true, resposta, ajustou: feito.ajustou, guardou: feito.guardou });
   } catch (e) {
     console.error("gerente-chat", e);
     return resp({ erro: "Não consegui responder agora.", detalhe: String((e as Error).message).slice(0, 200) }, 500);
