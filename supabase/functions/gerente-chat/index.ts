@@ -27,6 +27,7 @@ const FERRAMENTAS = [
   F("operacao", "Pedidos pendentes, fábrica, cancelados e estoque próprio agora.", {}),
   F("historico", "Avisos abertos e sugestões que este gerente já fez, com o que os sócios decidiram.", {}),
 ];
+const local = (x: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(x));
 async function usar(nome: string, a: any, gerente: string) {
   const [fn, args] = ({ vendas: ["g_vendas", { p_ini: a.inicio, p_fim: a.fim, p_por: a.por, p_mkt: a.marketplace }],
     comparar: ["g_comparar", { a_ini: a.antes_inicio, a_fim: a.antes_fim, b_ini: a.depois_inicio, b_fim: a.depois_fim, p_mkt: a.marketplace }],
@@ -34,7 +35,18 @@ async function usar(nome: string, a: any, gerente: string) {
     operacao: ["g_operacao", {}], historico: ["g_historico", { p_gerente: gerente }] } as any)[nome] ?? [];
   if (!fn) return "ferramenta desconhecida";
   const { data: r, error } = await db.rpc(fn, args);
-  return error ? `erro: ${error.message}` : JSON.stringify(r).slice(0, 12_000);
+  if (error) return `erro: ${error.message}`;
+  const o: any = r;
+  if (nome === "operacao" && o?.pedidos?.nossos) { // já contado: o modelo erra ao contar lista
+    const por: Record<string, number> = {};
+    for (const x of o.pedidos.nossos) {
+      const k = x.prazo ? `${x.mkt}, prazo ${local(x.prazo)}${new Date(x.prazo) < new Date() ? " (VENCIDO)" : ""}` : `${x.mkt}, sem prazo informado`;
+      por[k] = (por[k] ?? 0) + 1;
+    }
+    o.nossos_pedidos_por_prazo = por;
+  }
+  // o banco devolve horários em UTC; o modelo lê como se fosse o de Brasília
+  return JSON.stringify(o).replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(\+00:00|Z)/g, local).slice(0, 12_000);
 }
 
 const PAPEL: Record<string, string> = {
@@ -47,6 +59,7 @@ function regras(gerente: string) {
   return `Você é o ${PAPEL[gerente]} da Sandstride, loja de tênis de Nova Serrana (MG) que vende no Mercado Livre, na Shopee e no TikTok Shop. Fala com os sócios Paulo e Lucas, em português do Brasil. Hoje é ${hoje}; o dia de hoje ainda está incompleto.
 - Todo número que você disser precisa ter saído de uma ferramenta nesta conversa. Se não tiver o dado, diga que não tem. Nunca estime por conta própria.
 - Separe o que os dados mostram do que é hipótese sua.
+- Horários já estão no de Brasília. Pedido "nosso" é o que a própria Sandstride embala (não foi para a fábrica).
 - Ao comparar períodos ou citar uma semana, diga sempre as datas (dia/mês a dia/mês).
 - Você só consulta. Não muda preço, anúncio, pedido nem estoque; se algo precisa ser feito, proponha e diga o que um sócio aprovaria.
 - Traga a resposta pronta: investigue antes de falar e não devolva a tarefa de analisar para os sócios.
