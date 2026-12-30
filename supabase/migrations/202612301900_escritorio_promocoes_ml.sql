@@ -6,21 +6,27 @@ begin
   if position('preco_ml' in d) = 0 then raise exception 'esc_sugerir não foi alterada'; end if;
   execute d;
 end $$;
+drop function if exists public.g_promo_base(int);
 create or replace function public.g_promo_base(p_n int default 25)
-returns table(loja_id uuid, loja text, anuncio text, vendidos bigint, produto text, custo numeric, pares int, imposto numeric, cg_par numeric, cg_pedido numeric)
+returns table(loja_id uuid, loja text, anuncio text, vendidos bigint, produto text, custo numeric, pares int, imposto numeric, cg_par numeric, cg_pedido numeric, cores text)
 language sql stable security definer set search_path = public as $$
   with v as (
     select p.loja_id, i.anuncio_id, i.produto_id, i.sku, i.quantidade, p.dia, p.aliquota_imposto, p.custos_gerais_par, p.custos_gerais_pedido, p.pago_em
     from lucro_itens i join lucro_pedidos p on p.id = i.pedido_id join lojas l on l.id = p.loja_id
     where l.marketplace = 'mercado_livre' and l.ativa and p.cancelado_em is null and p.dia > current_date - 30 and i.anuncio_id like 'MLB%' and i.produto_id is not null)
+  , c as ( -- cores que o anúncio vendeu: um anúncio pode misturar várias, e o preço muda todas
+    select t.loja_id, t.anuncio_id, count(*) n, min(t.cor) uma, string_agg(lower(t.cor) || ' ' || t.q, ', ' order by t.q desc) txt
+    from (select v.loja_id, v.anuncio_id, initcap(trim(split_part(v.sku, '|', 2))) cor, sum(v.quantidade) q from v group by 1, 2, 3) t
+    where t.cor <> '' group by 1, 2)
   select v.loja_id, l.nome, v.anuncio_id, sum(v.quantidade),
-    (array_agg(pr.nome order by v.pago_em desc))[1] || coalesce(' ' || lower(mode() within group (order by nullif(trim(split_part(v.sku, '|', 2)), ''))), ''),
+    (array_agg(pr.nome order by v.pago_em desc))[1] || coalesce(case when max(c.n) = 1 then ' ' || lower(max(c.uma)) else ' (' || max(c.n) || ' cores)' end, ''),
     round(sum(lucro_custo_em(v.produto_id, v.dia) * v.quantidade) / sum(v.quantidade), 2),
     max(coalesce(pr.pares, 1))::int,
     (array_agg(v.aliquota_imposto order by v.pago_em desc))[1],
     (array_agg(v.custos_gerais_par order by v.pago_em desc))[1],
-    (array_agg(v.custos_gerais_pedido order by v.pago_em desc))[1]
-  from v join lojas l on l.id = v.loja_id join lucro_produtos pr on pr.id = v.produto_id
+    (array_agg(v.custos_gerais_pedido order by v.pago_em desc))[1],
+    max(c.txt)
+  from v join lojas l on l.id = v.loja_id join lucro_produtos pr on pr.id = v.produto_id left join c on c.loja_id = v.loja_id and c.anuncio_id = v.anuncio_id
   group by v.loja_id, l.nome, v.anuncio_id order by 4 desc limit p_n
 $$;
 revoke all on function public.g_promo_base(int) from public, anon, authenticated;

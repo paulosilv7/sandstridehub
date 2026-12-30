@@ -81,10 +81,11 @@ async function analisar() {
         if (sobra !== null) opcoes.push({ id: p.id, tipo: p.type, nome: p.name, preco, doML, sobra, ini: p.start_date, fim: p.finish_date });
       }
       const boas = opcoes.filter((o) => o.sobra >= LUCRO_MIN);
-      // primeiro as que o ML ajuda a pagar (menor preço); senão, campanha de tráfego no preço que já está
-      const melhor = boas.filter((o) => o.doML > 0).sort((x, y) => x.preco - y.preco)[0] ?? boas.sort((x, y) => y.preco - x.preco)[0];
-      if (!melhor) continue;
       const agora = await conta(atual, 0);
+      // campanha que o ML ajuda a pagar só se ainda sobrar pelo menos metade do que sobra hoje; senão, a de tráfego que menos mexe no preço
+      const piso = Math.max(LUCRO_MIN, (agora ?? 0) / 2);
+      const melhor = boas.filter((o) => o.doML > 0 && o.sobra >= piso).sort((x, y) => x.preco - y.preco)[0] ?? boas.filter((o) => !o.doML && o.sobra >= piso).sort((x, y) => y.preco - x.preco)[0];
+      if (!melhor) continue;
       achados.push({ a, atual, original, agora, melhor, opcoes, fora: opcoes.length - boas.length });
     } catch (e) { falhas.push(`${a.anuncio}: ${(e as Error).message}`); }
   }
@@ -94,7 +95,7 @@ async function analisar() {
     const linha = (o: any) => `${o === m ? "→ " : ""}${o.nome}: cliente paga ${R(o.preco)}${o.doML ? `, o ML banca ${R(o.doML)}` : ""} · sobra ${R(o.sobra)}${o.fim ? ` (${dia(o.ini)} a ${dia(o.fim)})` : ""}`;
     const titulo = m.preco < atual - 0.5 ? `${a.produto}: campanha a ${R(m.preco)}` : `${a.produto}: entrar na campanha sem baixar o preço`;
     const texto = `${m.nome}. ${m.preco < atual - 0.5 ? `Hoje ${R(atual)}, passa a ${R(m.preco)}` : `Fica em ${R(m.preco)}`}${m.doML ? `, o ML banca ${R(m.doML)}` : ""} e sobra ${R(m.sobra)} por venda.`;
-    const detalhe = [`Anúncio ${a.anuncio} (${a.loja}) · ${a.vendidos} vendas em 30 dias`, `Preço original: ${R(original)} (não muda)`, `Hoje: ${R(atual)}${agora !== null ? ` · sobra ${R(agora)}` : ""}`, "",
+    const detalhe = [`Anúncio ${a.anuncio} (${a.loja}) · ${a.vendidos} vendas em 30 dias`, `Preço original: ${R(original)} (não muda)`, a.cores ? `Cores vendidas em 30 dias: ${a.cores}. O preço muda em todas.` : "", `Hoje: ${R(atual)}${agora !== null ? ` · sobra ${R(agora)}` : ""}`, "",
       ...opcoes.sort((x: any, y: any) => y.preco - x.preco || y.sobra - x.sobra).filter((o: any, i: number, l: any[]) => o === m || !l.some((p: any, j: number) => p !== o && p.nome === o.nome && p.preco === o.preco && (p === m || j < i))).map(linha), "", fora ? `${fora} opção(ões) ficaram de fora: sobraria menos de ${R(LUCRO_MIN)}.` : "",
       "Contas estimadas com a tarifa do ML e o frete de vendas parecidas, sem anúncios patrocinados."].filter((x, i, l) => x !== "" || l[i - 1] !== "").join("\n");
     const { error: e } = await db.from("esc_sugestoes").insert({ gerente: "vendas", tipo: "preco_ml", grupo: "preco_ml:" + a.anuncio, alvo: a.anuncio, titulo: titulo.slice(0, 160), texto: texto.slice(0, 400), tarefa_titulo: titulo.slice(0, 160), tarefa_texto: detalhe, para: "Paulo", app: "lucro", medida: "Vendas em 30 dias", antes: a.vendidos, prazo_dias: 30, status: "aberta",
