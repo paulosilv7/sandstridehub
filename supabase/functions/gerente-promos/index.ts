@@ -41,7 +41,8 @@ async function ml(lojaId: string, m: Mapa, avisos: any) {
         if (!Array.isArray(lista)) { resta.push(id); avisos.ultimo_erro = r?.status ?? 0; return; }
         for (const p of lista) {
           if (p.status !== "started" && p.status !== "pending") continue;
-          const fim = p.finish_date ? new Date(p.finish_date).toISOString() : null;
+          // o ML manda a data sem fuso, no horário de Brasília
+          const cru = String(p.finish_date ?? ""), fim = cru ? new Date(/(Z|[+-]\d\d:?\d\d)$/.test(cru) ? cru : cru + "-03:00").toISOString() : null;
           // desconto individual não tem número de campanha: agrupa pelo dia em que termina
           soma(m, String(p.id ?? `${p.type}:${fim?.slice(0, 10) ?? "sem-fim"}`), { tipo: String(p.type), nome: p.name ?? null, fim }, id);
         }
