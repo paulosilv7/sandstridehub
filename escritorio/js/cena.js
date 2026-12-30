@@ -66,7 +66,11 @@ function volta8(iso){const p=proxUtil(iso),n=difD(iso,p);return util(iso)&&pres.
 function bilhete(id){const s=novos(G[id]).length,f=feriado(pres.iso),fim=dow(pres.iso)%6===0;return(f?'Folga: '+f+'. ':fim?'Folga de fim de semana. ':pres.h>=17?'Fui às '+(pres.h>=21&&urgente48(id,pres.iso,20)?'21h':'17h')+'. ':'Ainda não cheguei. ')+(s?'Deixei '+s+(s>1?' avisos':' aviso')+' para você. ':'')+'Volto '+volta8(pres.iso)+'.'}
 // aniversário de contratação
 const anos=id=>{const d=isoSP(new Date(DESDE[id]||1798554000000));return pres.iso.slice(5)===d.slice(5)?+pres.iso.slice(0,4)-+d.slice(0,4):0};
-const cumpre=id=>{const n=anos(id);return n<1?'':'Hoje faço '+n+(n>1?' anos':' ano')+' de casa.'};
+// aniversário do próprio funcionário; no fim de semana ou feriado, comemora no dia útil anterior
+const NIVER={vendas:'05-14',atend:'08-21',oper:'11-06'};
+const nascimento=id=>{if(NIVER[id])return NIVER[id];let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return String(1+h%12).padStart(2,'0')+'-'+String(1+(h>>>4)%28).padStart(2,'0')};
+const niver=id=>!!G[id]&&antUtil(pres.iso.slice(0,4)+'-'+nascimento(id))===pres.iso;
+const cumpre=id=>{if(niver(id))return'Hoje é meu aniversário! Bolo às 15h.';const n=anos(id);return n<1?'':'Hoje faço '+n+(n>1?' anos':' ano')+' de casa.'};
 // data de venda chegando: o Vendas cobra promoção e estoque
 function datasNoTime(){const f=proxima(pres.iso,1),n=difD(pres.iso,f[2]),l=G.vendas.av,i=l.findIndex(a=>a.dataV);if(i>=0)l.splice(i,1);if(n<=20)l.push({id:'data:'+f[0]+f[2].slice(0,4),dataV:1,t:'Preparar: '+f[1],loja:n?'Faltam '+plural(n,'dia','dias'):'É hoje',prazo:brD(f[2]),fim:null,urg:n<8,an:'É data de venda. Quanto antes a promoção e a numeração estiverem prontas, melhor.',sol:['Programar os descontos da data','Conferir o estoque dos modelos que mais saem']});contar()}
 function hora(){return previa&&previa.h!==null?previa.h:horaReal()}
