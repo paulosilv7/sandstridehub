@@ -25,6 +25,6 @@ let lidoEm=Date.now(),lendo=false;const selo=document.getElementById('selo'),mar
 async function atualiza(){if(lendo||document.hidden)return;lendo=true;try{const r=await SB.rpc('esc_painel');if(r.error)throw r.error;const antes=E.funcionarios.map(f=>f.id+f.nome+f.vaga).join();E=r.data;lidoEm=Date.now();
   if(!d.open&&E.funcionarios.filter(f=>!f.fixo).map(f=>f.id).sort().join()!==TIME.equipe.map(f=>f.id).sort().join()&&antes!==E.funcionarios.map(f=>f.id+f.nome+f.vaga).join())return location.reload();
   lidos.clear();E.lidos.forEach(x=>lidos.add(x));contaSugestoes();if(!d.open){TIME.folgas=E.config.folgas||{};TIME.datas=E.config.datas||{};TIME.ferias=E.config.ferias||{}}
-  mastiga();TOTAL=N.total;PROG=Math.min(1,TOTAL/ALVO);datasNoTime();if(reuniao===null)montaFalas();base=null;contar();marcaHora();selo.classList.remove('velho')}
+  for(const f of E.funcionarios)if(G[f.id])G[f.id].cargo=seg(f.cargo);mastiga();TOTAL=N.total;PROG=Math.min(1,TOTAL/ALVO);datasNoTime();if(reuniao===null)montaFalas();base=null;contar();marcaHora();selo.classList.remove('velho')}
  catch{selo.textContent='Sem atualizar desde '+new Date(lidoEm).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});selo.classList.add('velho')}finally{lendo=false}}
 setInterval(atualiza,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lidoEm>12e4)atualiza()});

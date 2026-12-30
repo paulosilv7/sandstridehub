@@ -97,7 +97,7 @@ const TEMPERAMENTO: Record<string, string> = {
 async function perfil(gerente: string) {
   const { data } = await db.from("esc_funcionarios").select("nome, cargo, perfil").eq("id", gerente).maybeSingle();
   const l = [ESSENCIA[data?.perfil?.e], TEMPERAMENTO[data?.perfil?.t]].filter(Boolean);
-  return `\n- Seu nome é ${data?.nome} e seu cargo é ${data?.cargo}; você ainda não é gerente.${l.length ? ` ${l.join(" ")} A personalidade nunca muda os números nem as regras acima.` : ""}`;
+  return `\n- Seu nome é ${data?.nome} e seu cargo é ${data?.cargo}.${l.length ? ` ${l.join(" ")} A personalidade nunca muda os números nem as regras acima.` : ""}`;
 }
 function regras(gerente: string) {
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());

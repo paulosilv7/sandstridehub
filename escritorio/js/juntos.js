@@ -21,7 +21,7 @@ function ligaJuntos(){if(!SB.channel)return;const c=SB.channel('escritorio',{con
   .on('broadcast',{event:'reuniao'},()=>{if(!livre()||calmo)return;if(d.open)return erroGeral(nomeOutro()+' chamou uma reunião.');sozinho.reunir()})
   .on('broadcast',{event:'festa'},()=>{if(!livre())return;if(d.open)return erroGeral(nomeOutro()+' está comemorando no escritório.');sozinho.comemora()})
   .on('broadcast',{event:'visita'},({payload:p})=>{if(livre()&&!calmo&&!festejo&&!document.hidden){acao=null;visita={...p,t:performance.now()}}})
-  .on('broadcast',{event:'mudou'},()=>{atualiza();VAGAS.le()})
+  .on('broadcast',{event:'mudou'},()=>{atualiza();VAGAS.le();leCarreira()})
   .on('broadcast',{event:'acao'},({payload:p})=>{if(livre()&&!calmo&&!visita&&!document.hidden)sozinho.novaAcao(performance.now(),p.tipo,p)})
   .subscribe(s=>{if(s==='SUBSCRIBED')c.track({visivel:!document.hidden})});
  document.addEventListener('visibilitychange',()=>c.track({visivel:!document.hidden}))}
