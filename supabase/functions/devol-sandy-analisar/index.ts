@@ -16,13 +16,13 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-import { limites, modeloIA } from "../_shared/ia.ts";
+import { limites, modeloFoto } from "../_shared/ia.ts";
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const ORIGEM = "devol-sandy-analisar";
 const BUCKET = "devol-provas";
 const OPENAI = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODELO = modeloIA(Deno.env.get("DEVOL_SANDY_MODELO"));
+const MODELO = modeloFoto(Deno.env.get("DEVOL_SANDY_MODELO"));
 const MAX_FOTOS = 6;
 const ETIQUETA_V = 9;
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });

@@ -3,11 +3,11 @@
 // Só corrige a favor de "conforme"; nunca envia nada ao marketplace. { teste: [ids] } devolve o resultado sem gravar.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { limites, modeloIA } from "../_shared/ia.ts";
+import { limites, modeloFoto } from "../_shared/ia.ts";
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const J = (o: any, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
-const MODELO = modeloIA(Deno.env.get("DEVOL_SANDY_MODELO"));
+const MODELO = modeloFoto(Deno.env.get("DEVOL_SANDY_MODELO"));
 
 const INSTRUCAO = `Você confere tênis devolvidos. Recebe FOTOS DO PACOTE e o CATÁLOGO (fotos oficiais, cada uma com um código).
 1) Conte os PARES de tênis diferentes nas fotos do pacote. O mesmo par em várias fotos conta uma vez. Dois pés iguais são um par; um pé visível dentro da caixa representa o par daquela caixa.

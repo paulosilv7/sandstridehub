@@ -6,12 +6,12 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-import { limites, modeloIA } from "../_shared/ia.ts";
+import { limites, modeloFoto } from "../_shared/ia.ts";
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const CHAVE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const OPENAI = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODELO = modeloIA(Deno.env.get("FIN_MODELO"));
+const MODELO = modeloFoto(Deno.env.get("FIN_MODELO"));
 const SITE = "https://sandstridehub.vercel.app";
 const supabase = createClient(URL_BASE, CHAVE, { auth: { persistSession: false, autoRefreshToken: false } });
 const brl = (v: number) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
