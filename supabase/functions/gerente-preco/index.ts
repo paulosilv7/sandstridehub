@@ -1,6 +1,6 @@
 // Gerente de Vendas: muda preço no Mercado Livre SÓ depois do "Aprovar" de um sócio (etapa 5).
 // Sócio (JWT): { id } = sugestão aberta do tipo preco_ml; o que fazer está em esc_sugestoes.dados.acoes, nunca no corpo do pedido.
-// Banco (x-fin-token): { ver: { loja_id, item } } só lê as promoções; { analisar: true } compara as campanhas e cria as sugestões (não muda nada no ML).
+// Banco (x-fin-token): { ver: { loja_id, item } } só lê as promoções; { analisar: true } compara as campanhas e cria as sugestões; { simular: { id, preco } } troca o preço proposto numa sugestão aberta (nenhum muda nada no ML).
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { ML_API, tokenML } from "../_shared/ml.ts";
@@ -46,13 +46,28 @@ async function fretes(loja: string) {
   };
   return { frete, cupom };
 }
+// quanto sobra numa venda de 1, pela conta do Lucro ao vivo
+function contador(g: any, it: any, a: any, frete: (p: number) => number | null, cupom: (x: string) => number, tarifas: Map<string, number>) {
+  return async (preco: number, doML: number) => {
+    const chave = `${it.category_id}|${it.listing_type_id}|${preco.toFixed(2)}`;
+    if (!tarifas.has(chave)) {
+      const t = await g("GET", `/sites/MLB/listing_prices?price=${preco.toFixed(2)}&listing_type_id=${it.listing_type_id}&category_id=${it.category_id}`);
+      tarifas.set(chave, Number((Array.isArray(t) ? t[0] : t).sale_fee_amount));
+    }
+    const cup = preco * cupom(a.anuncio), f = frete(preco), custo = Number(a.custo);
+    if (f === null || !(custo > 0) || !(tarifas.get(chave)! >= 0)) return null;
+    return preco - cup - (tarifas.get(chave)! - doML) - f - (preco - cup) * Number(a.imposto) - Number(a.cg_par) * a.pares - Number(a.cg_pedido) - custo;
+  };
+}
 async function analisar() {
   const { data: eu } = await db.from("esc_funcionarios").select("perfil").eq("id", "vendas").maybeSingle();
   const parte = PARTE[eu?.perfil?.e] ?? 0.5;
   const { data: base, error } = await db.rpc("g_promo_base", { p_n: 25 });
   if (error) throw new Error(error.message);
   const { data: recentes } = await db.from("esc_sugestoes").select("alvo").eq("tipo", "preco_ml").in("status", ["aprovada", "recusada"]).gt("decidida_em", new Date(Date.now() - 7 * 864e5).toISOString());
-  const pular = new Set((recentes ?? []).map((x: any) => x.alvo));
+  // proposta que um sócio ajustou fica como está até ele decidir
+  const { data: ajustadas } = await db.from("esc_sugestoes").select("alvo").eq("tipo", "preco_ml").eq("status", "aberta").eq("dados->>ajustada", "true");
+  const pular = new Set([...(recentes ?? []), ...(ajustadas ?? [])].map((x: any) => x.alvo));
   const lojas = new Map<string, any>(), tarifas = new Map<string, number>(), achados: any[] = [], falhas: string[] = [];
   for (const a of base ?? []) {
     if (achados.length >= 3) break;
@@ -66,16 +81,7 @@ async function analisar() {
       const ativas = lista.filter((p) => p.status === "started" && Number(p.price) > 0).map((p) => Number(p.price));
       const atual = ativas.length ? Math.min(...ativas) : Number(it.price);
       const original = Number(lista.find((p) => Number(p.original_price) > 0)?.original_price ?? it.price);
-      const conta = async (preco: number, doML: number) => {
-        const chave = `${it.category_id}|${it.listing_type_id}|${preco.toFixed(2)}`;
-        if (!tarifas.has(chave)) {
-          const t = await g("GET", `/sites/MLB/listing_prices?price=${preco.toFixed(2)}&listing_type_id=${it.listing_type_id}&category_id=${it.category_id}`);
-          tarifas.set(chave, Number((Array.isArray(t) ? t[0] : t).sale_fee_amount));
-        }
-        const cup = preco * cupom(a.anuncio), f = frete(preco), custo = Number(a.custo);
-        if (f === null || !(custo > 0) || !(tarifas.get(chave)! >= 0)) return null;
-        return preco - cup - (tarifas.get(chave)! - doML) - f - (preco - cup) * Number(a.imposto) - Number(a.cg_par) * a.pares - Number(a.cg_pedido) - custo;
-      };
+      const conta = contador(g, it, a, frete, cupom, tarifas);
       const opcoes: any[] = [];
       for (const p of lista) {
         if (p.status !== "candidate") continue;
@@ -96,7 +102,7 @@ async function analisar() {
       achados.push({ a, atual, original, agora, melhor, opcoes, fora: opcoes.length - boas.length });
     } catch (e) { falhas.push(`${a.anuncio}: ${(e as Error).message}`); }
   }
-  await db.from("esc_sugestoes").update({ status: "vencida" }).eq("tipo", "preco_ml").eq("status", "aberta");
+  await db.from("esc_sugestoes").update({ status: "vencida" }).eq("tipo", "preco_ml").eq("status", "aberta").is("dados->>ajustada", null);
   for (const { a, atual, original, agora, melhor: m, opcoes, fora } of achados) {
     const dia = (d: string) => d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "";
     const linha = (o: any) => `${o === m ? "→ " : ""}${o.nome}: cliente paga ${R(o.preco)}${o.doML ? `, o ML banca ${R(o.doML)}` : ""} · lucro ${R(o.sobra)}${o.fim ? ` (${dia(o.ini)} a ${dia(o.fim)})` : ""}`;
@@ -113,6 +119,42 @@ async function analisar() {
   return { ok: true, propostas: achados.length, vistos: (base ?? []).length, falhas: falhas.length };
 }
 
+// o sócio pediu outro preço: refaz a conta e troca a proposta da sugestão aberta. Não muda nada no ML.
+async function simular({ id, preco, seco }: { id: number; preco: number; seco?: boolean }) {
+  const { data: s } = await db.from("esc_sugestoes").select("id, alvo, dados, tarefa_texto").eq("id", Number(id)).eq("tipo", "preco_ml").eq("status", "aberta").maybeSingle();
+  const acao = (s?.dados as any)?.acoes?.[0];
+  if (!s || !acao || (s.dados as any).acoes.length !== 1) return { ok: false, motivo: "essa sugestão não está mais aberta" };
+  preco = Math.round(Number(preco) * 100) / 100;
+  const { data: base } = await db.rpc("g_promo_base", { p_n: 200 });
+  const a = (base ?? []).find((x: any) => x.anuncio === acao.item);
+  if (!a) return { ok: false, motivo: "não tenho custo e venda recentes desse anúncio para fazer a conta" };
+  const g = await ml(a.loja_id), { frete, cupom } = await fretes(a.loja_id);
+  const it = await g("GET", `/items/${a.anuncio}?attributes=status,price,category_id,listing_type_id`), lista = await promos(g, a.anuncio);
+  const ativas = lista.filter((p) => p.status === "started" && Number(p.price) > 0).map((p) => Number(p.price));
+  const atual = ativas.length ? Math.min(...ativas) : Number(it.price), original = Number(lista.find((p) => Number(p.original_price) > 0)?.original_price ?? it.price);
+  if (it.status !== "active") return { ok: false, motivo: "o anúncio não está ativo" };
+  if (preco >= atual - 0.5) return { ok: false, motivo: `o anúncio já está em ${R(atual)}, e eu ainda só sei baixar o preço com desconto, não subir` };
+  if (preco > original * 0.95) return { ok: false, motivo: `o desconto precisa ser de pelo menos 5% sobre ${R(original)}, ou seja, até ${R(Math.floor(original * 95) / 100)}` };
+  const cand = lista.filter((p) => p.status === "candidate");
+  const smart = cand.find((p) => p.type === "SMART" && p.ref_id && Math.abs(Number(p.price) - preco) <= 0.5);
+  const deals = cand.filter((p) => p.type === "DEAL" && preco <= Number(p.max_discounted_price) && preco >= Number(p.min_discounted_price ?? 0));
+  const camp = smart ?? deals.find((p) => p.id === acao.promo?.id) ?? deals[0];
+  if (smart) preco = Number(smart.price);
+  const doML = smart ? Math.round(original * Number(smart.meli_percentage ?? 0)) / 100 : 0;
+  const conta = contador(g, it, a, frete, cupom, new Map()), sobra = await conta(preco, doML), antes = await conta(atual, 0);
+  if (sobra === null) return { ok: false, motivo: "não consegui fechar a conta do lucro nesse preço" };
+  const aviso = sobra <= 0 ? " Atenção: dá prejuízo." : sobra < LUCRO_MIN ? ` Fica abaixo do mínimo de ${R(LUCRO_MIN)} por venda.` : "";
+  const onde = camp ? `Campanha ${camp.name}` : "Desconto nosso, de 14 dias, sem campanha do ML";
+  const ini = camp?.start_date && new Date(camp.start_date) > new Date() ? ` Começa em ${camp.start_date.slice(8, 10)}/${camp.start_date.slice(5, 7)}.` : "";
+  const resumo = `${onde}. Hoje ${R(atual)}, passa a ${R(preco)}${doML ? `, o ML banca ${R(doML)}` : ""} e o lucro fica ${R(sobra)} por venda${antes !== null ? ` (hoje ${R(antes)})` : ""}.${ini}${aviso}`;
+  if (seco) return { ok: true, resumo };
+  const titulo = `${a.produto}: ${camp ? "campanha" : "desconto"} a ${R(preco)}`.slice(0, 160);
+  const detalhe = `Ajustado a pedido de um sócio: ${resumo}\n\n${String(s.tarefa_texto).replace(/^Ajustado a pedido[^\n]*\n\n/, "").replace(/→ /g, "")}`.slice(0, 4000);
+  const { data: ok } = await db.from("esc_sugestoes").update({ titulo, texto: resumo.slice(0, 400), tarefa_titulo: titulo, tarefa_texto: detalhe,
+    dados: { ...(s.dados as any), ajustada: true, acoes: [{ loja_id: a.loja_id, item: a.anuncio, preco, exato: true, ...(camp ? { promo: { id: camp.id, tipo: camp.type } } : {}) }] } }).eq("id", s.id).eq("status", "aberta").select("id");
+  return ok?.length ? { ok: true, resumo } : { ok: false, motivo: "essa sugestão acabou de ser decidida" };
+}
+
 // uma ação: { loja_id, item, preco, reativar? } deixa o anúncio no preço combinado (ou menor por campanha do ML), nunca abaixo
 async function aplicar(a: any) {
   const g = await ml(a.loja_id), alvo = Number(a.preco);
@@ -126,7 +168,7 @@ async function aplicar(a: any) {
   if (camp && camp.type === "SMART" && !(Number(camp.price) <= alvo + 0.5)) throw new Error("o ML mudou o valor dessa campanha");
   if (!camp && ativa.length && Math.min(...ativa) <= alvo + 0.5) throw new Error(`já está em R$ ${Math.min(...ativa).toFixed(2)}`);
   // prefere a campanha do próprio ML perto do preço (ele paga parte); senão, desconto nosso de 14 dias
-  const smart = !camp && lista.find((p) => p.status === "candidate" && p.type === "SMART" && p.ref_id && Math.abs(Number(p.price) - alvo) <= 1.5);
+  const smart = !camp && !a.exato && lista.find((p) => p.status === "candidate" && p.type === "SMART" && p.ref_id && Math.abs(Number(p.price) - alvo) <= 1.5);
   const dia = (n: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(Date.now() + n * 864e5) + "T00:00:00";
   // avisa o alerta de preço que a queda é de propósito, senão ele pausa o anúncio
   const marca = await db.from("lucro_preco_intencional").insert({ loja_id: a.loja_id, anuncio_id: a.item, ate: new Date(Date.now() + 14 * 864e5).toISOString(), motivo: "preço aprovado no Escritório", criado_por: a.quem });
@@ -155,6 +197,7 @@ Deno.serve(async (req) => {
     if (req.headers.get("x-fin-token")) {
       if (req.headers.get("x-fin-token") !== await segredo()) return resp({ ok: false }, 401);
       if (b.analisar) return resp(await analisar());
+      if (b.simular) return resp(await simular(b.simular));
       const g = await ml(b.ver.loja_id);
       return resp({ ok: true, promos: await promos(g, b.ver.item) });
     }

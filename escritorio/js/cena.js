@@ -306,7 +306,7 @@ function notebook(x,y,z,cor,esp){const b=tom(cor,.5),luz=tom(cor,1.55);cx(x,y,.9
   const t=[P(x,y+.56,z+esp),P(x+.92,y+.56,z+esp),P(x+.92,y+.66,z+esp+21),P(x,y+.66,z+esp+21)];poly(t,cor,b);{const l=g.createLinearGradient(0,t[2][1],0,t[0][1]);l.addColorStop(0,'#ffffff30');l.addColorStop(.55,'#ffffff08');l.addColorStop(1,'#00000038');poly(t,l)}
   g.strokeStyle=luz;g.lineWidth=1;g.beginPath();g.moveTo(...t[0]);g.lineTo(...t[3]);g.lineTo(...t[2]);g.stroke();
   // a marca no centro da tampa, tom sobre tom, polida no próprio metal
-  if(MARCA.naturalWidth){const [o,q,,u]=[t[3],t[2],0,t[0]],k=.46,h=k*Math.hypot(q[0]-o[0],q[1]-o[1])*MARCA.naturalHeight/MARCA.naturalWidth/Math.hypot(u[0]-o[0],u[1]-o[1]);
+  if(MARCA.naturalWidth){const [o,q,,u]=[t[3],t[2],0,t[0]],k=.2,h=k*Math.hypot(q[0]-o[0],q[1]-o[1])*MARCA.naturalHeight/MARCA.naturalWidth/Math.hypot(u[0]-o[0],u[1]-o[1]);
     if(!notebook.marca){const m=notebook.marca=folha(MARCA.naturalWidth,MARCA.naturalHeight),c=m.getContext('2d');c.drawImage(MARCA,0,0);c.globalCompositeOperation='source-in';const l=c.createLinearGradient(0,0,0,m.height);l.addColorStop(0,'#1b1d24');l.addColorStop(1,'#000');c.fillStyle=l;c.fillRect(0,0,m.width,m.height)}
     g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.transform(q[0]-o[0],q[1]-o[1],u[0]-o[0],u[1]-o[1],o[0],o[1]);g.drawImage(notebook.marca,(1-k)/2,(1-h)/2,k,h);g.restore()}}
 const MACS={paulo:['#3a4560',1.4],lucas:['#a9abb2',2.4]};

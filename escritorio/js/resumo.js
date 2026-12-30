@@ -8,7 +8,7 @@ function ataHoje(){
  if(venc.length)hoje.push(linha('caixa','#f0605a',plural(venc.length,'pedido nosso atrasado','pedidos nossos atrasados'),venc.length===1?nomeSku(venc[0].sku):mk(venc),brD2(venc[0].prazo),'oper'));
  if(hj.length)hoje.push(linha('caixa','#f2b544',plural(hj.length,'pedido nosso para sair','pedidos nossos para sair'),mk(hj),horaSP(hj[0].prazo),'oper'));
  if(+dv.vence24&&dv.primeiras[0])hoje.push(linha('volta','#f2b544',plural(+dv.vence24,'devolução vence','devoluções vencem')+' em 24 horas','Responder em Devoluções',(diaSP(dv.primeiras[0].prazo)===h?'':brD2(dv.primeiras[0].prazo)+' ')+horaSP(dv.primeiras[0].prazo),'/devolucoes/'));
- if(ch.length)hoje.push(linha('fala','#6e9bff',plural(ch.length,'conversa esperando','conversas esperando')+' vocês','A Sandy passou para a equipe','','/chat/'));
+ if(ch.length)hoje.push(linha('fala','#6e9bff',plural(ch.length,'conversa esperando','conversas esperando')+' vocês',G.atend.nome+' passou para a equipe','','/chat/'));
  const ger=(E.sugestoes||[]).filter(x=>x.status==='aberta').slice(0,4).map(s=>linha(ICSG[s.tipo]||'robo','#6e9bff',seg(s.titulo),G[s.gerente].nome+(s.tipo==='analise'?' · ver os números e a proposta':' · espera o seu sim'),'','sug:'+s.gerente));
  // avisos novos que ainda não apareceram em "resolver hoje"
  for(const q of EQ()){const a=novos(G[q]).find(x=>!/^(emb|dev|chat):/.test(x.id));if(a)ger.push(linha('alerta',COR[q],a.t,seg(G[q].nome)+' · aviso novo','',q))}
