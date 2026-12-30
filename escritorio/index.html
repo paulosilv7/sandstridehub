@@ -37,7 +37,7 @@ try {
   const gente = Object.fromEntries((equipe.data || []).map((x) => [x.nome.split(' ')[0].toLowerCase(), x.usuario_id]));
   const eu = gente.lucas === user.id ? 'lucas' : 'paulo';
   Object.assign(window, { ESC: painel.data, ESC_SB: sb, ESC_EQUIPE: gente, ESC_EU: { id: eu, uid: user.id } });
-  for (const n of ['cena', 'dados', 'objetos', 'sugestoes', 'funcionarios', 'placas', 'movimento', 'vida', 'calendario']) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'js/' + n + '.js'; s.onload = ok; s.onerror = erro; document.body.append(s); });
+  for (const n of ['cena', 'dados', 'objetos', 'sugestoes', 'funcionarios', 'placas', 'movimento', 'vida', 'calendario', 'resumo']) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'js/' + n + '.js'; s.onload = ok; s.onerror = erro; document.body.append(s); });
   document.getElementById('tela').hidden = false; carrega.remove();
 } catch (e) { console.error('escritório', e); if (carrega.isConnected && !carrega.querySelector('button')) falha('Não consegui abrir o escritório.'); }
 </script>
