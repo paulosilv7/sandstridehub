@@ -185,4 +185,4 @@ dialog.placa:has(.caminho) .quad{height:min(62dvh,560px)}
 @media(max-width:700px){.hud:has(.apr:not([hidden])){grid-template-columns:repeat(5,1fr)}}
 .sug1 header p{color:#c9c9c9;font-size:13.5px}.vira summary{display:flex;gap:6px;align-items:center;cursor:pointer;color:#9a9a9a;font-size:12px}.vira summary svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2}.vira b{display:block;font-size:13px;margin-top:10px}.vira p{white-space:pre-line;background:#0a0a0a;border-radius:16px;padding:12px 14px;margin-top:8px;font-size:13px;overflow-wrap:anywhere;user-select:text}
 .add.falar{margin:0;width:100%}.add.falar input{flex:1;min-width:0}.ger .conv .conv:empty{display:none}.ger .fsai,.ger .conv .m{overflow-wrap:anywhere}
-.mostra.res{bottom:auto;top:16px}@media(max-width:700px){.mostra.res{top:10px}}
+.mostra.res{bottom:auto;top:16px}.mostra.res svg{width:16px;height:16px}@media(max-width:700px){.mostra.res{top:10px}}
