@@ -90,6 +90,7 @@ function cena(t){const s={};
     if(c<V){a.p=trajeto(cam,c/V);a.modo='anda';a.papel=1}else if(c<V+F){a.p=cam.at(-1);a.modo='chega';a.papel=c<V+900;a.fala=e.fala}else if(c<V*2+F){a.p=trajeto(cam,1-(c-V-F)/V);a.modo='anda';if(c<V+F+2200)s[e.para].fala='Pode deixar.'}else entrega=null;
     inicio=t;return s}
   if(troca){naTroca(s,t);return s}
+  if(typeof trabalhando==='function'&&trabalhando(s,t)&&!visita)return s;
   if(festejo||calmo)return s;
   if(acao){naAcao(s,t);return s}
   proxAcao=proxAcao||acaso(1,2.5);proxVisita=proxVisita||acaso(2,5);
@@ -110,7 +111,7 @@ function climaReuniao(t){if(clima<=.01)return;const [a,b]=P(3.31,2.98,24),n=Math
 const antes={};
 function desenha(id,a,t){const passo=1+Math.floor(t/170)%2,[x,y]=a.p;
   if(a.modo==='casa')return;
-  if(a.modo==='posto'){const pula=festejo&&!calmo?Math.abs(Math.sin(t/170+x))*9:0,e=festejo?1:a.estica||0;gente(x,y,22+pula,id,'costas',!e&&!calmo?1+Math.floor(t/220)%2:0);if(e>0){const [u,v]=P(x,y,22+pula),o=PESSOAS[id],h=24*e;for(const q of [-19,13]){g.fillStyle='#0d0d12';g.fillRect(u+q,v-24-h,8,h+2);g.fillStyle=o.roupa;g.fillRect(u+q+2,v-22-h,4,h);g.fillStyle=o.pele;g.fillRect(u+q+2,v-22-h,4,4)}}return}
+  if(a.modo==='posto'){const pula=festejo&&!calmo?Math.abs(Math.sin(t/170+x))*9:0,e=festejo?1:a.estica||0;gente(x,y,22+pula,id,'costas',!e&&!calmo?1+Math.floor(t/(a.digita?110:220))%2:0);if(a.digita&&!calmo){const [u,v]=P(x-.2,y-.9,52);g.font='700 11px "Plus Jakarta Sans",sans-serif';g.fillStyle='#ffd97a';for(let i=0;i<4;i++){const k=(t/1500+i/4)%1;g.globalAlpha=1-k;g.fillText('$',u-14+i*9+Math.sin(k*6+i)*3,v-k*34)}g.globalAlpha=1}if(e>0){const [u,v]=P(x,y,22+pula),o=PESSOAS[id],h=24*e;for(const q of [-19,13]){g.fillStyle='#0d0d12';g.fillRect(u+q,v-24-h,8,h+2);g.fillStyle=o.roupa;g.fillRect(u+q+2,v-22-h,4,h);g.fillStyle=o.pele;g.fillRect(u+q+2,v-22-h,4,4)}}return}
   if(a.modo==='fica'){gente(x,y,0,id,a.pose,0);const [u,v]=P(x,y);if(a.usa==='planta'){g.fillStyle='#0d0d12';g.fillRect(u-26,v-36,14,11);g.fillRect(u-34,v-38,10,4);g.fillStyle='#6e9bff';g.fillRect(u-24,v-34,10,7);g.fillRect(u-32,v-37,8,2);g.fillStyle='#bfe2fb';for(let i=0;i<4;i++)g.fillRect(u-34-(i%2)*3,v-33+((t/14+i*9)%26),2,3)}if(a.usa==='cafe'&&a.q>900){const [p,q]=P(.46,2.74,30);g.fillStyle='#6b3f22';g.fillRect(p-1,q-3,2,7);for(let i=0;i<3;i++){const k=(t/1300+i/3)%1;g.globalAlpha=.6*(1-k);g.fillStyle='#fff';g.fillRect(p+Math.sin(k*6+i)*3,q-8-k*16,2.5,2.5)}g.globalAlpha=1}return}
   if(a.modo==='pe2')return gente(x,y,0,id,'pe',0);
   if(a.modo==='mesa')return gente(x,y,19,id,y<3?'sentado':'costas',0);
@@ -130,5 +131,5 @@ function quadro(t){if(!calmo)requestAnimationFrame(quadro);if(t-ultimo<30&&!calm
   for(const id in nos){const a=s[id],n=nos[id],sent=a.modo==='posto'||a.modo==='mesa';pos(n.e,a.p[0],a.p[1],0);n.e.classList.toggle('casa',a.modo==='casa');n.e.classList.toggle('dir',a.modo==='para');n.e.classList.toggle('baixo',a.modo==='pe2'&&a.p[0]>5);n.f.style.bottom=(sent?78:80)/VH*palco.clientHeight+'px';
     if(!a)continue;n.diz(a.fala,COR[id],()=>abrir(id,'avisos'));n.e.querySelector('.pil').style.display=fora||a.modo==='fica'?'none':'';if(fora)n.e.classList.remove('aberto');
     const o=pres.on[id],ac=acao?.id===id?{cafe:'pegando um café',planta:'regando a planta',janela:'olhando a cidade',estica:'esticando os braços',papo:'conversando'}[acao.tipo]:'';
-    n.estado(a.modo==='casa'?(o==='almoco'?'almoçando em casa':'em casa'):ac||(a.modo==='para'?'esperando você':a.modo!=='posto'?'a caminho':o==='extra'?'fazendo hora extra':{vendas:'analisando as lojas',atend:'de olho nas devoluções',oper:'acompanhando os envios'}[id]||'em treinamento'),a.modo==='para'?'r':a.modo==='casa'?'':o==='extra'?'a':id==='vendas'?'g':'a')}}
+    n.estado(a.modo==='casa'?(o==='almoco'?'almoçando em casa':'em casa'):ac||(a.modo==='para'?'esperando você':a.modo!=='posto'?'a caminho':o==='extra'?'fazendo hora extra':a.digita?'mudando o preço':{vendas:'analisando as lojas',atend:'de olho nas devoluções',oper:'acompanhando os envios'}[id]||'em treinamento'),a.modo==='para'?'r':a.modo==='casa'?'':o==='extra'?'a':id==='vendas'?'g':'a')}}
 document.fonts?.load('600 12px "Plus Jakarta Sans"').then(()=>{base=null;itens.forEach(o=>{o.img=o.con=null})});

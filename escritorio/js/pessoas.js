@@ -30,7 +30,7 @@ const GOSTA=['café sem açúcar','planilha colorida','pão de queijo quente','m
 const PELE=['#f6d3b3','#f0c6a0','#e2ab81','#d09a6c','#c78c62','#a86b46','#8a5636','#6b3f28'],CAB=['#17100c','#2b1a10','#5a3218','#8a4a22','#a8622e','#d9b56a','#b8402a'],ROUPA=['#3b6fe0','#d0567a','#2f9e97','#e07b45','#7a5cc4','#5b8c3a','#b8403b','#d8d3c8','#39404f','#c79a2b'];
 /* rosto em pixels, no mesmo traço do escritório */
 function rosto(cv,q){cv.width=cv.height=32;const c=cv.getContext('2d'),r=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(x,y,w,h)},h=q.cabelo,p=q.pele,b=q.roupa,H=q.pent;
- r(0,0,32,32,tom(q.fundo,.36));r(0,20,32,12,tom(q.fundo,.28));if(q.lar){r(20,5,8,9,'#141d3d');r(24,5,1,9,'#6b4a30');r(22,7,1,1,'#ffe9a0')}
+ if(q.claro){const cl=(c,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.substr(i,2),16)*k+255*(1-k)).toString(16).padStart(2,'0')).join('');r(0,0,32,32,cl(q.fundo,.4));r(0,20,32,12,cl(q.fundo,.55))}else{r(0,0,32,32,tom(q.fundo,.36));r(0,20,32,12,tom(q.fundo,.28));}if(q.lar){r(20,5,8,9,'#141d3d');r(24,5,1,9,'#6b4a30');r(22,7,1,1,'#ffe9a0')}
  if(H==='longo')r(7,8,18,20,h);if(H==='chanel')r(6,8,20,14,h);if(H==='black'){r(5,2,22,15,h);r(3,5,26,10,h);r(7,0,18,3,h)}if(H==='cachos'){r(6,5,20,18,h);for(const y of [8,13,18]){r(4,y,3,4,h);r(25,y,3,4,h)}}if(H==='rabo'){r(23,5,5,5,h);r(25,8,4,14,h)}if(H==='trancas')for(const x of [6,23]){r(x,10,3,18,h);for(let y=13;y<28;y+=4)r(x,y,3,1,tom(h,1.700))}
  r(6,26,20,6,b);r(8,24,16,3,b);r(6,26,3,6,tom(b,.75));
  if(q.traje==='listra')for(const y of [26,29])r(6,y,20,1,'#f4f4f4');if(q.traje==='moletom'){r(9,23,14,3,tom(b,.7));r(13,26,1,4,'#f4f4f4');r(18,26,1,4,'#f4f4f4')}if(q.traje==='blazer'){r(12,24,8,8,'#f4f4f4');r(11,25,2,7,tom(b,.7));r(19,25,2,7,tom(b,.7));if(!q.w)r(15,27,2,5,q.fundo)}

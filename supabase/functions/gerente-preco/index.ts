@@ -1,6 +1,6 @@
 // Gerente de Vendas: muda preço no Mercado Livre SÓ depois do "Aprovar" de um sócio (etapa 5).
 // Sócio (JWT): { id } = sugestão aberta do tipo preco_ml; o que fazer está em esc_sugestoes.dados.acoes, nunca no corpo do pedido.
-// Banco (x-fin-token): { ver: { loja_id, item } } só lê as promoções; { analisar: true } compara as campanhas e cria as sugestões; { simular: { id, preco } } troca o preço proposto numa sugestão aberta (nenhum muda nada no ML).
+// Banco (x-fin-token): { ver: { loja_id, item } } só lê as promoções; { analisar: true } compara as campanhas e cria as sugestões; { simular: { id, preco } } troca o preço proposto numa sugestão aberta ; { conferir: true } relê no ML as mudanças ainda não confirmadas (nenhum muda nada no ML).
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { ML_API, tokenML } from "../_shared/ml.ts";
@@ -155,6 +155,43 @@ async function simular({ id, preco, seco }: { id: number; preco: number; seco?: 
   return ok?.length ? { ok: true, resumo } : { ok: false, motivo: "essa sugestão acabou de ser decidida" };
 }
 
+const hora = () => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(new Date());
+const diaMes = (d: string) => d.slice(8, 10) + "/" + d.slice(5, 7);
+// o preço combinado já está no anúncio? "agendado" = o ML aceitou, mas a campanha começa depois
+async function lerNoML(g: any, a: any, ini?: string) {
+  const alvo = Number(a.preco), lido = (await promos(g, a.item)).filter((p) => Number(p.price) > 0 && Number(p.price) <= alvo + 1.5 && (!a.promo || p.id === a.promo.id));
+  const no = lido.filter((p) => p.status === "started"), depois = lido.find((p) => p.status === "pending");
+  const ficou = no.length ? Math.min(...no.map((p) => Number(p.price))) : depois ? Number(depois.price) : null;
+  return { item: a.item, pedido: alvo, ficou, confirmado: no.length > 0, agendado: !no.length && depois ? String(depois.start_date ?? ini ?? "") : null };
+}
+// em que pé está o trabalho: é o que o Escritório mostra para os sócios
+function andamento(feitos: any[], enviado: string) {
+  const erros = feitos.filter((f) => f.erro), esperando = feitos.filter((f) => !f.erro && !f.confirmado && f.agendado === null), ag = feitos.find((f) => f.agendado);
+  const precos = [...new Set(feitos.filter((f) => f.ficou).map((f) => R(Number(f.ficou))))].join(", "), em = new Date().toISOString();
+  if (erros.length) return { passo: "falhou", em, enviado, texto: `Não deu certo: ${erros[0].erro}.` };
+  if (esperando.length) return { passo: "conferindo", em, enviado, texto: "Enviei. Estou esperando o Mercado Livre confirmar." };
+  if (ag) return { passo: "agendado", em, enviado, inicio: ag.agendado, texto: `O Mercado Livre aceitou ${precos}${ag.agendado ? `. Começa em ${diaMes(ag.agendado)}` : " e vai ligar em breve"}.` };
+  return { passo: "feito", em, enviado, texto: `Está no ar a ${precos}, conferido no Mercado Livre às ${hora()}.` };
+}
+// volta no ML e atualiza o que ainda não estava confirmado. Só lê o anúncio.
+async function conferir(id?: number) {
+  let q = db.from("esc_sugestoes").select("id, dados, decidida_em").eq("tipo", "preco_ml").eq("status", "aprovada").in("dados->andamento->>passo", ["enviando", "conferindo", "agendado"]);
+  if (id) q = q.eq("id", id);
+  const { data } = await q.limit(20);
+  for (const s of data ?? []) {
+    const d = s.dados as any, an = d.andamento;
+    if (an.passo === "agendado" && an.inicio && new Date(an.inicio) > new Date()) continue;
+    try {
+      const feitos = [];
+      for (const a of d.acoes) feitos.push(await lerNoML(await ml(a.loja_id), a));
+      let novo: any = andamento(feitos, an.enviado);
+      if (novo.passo === "conferindo" && Date.now() - Date.parse(s.decidida_em) > (an.passo === "agendado" ? 864e5 * 40 : 3 * 36e5)) novo = { ...novo, passo: "falhou", texto: "O Mercado Livre não confirmou a mudança. Abra o anúncio para conferir." };
+      await db.from("esc_sugestoes").update({ dados: { ...d, feitos, andamento: novo }, motivo: novo.texto }).eq("id", s.id);
+    } catch (e) { await db.from("diagnosticos").insert({ origem: "gerente-preco", mensagem: `conferência ${s.id}: ${(e as Error).message}`.slice(0, 500) }); }
+  }
+  return { ok: true, conferidas: (data ?? []).length };
+}
+
 // uma ação: { loja_id, item, preco, reativar? } deixa o anúncio no preço combinado (ou menor por campanha do ML), nunca abaixo
 async function aplicar(a: any) {
   const g = await ml(a.loja_id), alvo = Number(a.preco);
@@ -185,9 +222,7 @@ async function aplicar(a: any) {
     throw e;
   }
   await dorme(4000);
-  const lido = (await promos(g, a.item)).filter((p) => (p.status === "started" || p.status === "pending") && Number(p.price) > 0 && (!camp || p.id === camp.id));
-  const agora = lido.length ? Math.min(...lido.map((p) => Number(p.price))) : null;
-  return { item: a.item, pedido: alvo, ficou: agora, confirmado: agora !== null && agora <= alvo + 1.5 };
+  return await lerNoML(g, a, camp?.start_date);
 }
 
 Deno.serve(async (req) => {
@@ -197,6 +232,7 @@ Deno.serve(async (req) => {
     if (req.headers.get("x-fin-token")) {
       if (req.headers.get("x-fin-token") !== await segredo()) return resp({ ok: false }, 401);
       if (b.analisar) return resp(await analisar());
+      if (b.conferir) return resp(await conferir());
       if (b.simular) return resp(await simular(b.simular));
       const g = await ml(b.ver.loja_id);
       return resp({ ok: true, promos: await promos(g, b.ver.item) });
@@ -205,21 +241,26 @@ Deno.serve(async (req) => {
     const eu = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false }, global: { headers: { Authorization: auth } } });
     const [{ data: u }, { data: admin }] = await Promise.all([eu.auth.getUser(auth.replace(/^Bearer\s+/i, "")), eu.rpc("eh_admin")]);
     if (!u?.user || admin !== true) return resp({ erro: "Só os sócios aprovam mudança de preço." }, 403);
+    if (b.conferir) {
+      await conferir(Number(b.conferir));
+      const { data } = await db.from("esc_sugestoes").select("dados").eq("id", Number(b.conferir)).maybeSingle();
+      return resp({ ok: true, andamento: (data?.dados as any)?.andamento ?? null });
+    }
     // reserva a sugestão antes de agir, para dois cliques não aplicarem duas vezes
     const { data: s } = await db.from("esc_sugestoes").update({ status: "aprovada", decidida_em: new Date().toISOString(), decidida_por: u.user.id })
       .eq("id", Number(b.id)).eq("tipo", "preco_ml").eq("status", "aberta").select("id, dados").maybeSingle();
+    if (s) await db.from("esc_sugestoes").update({ dados: { ...(s.dados as any), andamento: { passo: "enviando", em: new Date().toISOString(), texto: "Mudando o preço no Mercado Livre." } } }).eq("id", s.id);
     if (!s) return resp({ erro: "Esta sugestão já foi decidida." }, 409);
     const feitos: any[] = [];
     for (const a of (s.dados as any)?.acoes ?? []) {
       try { feitos.push(await aplicar({ ...a, quem: u.user.id })); } catch (e) { feitos.push({ item: a.item, erro: (e as Error).message }); }
     }
-    const certos = feitos.filter((f) => f.confirmado).length;
-    const resumo = feitos.map((f) => f.erro ? `${f.item}: ${f.erro}` : f.confirmado ? `${f.item}: ficou R$ ${Number(f.ficou).toFixed(2)}` : `${f.item}: enviado, o ML ainda não confirmou`).join(" · ");
+    const an = andamento(feitos, new Date().toISOString()), resumo = `${feitos.map((f) => f.item).join(", ")}: ${an.texto}`;
     // nada foi enviado: volta a ficar aberta para tentar de novo
-    const nada = feitos.every((f) => f.erro);
-    await db.from("esc_sugestoes").update(nada ? { status: "aberta", decidida_em: null, decidida_por: null, motivo: resumo.slice(0, 500) } : { motivo: resumo.slice(0, 500), dados: { ...(s.dados as any), feitos } }).eq("id", s.id);
+    const nada = feitos.every((f) => f.erro), dados = { ...(s.dados as any), feitos, andamento: an };
+    await db.from("esc_sugestoes").update(nada ? { status: "aberta", decidida_em: null, decidida_por: null, motivo: an.texto.slice(0, 500), dados } : { motivo: an.texto.slice(0, 500), dados }).eq("id", s.id);
     await db.from("diagnosticos").insert({ origem: "gerente-preco", mensagem: `sugestão ${s.id}: ${resumo}`.slice(0, 1500) });
-    return resp({ ok: certos === feitos.length, resumo, feitos, nada }, 200);
+    return resp({ ok: !nada, resumo: an.texto, andamento: an, nada }, 200);
   } catch (e) {
     console.error("gerente-preco", e);
     return resp({ erro: "Não consegui aplicar agora.", detalhe: String((e as Error).message).slice(0, 200) }, 500);
