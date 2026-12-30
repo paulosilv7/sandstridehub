@@ -4,12 +4,12 @@ function el(html){const t=document.createElement('template');t.innerHTML=html.tr
 const limpo=(t,n)=>String(t??'').replace(/[<>&"'`]/g,'').trimStart().slice(0,n);
 const MEXE=/pre[çc]|descont|promo|\bads?\b|paus|public|alter|mud|troc|pag|compr|cancel|reembols|contest|estorn|dinheiro|frete|cup[oã]|sal[áa]ri|apag|exclu/i;
 // folgas, aniversários e contratados vêm do banco e voltam para ele
-const TIME={folgas:E.config.folgas||{},datas:E.config.datas||{},equipe:[]};
+const TIME={folgas:E.config.folgas||{},datas:E.config.datas||{},ferias:E.config.ferias||{},equipe:[]};
 const doBanco=f=>({id:f.id,setor:f.setor,vaga:f.vaga,nome:limpo(f.nome,14).trim(),cargo:limpo(f.cargo,28),faz:limpo(f.faz,44),cor:f.cor,pele:f.pele,cabelo:f.cabelo,jeito:f.jeito||'',tarefas:(f.funcoes||[]).map(x=>[limpo(x[0],44),+x[1]||0,...(x[2]?[1]:[])]),acesso:f.acesso||[],em:f.contratado_em});
 const corOk=c=>/^#[0-9a-f]{6}$/i.test(c||'');
 TIME.equipe=E.funcionarios.filter(f=>!f.fixo&&f.vaga!==null&&corOk(f.cor)&&corOk(f.pele)&&corOk(f.cabelo)).map(doBanco);
 function erroGeral(t){const e=document.getElementById('avisoerro');e.textContent=t;e.hidden=false;clearTimeout(erroGeral.t);erroGeral.t=setTimeout(()=>{e.hidden=true},6000)}
-async function salva(){const r=await SB.from('esc_config').upsert([{chave:'datas',valor:TIME.datas||{}},{chave:'folgas',valor:TIME.folgas||{}}].map(x=>({...x,atualizado_em:new Date().toISOString(),atualizado_por:window.ESC_EU.uid})),{onConflict:'chave'});if(r.error)erroGeral('Não consegui salvar. Tente de novo.')}
+async function salva(){const r=await SB.from('esc_config').upsert([{chave:'datas',valor:TIME.datas||{}},{chave:'folgas',valor:TIME.folgas||{}},{chave:'ferias',valor:TIME.ferias||{}}].map(x=>({...x,atualizado_em:new Date().toISOString(),atualizado_por:window.ESC_EU.uid})),{onConflict:'chave'});if(r.error)erroGeral('Não consegui salvar. Tente de novo.')}
 async function gravaFunc(f,novo){const x={setor:f.setor,vaga:f.vaga,nome:f.nome.trim(),cargo:f.cargo,faz:f.faz,cor:f.cor,pele:f.pele,cabelo:f.cabelo,jeito:f.jeito,funcoes:f.tarefas,acesso:f.acesso},t=SB.from('esc_funcionarios'),r=await(novo?t.insert({id:f.id,...x}):t.update(x).eq('id',f.id)).select('id');return !r.error&&r.data.length===1}
 const FIXAS={vendas:[['Avisar desconto acabando',0],['Avisar anúncio perdendo visitas',0],['Renovar desconto',1,1],['Mudar preço',0,1],['Ligar ou pausar ads',0,1]],atend:[['Avisar devolução que vence em 24 h',0],['Avisar motivo que se repete',0],['Contestar devolução',1,1]],oper:[['Conferir as etiquetas da fábrica',0],['Avisar o que a fábrica não mandou',0],['Avisar pedido nosso para embalar',0],['Avisar cancelado para abater',0],['Cancelar pedido',0,1]]};
 const VE={vendas:['Vendas','Estoque','Ads'],atend:['Devoluções','Chat'],oper:['Vendas','Estoque','Devoluções']};

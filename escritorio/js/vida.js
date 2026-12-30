@@ -2,7 +2,7 @@
 SAIDA.lucas=[[11.2,8.7],[11.2,6.4]];SAIDA.paulo=[[5,8.7],[5,6.4]];
 const PORTA=[17.6,6.4];
 const sorte=l=>l[Math.floor(Math.random()*l.length)];
-function trocar(tipo){const ids=[...EQ(),OUTRO].filter(id=>tipo!=='sai'||pres.on[id]==='casa'),sexta=dow(pres.iso)===5;troca={tipo,t:performance.now(),ids,sexta};visita=acao=null;if(tipo==='sai'&&sexta)guarda.poe('esc-ata',''),marcaAta()}
+function trocar(tipo){const ids=[...EQ(),OUTRO].filter(id=>pres.on[id]!=='ferias'&&(tipo!=='sai'||pres.on[id]==='casa')),sexta=dow(pres.iso)===5;troca={tipo,t:performance.now(),ids,sexta};visita=acao=null;if(tipo==='sai'&&sexta)guarda.poe('esc-ata',''),marcaAta()}
 function naTroca(s,t){const T=troca;let fim=true;T.ids.forEach((id,i)=>{if(!s[id])return;const sai=T.tipo==='sai'||T.tipo==='vai',cam=sai?[POSTO[id],...SAIDA[id],PORTA]:[PORTA,...SAIDA[id].slice().reverse(),POSTO[id]],c=t-T.t-i*1300,V=comp(cam)/2.9*1000,a=s[id];
   if(c<0){fim=false;a.p=cam[0];a.modo=sai?'posto':'casa'}else if(c<V){fim=false;a.p=trajeto(cam,c/V);a.modo='anda';if(i<3&&c<3200)a.fala=T.tipo==='sai'?(T.sexta?['Bom fim de semana! Deixei o resumo na sua mesa.','Até segunda, '+NOME+'!','Bom descanso!'][i]:['Até amanhã, '+NOME+'!','Fui! Qualquer coisa, me chama.','Até amanhã!'][i]):T.tipo==='entra'?['Bom dia, '+NOME+'!','Bom dia!','Cheguei!'][i]:T.tipo==='vai'?['Vou almoçar em casa. Volto às 12h!','Bom almoço!','Até já!'][i]:['Voltei!','Boa tarde, '+NOME+'!','Boa tarde!'][i]}});
   if(fim)troca=null}

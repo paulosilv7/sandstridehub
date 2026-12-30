@@ -46,6 +46,8 @@ const FIXO={'01-01':'Ano Novo','04-21':'Tiradentes','05-01':'Dia do Trabalho','0
 const EXTRAS=[['carnaval','Carnaval (seg. e ter.)'],['corpus','Corpus Christi'],['vesperas','24/12 e 31/12']];
 function feriado(iso){const md=iso.slice(5),p=pascoa(+iso.slice(0,4)),F=TIME.folgas||{};if(FIXO[md])return FIXO[md];if(iso===somaD(p,-2))return'Sexta-feira Santa';if(F.carnaval&&(iso===somaD(p,-48)||iso===somaD(p,-47)))return'Carnaval';if(F.corpus&&iso===somaD(p,60))return'Corpus Christi';if(F.vesperas&&(md==='12-24'||md==='12-31'))return'Véspera';return(F.cidade||[]).includes(md)?'Feriado da cidade':''}
 const util=iso=>dow(iso)>0&&dow(iso)<6&&!feriado(iso);
+// férias de sócio: guarda o dia em que volta; no dia, ele reaparece sozinho
+const deFerias=(id,iso)=>{const v=(TIME.ferias||{})[id];return!!v&&(iso||pres.iso)<v};
 const proxUtil=iso=>{let x=somaD(iso,1);while(!util(x))x=somaD(x,1);return x},antUtil=iso=>{let x=iso;while(!util(x))x=somaD(x,-1);return x};
 function fase(iso,h){return!util(iso)?'folga':h<8||h>=17?'casa':h>=11&&h<12?'almoco':'trabalho'}
 const puxado=iso=>agenda(iso).some(f=>['black','onze','doze'].includes(f[0])&&Math.abs(difD(iso,f[2]))<=1);
@@ -53,7 +55,7 @@ const puxado=iso=>agenda(iso).some(f=>['black','onze','doze'].includes(f[0])&&Ma
 function urgente48(id,iso,h){const agora=new Date(iso+'T00:00:00-03:00').getTime()+h*36e5;return novos(G[id]).some(a=>{if(!a.urg||!a.fim)return false;const f=(new Date(a.fim)-agora)/36e5;return f>=0&&f<=48})}
 let pres={fase:'',on:{},iso:'',h:0,festa:null},troca=null,emCasa=null,festejo=0;
 function atual(t,seca){const h=hora(),iso=hojeV(),fa=fase(iso,h),on={};
- for(const id of [...EQ(),OUTRO])on[id]=fa==='trabalho'?'posto':fa==='almoco'?'almoco':fa==='casa'&&h>=17&&h<21&&G[id]&&(urgente48(id,iso,h)||puxado(iso)&&h<20)?'extra':'casa';on[EU]='posto';
+ for(const id of [...EQ(),OUTRO])on[id]=fa==='trabalho'?'posto':fa==='almoco'?'almoco':fa==='casa'&&h>=17&&h<21&&G[id]&&(urgente48(id,iso,h)||puxado(iso)&&h<20)?'extra':'casa';if(deFerias(OUTRO,iso))on[OUTRO]='ferias';on[EU]='posto';
  const v=pres,mudou=v.fase&&v.fase!==fa,novoDia=v.iso!==iso;pres={fase:fa,on,iso,h,festa:festaDe(iso)};
  if(mudou&&!seca&&!calmo&&reuniao===null){const k=v.fase+'>'+fa,tp={'trabalho>casa':'sai','casa>trabalho':'entra','folga>trabalho':'entra','trabalho>almoco':'vai','almoco>trabalho':'volta'}[k];if(tp)trocar(tp)}
  if(novoDia)datasNoTime();
@@ -299,13 +301,21 @@ function sala(x,quem,couro,nome,tampo){
     notebook(x+1.95,9.42,26,...MACS[quem]);cx(x+3.5,9.95,.18,.18,6,'#f4efe6',26);cx(x+3.35,9.45,.45,.08,11,'#c9955c',26);placaMesa(nome,x+2.4,10.4)});
   obj(x+2.4+10.21,()=>{papeis(x+.92,9.52,26);if(ataNova&&!semSombra){const [a,b]=P(x+1.5,9.55,32);g.fillStyle='#160f0c';g.beginPath();g.arc(a,b,4.4,0,7);g.fill();g.fillStyle='#f0605a';g.beginPath();g.arc(a,b,3.2,0,7);g.fill()}},true,'papel-'+quem);
   cadeira(x+1.4,11.2,couro);encosto(x+1.4,11.2,couro);cadeira(x+3.3,11.2,couro);encosto(x+3.3,11.2,couro)}
-sala(.2,'paulo','#7a2f34','PAULO','#5a3622');
+// quem está de férias deixa guarda-sol, mala, coco e um cartaz com o dia da volta
+function cartazFerias(x,quem){const [a,b]=P(x+2.45,9.9,40),v=TIME.ferias[quem];g.save();g.translate(a,b);
+  g.fillStyle='#0d0d12';g.fillRect(-27,-13,54,27);g.fillStyle='#fbe7b0';g.fillRect(-25,-11,50,23);g.fillStyle='#2a1c10';g.textAlign='center';g.font='bold 9px system-ui,sans-serif';g.fillText('FÉRIAS',0,-1);g.font='600 7.5px system-ui,sans-serif';g.fillText('volta '+v.slice(8)+'/'+v.slice(5,7),0,9);g.restore()}
+function praia(x){const px=x+1.55,py=8.5,[a,b]=P(px,py,0),[,t]=P(px,py,92);g.strokeStyle='#e8e4da';g.lineWidth=2;g.beginPath();g.moveTo(a,b);g.lineTo(a,t);g.stroke();
+  for(let i=0;i<6;i++){g.fillStyle=i%2?'#fbf6e8':'#f0605a';g.beginPath();g.moveTo(a,t-16);g.lineTo(a-36+i*12,t+7);g.lineTo(a-24+i*12,t+7);g.fill()}
+  cx(x+3.15,8.35,.7,.35,19,'#2a9d8f');cx(x+3.35,8.45,.3,.12,4,'#1d1f27',19);cx(x+3.27,8.35,.07,.36,20,'#e9c46a');cx(x+3.64,8.35,.07,.36,20,'#e9c46a');
+  cx(x+1.05,9.95,.24,.24,8,'#6b452a',26);const [u,v]=P(x+1.17,10.07,34);g.strokeStyle='#f2b544';g.lineWidth=1.5;g.beginPath();g.moveTo(u,v);g.lineTo(u+5,v-9);g.stroke()}
+function ferias(x,quem){obj(x+2.4+8.96,()=>{if(pres.on[quem]==='ferias')praia(x)},true);obj(x+2.4+10.22,()=>{if(pres.on[quem]==='ferias')cartazFerias(x,quem)},true)}
+sala(.2,'paulo','#7a2f34','PAULO','#5a3622');ferias(.2,'paulo');
 // aparador do Paulo, sob a janela: robô, tênis e troféu
 obj(9.2,()=>{sombra(.1,8.15,.62,3.9);cx(.1,8.15,.62,3.9,20,'#6a4129',2);for(const y of [9.45,10.75]){const [a,b]=P(.73,y,20),[c,e]=P(.73,y,3);g.strokeStyle='#3a2215';g.beginPath();g.moveTo(a,b);g.lineTo(c,e);g.stroke()}
   cx(.2,9.72,.44,.8,3,'#f4efe6',22)});
 obj(9.21,()=>robo(.42,8.8,22),false,'robo');obj(9.22,()=>tenis(.42,10.12,25,'preto',1.5),false,'ross2');obj(9.23,()=>trofeu(.42,11.45,22),false,'trofeu');
 obj(19,()=>{sombra(5.35,10.4,.7,1.9);cx(5.35,10.4,.75,1.9,13,'#7a2f34');cx(5.95,10.4,.18,1.9,28,'#7a2f34');cx(5.35,10.4,.75,.18,19,'#8a3a40');cx(5.35,12.12,.75,.18,19,'#8a3a40')});
-sala(6.4,'lucas','#2f3f66','LUCAS','#4a3426');
+sala(6.4,'lucas','#2f3f66','LUCAS','#4a3426');ferias(6.4,'lucas');
 obj(17.5,()=>{sombra(6.6,8,.8,1);cx(6.6,8,.8,1,30,'#4b515e');cx(7.4,8.2,.05,.6,18,'#6a7180',6);const [a,b]=P(7.46,8.5,17);g.fillStyle='#e8c26a';g.beginPath();g.arc(a,b,4,0,7);g.fill();
   for(let i=0;i<4;i++)cx(6.75,8.2+i*.18,.5,.12,3,'#5cd08a',30)},false,'cofre');
 obj(22.6,()=>{sombra(11.55,9.6,.6,2);cx(11.6,9.6,.6,2,28,'#4a2f20');cx(11.65,9.75,.45,.5,16,'#2b2e38',28);cx(11.75,9.85,.25,.25,5,'#f4efe6',44);for(let i=0;i<3;i++)cx(11.7,10.5+i*.3,.4,.18,14,['#6e9bff','#f2b544','#5cd08a'][i],28)},false,'pastas');
