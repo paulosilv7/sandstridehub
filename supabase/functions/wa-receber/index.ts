@@ -44,6 +44,13 @@ Deno.serve(async request=>{
   if(eg)throw eg;
   if(!g||!g.ativo){await client.rpc('wa_contar_descarte',{p_grupo:grupo,p_dia:diaEnvio,p_motivo:'grupo_nao_permitido'});return Response.json({ok:true,descartada:'grupo'})}
 
+  // PDF de etiquetas da Pechincha: anota que chegou, para o gerente de Operação cobrar se a leitura falhar.
+  const midia=p.media??{};
+  if(tipo==='message'&&g.formato==='pechincha'&&(midia.mimetype==='application/pdf'||p._data?.mimetype==='application/pdf')){
+   const lote=String(midia.filename??'').replace(/\.pdf$/i,'').slice(0,120);
+   await client.from('fabrica_leituras').upsert({postado_em:new Date(ts*1000).toISOString(),lote},{onConflict:'postado_em,lote',ignoreDuplicates:true});
+  }
+
   const id=idCurto(idOriginal);
   const recalcular=async(dia:string)=>{
    // Depois das 17h (ou de dias passados) o pendente é atualizado na hora; antes, o fechamento das 17h cuida disso.

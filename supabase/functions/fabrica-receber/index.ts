@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
     if (tk?.length) await ligarTiktok([...new Set(tk.map((r: any) => String(r.ref)))]);
     const { data: r, error: e3 } = await supabase.rpc("fabrica_fila_processar");
     if (e3) throw new Error("processar: " + e3.message);
+    await supabase.from("fabrica_leituras").upsert({ postado_em: enviado, lote, lido_em: new Date().toISOString(), falhas: (job.falhas ?? []).length }, { onConflict: "postado_em,lote" });
     return resp({ ok: true, recebidas: linhas.length, ...(r as object) });
   } catch (e) {
     console.error("fabrica-receber", (e as Error).message);
