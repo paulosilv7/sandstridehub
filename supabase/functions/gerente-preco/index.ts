@@ -33,13 +33,16 @@ const R = (n: number) => "R$ " + n.toFixed(2).replace(".", ",");
 const mediana = (l: number[]) => { const a = [...l].sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
 // frete que a gente pagou em vendas parecidas da loja: mesmo lado do limite de R$ 79 e preço próximo
 async function fretes(loja: string) {
-  const { data } = await db.from("lucro_pedidos").select("frete_vendedor, lucro_itens(preco_unitario, quantidade)").eq("loja_id", loja).is("cancelado_em", null).not("frete_vendedor", "is", null).not("frete_pendente", "is", true).order("pago_em", { ascending: false }).limit(1000);
-  const l = (data ?? []).filter((p: any) => p.lucro_itens?.length === 1 && p.lucro_itens[0].quantidade === 1).map((p: any) => ({ preco: Number(p.lucro_itens[0].preco_unitario), frete: Number(p.frete_vendedor) }));
-  return (preco: number) => {
+  const { data } = await db.from("lucro_pedidos").select("frete_vendedor, desconto_vendedor, lucro_itens(preco_unitario, quantidade, anuncio_id)").eq("loja_id", loja).is("cancelado_em", null).not("frete_vendedor", "is", null).not("frete_pendente", "is", true).order("pago_em", { ascending: false }).limit(1000);
+  const l = (data ?? []).filter((p: any) => p.lucro_itens?.length === 1 && p.lucro_itens[0].quantidade === 1).map((p: any) => ({ preco: Number(p.lucro_itens[0].preco_unitario), frete: Number(p.frete_vendedor), anuncio: p.lucro_itens[0].anuncio_id, cupom: Number(p.desconto_vendedor ?? 0) / Number(p.lucro_itens[0].preco_unitario) }));
+  // cupom que o vendedor paga, em média, nas vendas do anúncio (fração do preço), como no Lucro ao vivo
+  const cupom = (anuncio: string) => { const x = l.filter((v) => v.anuncio === anuncio); return x.length ? x.reduce((t, v) => t + v.cupom, 0) / x.length : 0; };
+  const frete = (preco: number) => {
     const lado = l.filter((v) => (v.preco >= 79) === (preco >= 79)).sort((a, b) => Math.abs(a.preco - preco) - Math.abs(b.preco - preco));
     const perto = lado.filter((v) => Math.abs(v.preco - preco) <= preco * 0.08);
     return mediana((perto.length >= 8 ? perto : lado.slice(0, 40)).map((v) => v.frete));
   };
+  return { frete, cupom };
 }
 async function analisar() {
   const { data: base, error } = await db.rpc("g_promo_base", { p_n: 25 });
@@ -51,8 +54,8 @@ async function analisar() {
     if (achados.length >= 3) break;
     if (pular.has(a.anuncio)) continue;
     try {
-      if (!lojas.has(a.loja_id)) lojas.set(a.loja_id, { g: await ml(a.loja_id), frete: await fretes(a.loja_id) });
-      const { g, frete } = lojas.get(a.loja_id);
+      if (!lojas.has(a.loja_id)) lojas.set(a.loja_id, { g: await ml(a.loja_id), ...(await fretes(a.loja_id)) });
+      const { g, frete, cupom } = lojas.get(a.loja_id);
       const it = await g("GET", `/items/${a.anuncio}?attributes=status,price,category_id,listing_type_id`);
       if (it.status !== "active") continue;
       const lista = await promos(g, a.anuncio);
@@ -65,9 +68,9 @@ async function analisar() {
           const t = await g("GET", `/sites/MLB/listing_prices?price=${preco.toFixed(2)}&listing_type_id=${it.listing_type_id}&category_id=${it.category_id}`);
           tarifas.set(chave, Number((Array.isArray(t) ? t[0] : t).sale_fee_amount));
         }
-        const f = frete(preco), custo = Number(a.custo);
+        const cup = preco * cupom(a.anuncio), f = frete(preco), custo = Number(a.custo);
         if (f === null || !(custo > 0) || !(tarifas.get(chave)! >= 0)) return null;
-        return preco - (tarifas.get(chave)! - doML) - f - preco * Number(a.imposto) - Number(a.cg_par) * a.pares - Number(a.cg_pedido) - custo;
+        return preco - cup - (tarifas.get(chave)! - doML) - f - (preco - cup) * Number(a.imposto) - Number(a.cg_par) * a.pares - Number(a.cg_pedido) - custo;
       };
       const opcoes: any[] = [];
       for (const p of lista) {
@@ -92,12 +95,12 @@ async function analisar() {
   await db.from("esc_sugestoes").update({ status: "vencida" }).eq("tipo", "preco_ml").eq("status", "aberta");
   for (const { a, atual, original, agora, melhor: m, opcoes, fora } of achados) {
     const dia = (d: string) => d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "";
-    const linha = (o: any) => `${o === m ? "→ " : ""}${o.nome}: cliente paga ${R(o.preco)}${o.doML ? `, o ML banca ${R(o.doML)}` : ""} · sobra ${R(o.sobra)}${o.fim ? ` (${dia(o.ini)} a ${dia(o.fim)})` : ""}`;
+    const linha = (o: any) => `${o === m ? "→ " : ""}${o.nome}: cliente paga ${R(o.preco)}${o.doML ? `, o ML banca ${R(o.doML)}` : ""} · lucro ${R(o.sobra)}${o.fim ? ` (${dia(o.ini)} a ${dia(o.fim)})` : ""}`;
     const titulo = m.preco < atual - 0.5 ? `${a.produto}: campanha a ${R(m.preco)}` : `${a.produto}: entrar na campanha sem baixar o preço`;
-    const texto = `${m.nome}. ${m.preco < atual - 0.5 ? `Hoje ${R(atual)}, passa a ${R(m.preco)}` : `Fica em ${R(m.preco)}`}${m.doML ? `, o ML banca ${R(m.doML)}` : ""} e sobra ${R(m.sobra)} por venda.`;
-    const detalhe = [`Anúncio ${a.anuncio} (${a.loja}) · ${a.vendidos} vendas em 30 dias`, `Preço original: ${R(original)} (não muda)`, a.cores ? `Cores vendidas em 30 dias: ${a.cores}. O preço muda em todas.` : "", `Hoje: ${R(atual)}${agora !== null ? ` · sobra ${R(agora)}` : ""}`, "",
-      ...opcoes.sort((x: any, y: any) => y.preco - x.preco || y.sobra - x.sobra).filter((o: any, i: number, l: any[]) => o === m || !l.some((p: any, j: number) => p !== o && p.nome === o.nome && p.preco === o.preco && (p === m || j < i))).map(linha), "", fora ? `${fora} opção(ões) ficaram de fora: sobraria menos de ${R(LUCRO_MIN)}.` : "",
-      "Contas estimadas com a tarifa do ML e o frete de vendas parecidas, sem anúncios patrocinados."].filter((x, i, l) => x !== "" || l[i - 1] !== "").join("\n");
+    const texto = `${m.nome}. ${m.preco < atual - 0.5 ? `Hoje ${R(atual)}, passa a ${R(m.preco)}` : `Fica em ${R(m.preco)}`}${m.doML ? `, o ML banca ${R(m.doML)}` : ""} e o lucro fica ${R(m.sobra)} por venda.`;
+    const detalhe = [`Anúncio ${a.anuncio} (${a.loja}) · ${a.vendidos} vendas em 30 dias`, `Preço original: ${R(original)} (não muda)`, a.cores ? `Cores vendidas em 30 dias: ${a.cores}. O preço muda em todas.` : "", `Hoje: ${R(atual)}${agora !== null ? ` · lucro ${R(agora)}` : ""}`, "",
+      ...opcoes.sort((x: any, y: any) => y.preco - x.preco || y.sobra - x.sobra).filter((o: any, i: number, l: any[]) => o === m || !l.some((p: any, j: number) => p !== o && p.nome === o.nome && p.preco === o.preco && (p === m || j < i))).map(linha), "", fora ? `${fora} opção(ões) ficaram de fora: o lucro ficaria abaixo de ${R(LUCRO_MIN)}.` : "",
+      "Lucro pela mesma conta do Lucro ao vivo (taxa, frete, imposto, custos gerais, cupom e produto), estimado por venda de 1. Sem anúncios patrocinados."].filter((x, i, l) => x !== "" || l[i - 1] !== "").join("\n");
     const { error: e } = await db.from("esc_sugestoes").insert({ gerente: "vendas", tipo: "preco_ml", grupo: "preco_ml:" + a.anuncio, alvo: a.anuncio, titulo: titulo.slice(0, 160), texto: texto.slice(0, 400), tarefa_titulo: titulo.slice(0, 160), tarefa_texto: detalhe, para: "Paulo", app: "lucro", medida: "Vendas em 30 dias", antes: a.vendidos, prazo_dias: 30, status: "aberta",
       dados: { acoes: [{ loja_id: a.loja_id, item: a.anuncio, preco: m.preco, promo: { id: m.id, tipo: m.tipo } }] } });
     if (e) falhas.push(`${a.anuncio}: ${e.message}`);
