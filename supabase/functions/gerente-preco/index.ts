@@ -29,6 +29,8 @@ const promos = (g: any, item: string) => g("GET", `/seller-promotions/items/${it
 
 /* ---------- análise diária das promoções do ML: compara o que sobra em cada campanha e propõe a melhor ---------- */
 const LUCRO_MIN = 8; // reais que precisam sobrar por venda para valer a proposta
+// quanto do lucro atual precisa ficar para a campanha valer, conforme a personalidade escolhida na ficha
+const PARTE: Record<string, number> = { volume: 0.35, arrojado: 0.4, cauteloso: 0.6, margem: 0.7 };
 const R = (n: number) => "R$ " + n.toFixed(2).replace(".", ",");
 const mediana = (l: number[]) => { const a = [...l].sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
 // frete que a gente pagou em vendas parecidas da loja: mesmo lado do limite de R$ 79 e preço próximo
@@ -45,6 +47,8 @@ async function fretes(loja: string) {
   return { frete, cupom };
 }
 async function analisar() {
+  const { data: eu } = await db.from("esc_funcionarios").select("perfil").eq("id", "vendas").maybeSingle();
+  const parte = PARTE[eu?.perfil?.e] ?? 0.5;
   const { data: base, error } = await db.rpc("g_promo_base", { p_n: 25 });
   if (error) throw new Error(error.message);
   const { data: recentes } = await db.from("esc_sugestoes").select("alvo").eq("tipo", "preco_ml").in("status", ["aprovada", "recusada"]).gt("decidida_em", new Date(Date.now() - 7 * 864e5).toISOString());
@@ -85,8 +89,8 @@ async function analisar() {
       }
       const boas = opcoes.filter((o) => o.sobra >= LUCRO_MIN);
       const agora = await conta(atual, 0);
-      // campanha que o ML ajuda a pagar só se ainda sobrar pelo menos metade do que sobra hoje; senão, a de tráfego que menos mexe no preço
-      const piso = Math.max(LUCRO_MIN, (agora ?? 0) / 2);
+      // campanha que o ML ajuda a pagar só se ainda sobrar a parte mínima do que sobra hoje (metade, sem personalidade); senão, a de tráfego que menos mexe no preço
+      const piso = Math.max(LUCRO_MIN, (agora ?? 0) * parte);
       const melhor = boas.filter((o) => o.doML > 0 && o.sobra >= piso).sort((x, y) => x.preco - y.preco)[0] ?? boas.filter((o) => !o.doML && o.sobra >= piso).sort((x, y) => y.preco - x.preco)[0];
       if (!melhor) continue;
       achados.push({ a, atual, original, agora, melhor, opcoes, fora: opcoes.length - boas.length });

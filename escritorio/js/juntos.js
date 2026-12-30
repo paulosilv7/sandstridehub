@@ -12,7 +12,7 @@ const sozinho={reunir,comemora,novaAcao,salva,gravaFunc,demite};
 reunir=function(automatica){if(!automatica)manda('reuniao');sozinho.reunir()};
 comemora=function(){manda('festa');sozinho.comemora()};
 salva=async function(){await sozinho.salva();manda('mudou')};
-gravaFunc=async function(f,novo){const ok=await sozinho.gravaFunc(f,novo);if(ok)manda('mudou');return ok};
+gravaFunc=async function(f){const ok=await sozinho.gravaFunc(f);if(ok)manda('mudou');return ok};
 demite=async function(id){const ok=await sozinho.demite(id);if(ok)manda('mudou');return ok};
 novaAcao=function(t,tipo){if(previa)return sozinho.novaAcao(t,tipo);if(!juntos.lider)return;sozinho.novaAcao(t,tipo);if(acao)manda('acao',{id:acao.id,tipo:acao.tipo,para:acao.para,f:acao.f})};
 function ligaJuntos(){if(!SB.channel)return;const c=SB.channel('escritorio',{config:{private:true,presence:{key:EU}}});if(!c.track)return;juntos.canal=c;
@@ -21,7 +21,7 @@ function ligaJuntos(){if(!SB.channel)return;const c=SB.channel('escritorio',{con
   .on('broadcast',{event:'reuniao'},()=>{if(!livre()||calmo)return;if(d.open)return erroGeral(nomeOutro()+' chamou uma reunião.');sozinho.reunir()})
   .on('broadcast',{event:'festa'},()=>{if(!livre())return;if(d.open)return erroGeral(nomeOutro()+' está comemorando no escritório.');sozinho.comemora()})
   .on('broadcast',{event:'visita'},({payload:p})=>{if(livre()&&!calmo&&!festejo&&!document.hidden){acao=null;visita={...p,t:performance.now()}}})
-  .on('broadcast',{event:'mudou'},()=>atualiza())
+  .on('broadcast',{event:'mudou'},()=>{atualiza();VAGAS.le()})
   .on('broadcast',{event:'acao'},({payload:p})=>{if(livre()&&!calmo&&!visita&&!document.hidden)sozinho.novaAcao(performance.now(),p.tipo,p)})
   .subscribe(s=>{if(s==='SUBSCRIBED')c.track({visivel:!document.hidden})});
  document.addEventListener('visibilitychange',()=>c.track({visivel:!document.hidden}))}

@@ -1,7 +1,7 @@
 /* ---------- aniversário de funcionário: bolo no café da tarde, na mesa de reunião, igual para os dois sócios ---------- */
 const HORA_BOLO=15;let boloDe=null,boloConfete=false;
 const falasBolo=id=>{const outros=EQ().filter(x=>x!==id&&pres.on[x]!=='casa'),n=G[id].nome,quem=i=>outros[i%outros.length]||id;
- return[[quem(0),'Parabéns, '+n+'!'],[quem(1),'Feliz aniversário! Muitas vendas pra você.'],[id,'Obrigado, gente! Pega um pedaço.'],[quem(0),'Agora assopra a vela!'],[id,'Pronto. Fiz um pedido.'],[quem(1),'Se for folga, o chefe nega.'],[id,'Bora voltar ao trabalho!']]};
+ return[[quem(0),'Parabéns, '+n+'!'],[quem(1),'Feliz aniversário! Muitas vendas pra você.'],[id,'Obrigad'+(PESSOAS[id].rosto?.w?'a':'o')+', gente! Pega um pedaço.'],[quem(0),'Agora assopra a vela!'],[id,'Pronto. Fiz um pedido.'],[quem(1),'Se for folga, o chefe nega.'],[id,'Bora voltar ao trabalho!']]};
 function festinha(id,passou){acao=visita=troca=null;boloDe=id;boloConfete=false;FALAS=falasBolo(id);FIM=IDA+CADA*FALAS.length;reuniao=performance.now()-passou*1000;pula.textContent='Pular festa';
  const q=document.getElementById('rola');q.scrollTo({left:q.scrollWidth*.4-q.clientWidth/2,behavior:'smooth'})}
 const comeco=climaReuniao;

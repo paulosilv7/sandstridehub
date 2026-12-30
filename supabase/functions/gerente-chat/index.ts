@@ -54,6 +54,24 @@ const PAPEL: Record<string, string> = {
   atend: "Gerente de Atendimento: chats, perguntas e devoluções",
   oper: "Gerente de Operação: fábrica, envios no prazo, estoque e cancelados",
 };
+// Personalidade escolhida pelos sócios na ficha: a essência pesa na proposta; o temperamento, só no tom.
+const ESSENCIA: Record<string, string> = {
+  arrojado: "Você é arrojado: prefere agir cedo e propõe o passo maior que os números ainda sustentam. Diga o risco.",
+  cauteloso: "Você é cauteloso: só propõe com prova clara, em passos pequenos, e diz como voltar atrás.",
+  volume: "Você foca em volume: olha primeiro o que mexe com mais pedidos e aceita lucro menor por par, sem prejuízo.",
+  margem: "Você foca em margem: olha primeiro o lucro e o custo, e prefere vender menos a vender sem sobrar.",
+  analitico: "Você é analítico: compara períodos e explica o porquê com números antes de propor.",
+  criativo: "Você é criativo: além da proposta principal, traz uma segunda saída menos óbvia.",
+};
+const TEMPERAMENTO: Record<string, string> = {
+  direto: "No tom: vá direto ao ponto, em poucas frases.", brincalhao: "No tom: leve e bem-humorado, sem brincar com notícia ruim.",
+  acolhedor: "No tom: caloroso e próximo.", reservado: "No tom: sóbrio, só o que importa.",
+};
+async function perfil(gerente: string) {
+  const { data } = await db.from("esc_funcionarios").select("perfil").eq("id", gerente).maybeSingle();
+  const l = [ESSENCIA[data?.perfil?.e], TEMPERAMENTO[data?.perfil?.t]].filter(Boolean);
+  return l.length ? `\n- ${l.join(" ")} A personalidade nunca muda os números nem as regras acima.` : "";
+}
 function regras(gerente: string) {
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   return `Você é o ${PAPEL[gerente]} da Sandstride, loja de tênis de Nova Serrana (MG) que vende no Mercado Livre, na Shopee e no TikTok Shop. Fala com os sócios Paulo e Lucas, em português do Brasil. Hoje é ${hoje}, agora são ${local(new Date().toISOString()).slice(-5)} em Brasília; o dia de hoje ainda está incompleto.
@@ -100,7 +118,7 @@ const ACHADO = { name: "achado", strict: true, schema: { type: "object", additio
 
 async function investigar() {
   if (await gasto() >= TETO) return { pulou: "teto do mês" };
-  const texto = await pensar([{ role: "system", content: regras("vendas") },
+  const texto = await pensar([{ role: "system", content: regras("vendas") + await perfil("vendas") },
     { role: "user", content: "Investigue o seu setor hoje, por conta própria. Comece pelo historico. Depois olhe o todo: vendas por dia nos últimos 21 dias e por marketplace e loja, semana contra semana. O assunto do dia é o que mais pesa no dinheiro: se a queda ou alta é geral, fale do todo e de onde ela se concentra, não de um único produto. Só então aprofunde nos anúncios. Traga UM achado que ainda não foi avisado nem recusado, com uma proposta concreta. Se não houver nada que valha, diga que não vale." }],
     "vendas", "gpt-6.1-terra", "gerente_investiga", ACHADO);
   const a = JSON.parse(texto || "{}");
@@ -122,7 +140,7 @@ Deno.serve(async (req) => {
         if (!PAPEL[b.gerente] || !b.texto) return resp({ erro: "Escreva a pergunta." }, 400);
         if (await gasto() >= TETO) return resp({ erro: "teto do mês" }, 429);
         const usadas: any[] = [];
-        const mensagens = [{ role: "system", content: regras(b.gerente) }, { role: "user", content: String(b.texto) }];
+        const mensagens = [{ role: "system", content: regras(b.gerente) + await perfil(b.gerente) }, { role: "user", content: String(b.texto) }];
         const resposta = await pensar(mensagens, b.gerente, "gpt-6-luna", "gerente_chat");
         for (const m of mensagens as any[]) for (const t of m.tool_calls ?? []) usadas.push(`${t.function.name} ${t.function.arguments}`);
         return resp({ ok: true, resposta, usadas });
@@ -137,7 +155,7 @@ Deno.serve(async (req) => {
     if (!PAPEL[gerente] || !texto) return resp({ erro: "Escreva a pergunta." }, 400);
     if (await gasto() >= TETO) return resp({ erro: "O limite de US$ 5 deste mês acabou. Volto no mês que vem." }, 429);
     const { data: antes } = await db.from("esc_mensagens").select("de, texto").eq("usuario_id", u.user.id).eq("gerente", gerente).order("id", { ascending: false }).limit(10);
-    const resposta = (await pensar([{ role: "system", content: regras(gerente) },
+    const resposta = (await pensar([{ role: "system", content: regras(gerente) + await perfil(gerente) },
       ...(antes ?? []).reverse().map((m: any) => ({ role: m.de === "socio" ? "user" : "assistant", content: m.texto })),
       { role: "user", content: texto }], gerente, "gpt-6-luna", "gerente_chat")).trim();
     if (!resposta) return resp({ erro: "Não consegui terminar a análise. Pergunte de um jeito mais direto." }, 502);
