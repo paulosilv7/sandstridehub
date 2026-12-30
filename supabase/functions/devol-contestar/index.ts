@@ -70,7 +70,9 @@ async function opcoesSp(caso: any, c: any) {
     motivos: lista.map((x: any) => ({ id: String(x.dispute_reason), rotulo: MOTIVO_SP[String(x.dispute_reason)] ?? `Motivo ${x.dispute_reason}`, exige_fotos: (x.evidence_module_list ?? []).some((e: any) => e.is_required), pede: (x.evidence_module_list ?? []).map((e: any) => e.requirement).filter(Boolean).join(" ") || "Não exige fotos.", _bruto: x })),
   };
 }
-async function contestarSp(caso: any, c: any, motivo: any, texto: string, fotos: { blob: Blob; nome: string; mime: string }[], email: string): Promise<Res & { fotos: number }> {
+async function contestarSp(caso: any, c: any, motivo: any, texto: string, todas: { blob: Blob; nome: string; mime: string }[], email: string): Promise<Res & { fotos: number }> {
+  // A Shopee aceita no máximo 3 imagens: vão a etiqueta (1ª) e a 3ª e 4ª fotos (produto de perto).
+  const fotos = todas.length > 3 ? [todas[0], todas[2], todas[3]] : todas;
   const urls: string[] = await em3(fotos, async (f) => {
     const fd = new FormData(); fd.append("return_sn", caso.solicitacao_id); fd.append("upload_image", new File([f.blob], f.nome, { type: f.mime }));
     const up = await sp("POST", "/api/v2/returns/convert_image", c, { form: fd });
