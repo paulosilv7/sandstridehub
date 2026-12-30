@@ -181,3 +181,6 @@ dialog.placa:has(.caminho) .quad{height:min(62dvh,560px)}
 #carrega{display:grid;place-items:center;min-height:60dvh;color:#9a9a9a;gap:12px;text-align:center;align-content:center}#carrega button{height:40px;border:0;border-radius:999px;background:#fff;color:#121212;font:600 13px 'Plus Jakarta Sans',sans-serif;padding:0 18px;cursor:pointer}
 .b1:disabled{opacity:.5;cursor:default}.av summary .bola{flex:none;width:28px;height:28px}
 @media(max-width:999px){.w{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
+.hud .apr{cursor:pointer;border-color:#2a4fb3;color:#a9c4ff}.hud .apr[hidden]{display:none}
+@media(max-width:700px){.hud:has(.apr:not([hidden])){grid-template-columns:repeat(5,1fr)}}
+.sug1 header p{color:#c9c9c9;font-size:13.5px}.vira summary{display:flex;gap:6px;align-items:center;cursor:pointer;color:#9a9a9a;font-size:12px}.vira summary svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2}.vira b{display:block;font-size:13px;margin-top:10px}.vira p{white-space:pre-line;background:#0a0a0a;border-radius:16px;padding:12px 14px;margin-top:8px;font-size:13px;overflow-wrap:anywhere;user-select:text}

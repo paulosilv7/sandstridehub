@@ -13,13 +13,13 @@ FICHAS.calendario={i:'relogio',t:'Calendário',s:['loja','Escritório'],c:'#ffc6
   c.querySelectorAll('[data-fer]').forEach(i=>i.onchange=()=>{const F=TIME.ferias=TIME.ferias||{};if(i.value)F[i.dataset.fer]=i.value;else delete F[i.dataset.fer];salva();atual(0,1);if(calmo)quadro(0)});
   c.querySelectorAll('[data-an]').forEach(i=>i.onchange=()=>{const D=TIME.datas=TIME.datas||{},x=ler2(i.value),e=c.querySelector('.erro');if(!i.value.trim())delete D[i.dataset.an];else if(!x){e.textContent='Use dia e mês, como 07/09.';return}else D[i.dataset.an]=x;e.textContent='';salva();atual(0,1);if(x)i.value=x.slice(3)+'/'+x.slice(0,2)});
   c.querySelectorAll('.dm').forEach(i=>i.oninput=()=>{const n=i.value.replace(/\D/g,'').slice(0,4);i.value=n.length>2?n.slice(0,2)+'/'+n.slice(2):n;i.removeAttribute('aria-invalid')})}};
-FICHAS.mes={i:'taca',t:'Funcionário do mês',s:['relogio','Em breve'],c:'#ffd97a',abas:[['Mês','taca',()=>'<section class="vz"><canvas data-r="vendas"></canvas><b>Sem vencedor ainda</b><small>Entra na etapa 2: vence quem tiver mais sugestões que deram certo.</small></section>']]};
+FICHAS.mes={i:'taca',t:'Funcionário do mês',s:['relogio','Em breve'],c:'#ffd97a',abas:[['Mês','taca',()=>'<section class="vz"><canvas data-r="vendas"></canvas><b>Sem vencedor ainda</b><small>Vence quem tiver mais sugestões que deram certo. Os primeiros resultados saem em 7 dias.</small></section>']]};
 FICHAS.trofeu.faz=['Ver a comemoração',()=>comemora(),'taca'];
 const hud=document.getElementById('hr').parentNode;hud.setAttribute('role','button');hud.tabIndex=0;hud.className='toqueh';hud.setAttribute('aria-label','Abrir calendário e escala');hud.onclick=()=>ficha('calendario');hud.onkeydown=e=>(e.key==='Enter'||e.key===' ')&&(e.preventDefault(),ficha('calendario'));
 toque('mes','Funcionário do mês',[QX+QL/2,0,97],[3.2,7],()=>ficha('mes'));toque('data','Calendário',[QX+QL/2,0,59],[3.2,7],()=>ficha('calendario'));
 const pv=document.createElement('div');pv.id='previa';pv.hidden=true;pv.innerHTML='<span></span><button>'+ic('volta')+'Voltar para agora</button>';pv.querySelector('button').onclick=()=>{previa=null;chuva=false;troca=visita=acao=null;festejo=0;atual(0,1);if(calmo)quadro(0)};document.getElementById('moldura').append(pv);
 
-FIXOS.forEach(criaNo);TIME.equipe.forEach(admite);medidas();montaFalas();atual(0,1);contar();marcaAta();setInterval(marcaAta,60000);
+contaSugestoes();FIXOS.forEach(criaNo);TIME.equipe.forEach(admite);medidas();montaFalas();atual(0,1);contar();marcaAta();setInterval(marcaAta,60000);
 if(calmo){LOGO.onload=VERT.onload=()=>quadro(0);setInterval(()=>quadro(0),60000)}requestAnimationFrame(quadro);
 // a reunião acontece uma vez por dia, na primeira abertura depois das 8h
 if(!calmo&&!previa&&pres.fase==='trabalho'&&guarda.le('esc-reuniao','')!==HOJE)setTimeout(()=>{if(!d.open)reunir()},2500);
@@ -29,7 +29,7 @@ const r=document.getElementById('rola');r.scrollLeft=r.scrollWidth*.74-r.clientW
 let lidoEm=Date.now(),lendo=false;const selo=document.getElementById('selo'),marcaHora=()=>{selo.textContent='Atualizado às '+new Date(lidoEm).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})};marcaHora();
 async function atualiza(){if(lendo||document.hidden)return;lendo=true;try{const r=await SB.rpc('esc_painel');if(r.error)throw r.error;const antes=E.funcionarios.map(f=>f.id+f.nome+f.vaga).join();E=r.data;lidoEm=Date.now();
   if(!d.open&&E.funcionarios.filter(f=>!f.fixo).map(f=>f.id).sort().join()!==TIME.equipe.map(f=>f.id).sort().join()&&antes!==E.funcionarios.map(f=>f.id+f.nome+f.vaga).join())return location.reload();
-  lidos.clear();E.lidos.forEach(x=>lidos.add(x));if(!d.open){TIME.folgas=E.config.folgas||{};TIME.datas=E.config.datas||{};TIME.ferias=E.config.ferias||{}}
+  lidos.clear();E.lidos.forEach(x=>lidos.add(x));contaSugestoes();if(!d.open){TIME.folgas=E.config.folgas||{};TIME.datas=E.config.datas||{};TIME.ferias=E.config.ferias||{}}
   mastiga();TOTAL=N.total;PROG=Math.min(1,TOTAL/ALVO);datasNoTime();if(reuniao===null)montaFalas();base=null;contar();marcaHora();selo.classList.remove('velho')}
  catch{selo.textContent='Sem atualizar desde '+new Date(lidoEm).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});selo.classList.add('velho')}finally{lendo=false}}
 setInterval(atualiza,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lidoEm>12e4)atualiza()});
