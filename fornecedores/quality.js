@@ -84,6 +84,9 @@
   baseOpen(type,id);if(!modal.open)return;draftId=id||crypto.randomUUID();document.getElementById('finance-form-error')?.remove();
   // Descarta os ouvintes de prévia do protótipo, que calculavam valores com ponto flutuante.
   const oldForm=document.getElementById('form'),form=oldForm.cloneNode(true);oldForm.replaceWith(form);form.classList.remove('purchase-batch-form');form.onsubmit=submitForm;const value=form.elements.namedItem('value');
+  // O botão é reutilizado entre operações. Uma compra incompleta pode tê-lo
+  // desativado; cada novo formulário começa com seu próprio estado.
+  const submitButton=form.querySelector('footer .primary');submitButton.disabled=false;submitButton.setAttribute('aria-busy','false');
   // cloneNode não preserva necessariamente a seleção atual de um select.
   // A identidade vem sempre do registro persistido, nunca da primeira opção.
   delete form.dataset.lockedSupplier;
