@@ -222,7 +222,7 @@ async function aplicar(a: any) {
     throw e;
   }
   await dorme(4000);
-  return await lerNoML(g, a, camp?.start_date);
+  return { ...(await lerNoML(g, a, camp?.start_date)), exigiu: camp?.id ?? null };
 }
 
 Deno.serve(async (req) => {
