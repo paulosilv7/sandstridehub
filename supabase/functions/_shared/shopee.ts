@@ -45,14 +45,3 @@ export async function spGet(path: string, c: CredShopee, params: Record<string, 
   if (!r.ok || j.error) throw new Error(`Shopee ${path}: ${j.error ?? r.status} ${String(j.message ?? "").slice(0, 120)}`);
   return j.response ?? j;
 }
-
-export async function spPost(path: string, c: CredShopee, corpo: unknown) {
-  const ts = Math.floor(Date.now() / 1000);
-  const sign = await hmac(SP_KEY, `${SP_PARTNER}${path}${ts}${c.token}${c.shopId}`);
-  const r = await fetch(`${SP_HOST}${path}?${new URLSearchParams({ partner_id: SP_PARTNER, timestamp: String(ts), access_token: c.token, shop_id: c.shopId, sign })}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo),
-  });
-  const j: any = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error(`Shopee ${path}: ${j.error ?? r.status} ${String(j.message ?? "").slice(0, 200)}`);
-  return j.response ?? j;
-}

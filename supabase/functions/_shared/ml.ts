@@ -1,9 +1,8 @@
-// deno-lint-ignore-file no-explicit-any
 export const ML_API = "https://api.mercadolibre.com";
 const CLIENT_ID = Deno.env.get("ML_CLIENT_ID") ?? "7039466443806040";
 const CLIENT_SECRET = Deno.env.get("ML_CLIENT_SECRET") ?? "";
 const valido = (c: any) => !!c?.expira_em && new Date(c.expira_em).getTime() - Date.now() > 60_000;
-export async function tokenML(db: any, lojaId: string, aoFalhar?: (msg: string) => unknown): Promise<string | null> {
+export async function tokenML(db: any, lojaId: string): Promise<string | null> {
   const ler = () => db.from("credenciais_lojas").select("token_acesso, token_renovacao, expira_em").eq("loja_id", lojaId).maybeSingle();
   const { data: c } = await ler();
   if (valido(c)) return c.token_acesso;
@@ -15,7 +14,5 @@ export async function tokenML(db: any, lojaId: string, aoFalhar?: (msg: string) 
     return t.access_token;
   }
   const { data: o } = await ler();
-  if (valido(o)) return o.token_acesso;
-  await aoFalhar?.(`falha ao renovar o token: ${r.status} ${t?.error ?? ""}`);
-  return null;
+  return valido(o) ? o.token_acesso : null;
 }
